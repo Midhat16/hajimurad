@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { collection, onSnapshot, query, orderBy, doc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { notifyOnAdminAction } from "@/lib/notificationService";
+import { notifyOnAdminAction, notifyPatientOfStatusChange } from "@/lib/notificationService";
 import { triggerEmailApi } from "@/lib/clientEmailHelper";
 import { Calendar, Clock, User, Mail, Phone, Stethoscope, CheckCircle2, XCircle, AlertCircle, Filter, X, MessageSquare } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -147,18 +147,40 @@ function AdminAppointmentsPage() {
 
       // Trigger notification for Doctor
       const actionType = isRescheduled ? "rescheduled" : "accepted";
-      await notifyOnAdminAction(actionType, confirmingAppt, confirmDate, confirmTime);
+      try {
+        await notifyOnAdminAction(actionType, confirmingAppt, confirmDate, confirmTime);
+      } catch (notifErr) {
+        console.warn("Doctor notification notice:", notifErr);
+      }
 
       // Trigger patient notification (WhatsApp ALWAYS, Email ADDITIONALLY if provided)
-      await notifyPatientOfStatusChange(actionType, confirmingAppt, confirmDate, confirmTime);
+      try {
+        await notifyPatientOfStatusChange(actionType, confirmingAppt, confirmDate, confirmTime);
+      } catch (patientNotifErr) {
+        console.warn("Patient notification notice:", patientNotifErr);
+      }
 
       setConfirmingAppt(null);
     } catch (err) {
       console.error("Failed to confirm appointment:", err);
-      alert("Error confirming appointment.");
+      alert("Error confirming appointment: " + (err.message || "Unknown error"));
     } finally {
       setIsUpdating(false);
     }
+  };
+
+  const handleCancelStatus = (apptId) => {
+    setConfirmConfig({
+      isOpen: true,
+      title: "Cancel Appointment",
+      message: "Are you sure you want to cancel this patient's appointment request?",
+      type: "danger",
+      confirmText: "Yes, Cancel",
+      onConfirm: async () => {
+        setConfirmConfig(null);
+        await processCancelStatus(apptId);
+      },
+    });
   };
 
   const processCancelStatus = async (apptId) => {
@@ -173,12 +195,20 @@ function AdminAppointmentsPage() {
 
       // Trigger notification for Doctor and Patient
       if (appt) {
-        await notifyOnAdminAction("rejected", appt);
-        await notifyPatientOfStatusChange("cancelled", appt);
+        try {
+          await notifyOnAdminAction("rejected", appt);
+        } catch (notifErr) {
+          console.warn("Doctor notification notice:", notifErr);
+        }
+        try {
+          await notifyPatientOfStatusChange("cancelled", appt);
+        } catch (patientNotifErr) {
+          console.warn("Patient notification notice:", patientNotifErr);
+        }
       }
     } catch (err) {
       console.error("Failed to cancel appointment:", err);
-      alert("Error updating status.");
+      alert("Error updating status: " + (err.message || "Unknown error"));
     }
   };
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { Star, ChevronLeft, ChevronRight, Quote, ExternalLink, Play } from "lucide-react";
@@ -71,32 +71,85 @@ function renderTestimonialVideoButton(url) {
   );
 }
 
-function TestimonialVideoDisplay({ videoUrl, posterUrl, title, patientName }) {
+function TestimonialVideoDisplay({
+  videoUrl,
+  posterUrl,
+  title,
+  patientName,
+  onPlay,
+  onPause,
+  onEnded,
+}) {
   const [isPlaying, setIsPlaying] = useState(false);
+  const videoRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (videoRef.current && !videoRef.current.paused) {
+        videoRef.current.pause();
+      }
+    };
+  }, []);
+
   if (!videoUrl || typeof videoUrl !== "string") return null;
 
   const directVideo = isDirectVideoUrl(videoUrl);
   const youtubeEmbed = getYoutubeEmbedUrl(videoUrl);
+
+  const startPlaying = () => {
+    setIsPlaying(true);
+    onPlay?.();
+  };
+
+  const handleNativePlay = (e) => {
+    // Pause any other videos playing across the document
+    if (typeof document !== "undefined") {
+      document.querySelectorAll("video").forEach((v) => {
+        if (v !== e.currentTarget && !v.paused) {
+          v.pause();
+        }
+      });
+    }
+    onPlay?.();
+  };
+
+  const handleNativePause = (e) => {
+    // If the pause was caused by the video ending, ignore here (onEnded handles advancement)
+    if (e.currentTarget.ended) {
+      return;
+    }
+    // Manual pause by user: keep carousel paused on current card without auto-advancing
+    onPause?.({ manual: true });
+  };
+
+  const handleNativeEnded = () => {
+    setIsPlaying(false);
+    onEnded?.();
+  };
 
   if (directVideo) {
     const optimizedVideoUrl = getOptimizedCloudinaryVideoUrl(videoUrl);
     const autoPosterUrl = posterUrl || getCloudinaryVideoPosterUrl(videoUrl);
 
     return (
-      <div className="w-full space-y-1.5 mt-3">
+      <div className="w-full space-y-1.5 mt-3" onPointerDown={(e) => e.stopPropagation()}>
         <div className="rounded-xl overflow-hidden bg-slate-950 shadow-md border border-slate-200 aspect-video max-h-52 mx-auto relative group">
           {isPlaying ? (
             <video
+              ref={videoRef}
               src={optimizedVideoUrl}
               poster={autoPosterUrl || undefined}
               controls
               autoPlay
               preload="auto"
               className="w-full h-full object-contain"
+              onPlay={handleNativePlay}
+              onPause={handleNativePause}
+              onEnded={handleNativeEnded}
             />
           ) : (
             <div
-              onClick={() => setIsPlaying(true)}
+              onClick={startPlaying}
               className="w-full h-full relative cursor-pointer group flex items-center justify-center bg-slate-900"
             >
               {autoPosterUrl ? (
@@ -129,7 +182,7 @@ function TestimonialVideoDisplay({ videoUrl, posterUrl, title, patientName }) {
 
   if (youtubeEmbed) {
     return (
-      <div className="w-full space-y-1.5 mt-3">
+      <div className="w-full space-y-1.5 mt-3" onPointerDown={(e) => e.stopPropagation()}>
         <div className="rounded-xl overflow-hidden bg-slate-950 shadow-md border border-slate-200 aspect-video max-h-52 mx-auto relative group">
           {isPlaying ? (
             <iframe
@@ -141,7 +194,7 @@ function TestimonialVideoDisplay({ videoUrl, posterUrl, title, patientName }) {
             />
           ) : (
             <div
-              onClick={() => setIsPlaying(true)}
+              onClick={startPlaying}
               className="w-full h-full relative cursor-pointer group flex items-center justify-center bg-slate-900"
             >
               {posterUrl ? (
@@ -174,7 +227,7 @@ function TestimonialVideoDisplay({ videoUrl, posterUrl, title, patientName }) {
 
   return (
     <div className="pt-2">
-      {renderTestimonialVideoButton(url)}
+      {renderTestimonialVideoButton(videoUrl)}
     </div>
   );
 }
@@ -184,6 +237,8 @@ export default function Testimonials() {
   const [loading, setLoading] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState(0);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+  const [isPausedManually, setIsPausedManually] = useState(false);
   const timerRef = useRef(null);
 
   useEffect(() => {
@@ -233,30 +288,101 @@ export default function Testimonials() {
     }
   }, [testimonials.length, activeIndex]);
 
-  const slideNext = () => {
+  const slideNext = useCallback(() => {
     if (testimonials.length === 0) return;
     setDirection(1);
     setActiveIndex((prev) => (prev + 1) % testimonials.length);
-  };
+  }, [testimonials.length]);
 
-  const slidePrev = () => {
+  const slidePrev = useCallback(() => {
     if (testimonials.length === 0) return;
     setDirection(-1);
     setActiveIndex((prev) => (prev - 1 + testimonials.length) % testimonials.length);
+  }, [testimonials.length]);
+
+  // Pause all playing HTML5 video elements across the document
+  const pauseAllVideos = () => {
+    if (typeof document !== "undefined") {
+      document.querySelectorAll("video").forEach((v) => {
+        if (!v.paused) {
+          v.pause();
+        }
+      });
+    }
   };
 
+  // Video event handlers
+  const handleVideoPlay = () => {
+    // Immediately clear interval
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    setIsVideoPlaying(true);
+    setIsPausedManually(false);
+  };
+
+  const handleVideoPause = ({ manual } = {}) => {
+    if (manual) {
+      // Keep carousel paused on this card, do NOT auto-advance or restart timer
+      setIsVideoPlaying(false);
+      setIsPausedManually(true);
+    }
+  };
+
+  const handleVideoEnded = () => {
+    // Reset video state, advance to next card, and restart 3s auto-rotation
+    setIsVideoPlaying(false);
+    setIsPausedManually(false);
+    slideNext();
+  };
+
+  // Manual navigation handlers (arrows, dots, swipe)
+  const handleManualNext = () => {
+    pauseAllVideos();
+    setIsVideoPlaying(false);
+    setIsPausedManually(false);
+    slideNext();
+  };
+
+  const handleManualPrev = () => {
+    pauseAllVideos();
+    setIsVideoPlaying(false);
+    setIsPausedManually(false);
+    slidePrev();
+  };
+
+  const handleDotClick = (idx) => {
+    if (idx === activeIndex) return;
+    pauseAllVideos();
+    setIsVideoPlaying(false);
+    setIsPausedManually(false);
+    setDirection(idx > activeIndex ? 1 : -1);
+    setActiveIndex(idx);
+  };
+
+  // Auto-rotation timer: 3-second interval, skipped while video is playing or manually paused
   useEffect(() => {
-    if (testimonials.length <= 1) return;
-    if (timerRef.current) clearInterval(timerRef.current);
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+
+    if (testimonials.length <= 1 || isVideoPlaying || isPausedManually) {
+      return;
+    }
 
     timerRef.current = setInterval(() => {
       slideNext();
-    }, 5000);
+    }, 3000);
 
     return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
     };
-  }, [activeIndex, testimonials.length]);
+  }, [activeIndex, testimonials.length, isVideoPlaying, isPausedManually, slideNext]);
 
   if (loading || !testimonials || testimonials.length === 0) {
     return null;
@@ -328,7 +454,7 @@ export default function Testimonials() {
           <div className="w-full min-h-[260px] sm:min-h-[220px] relative overflow-hidden flex items-center justify-center py-2">
             <AnimatePresence initial={false} custom={direction} mode="wait">
               <motion.div
-                key={currentItem?.id || activeIndex}
+                key={currentItem?.id || `slide-${activeIndex}`}
                 custom={direction}
                 variants={slideVariants}
                 initial="enter"
@@ -340,9 +466,9 @@ export default function Testimonials() {
                 onDragEnd={(e, { offset }) => {
                   const swipeThreshold = 50;
                   if (offset.x < -swipeThreshold) {
-                    slideNext();
+                    handleManualNext();
                   } else if (offset.x > swipeThreshold) {
-                    slidePrev();
+                    handleManualPrev();
                   }
                 }}
                 className="w-full glass-card bg-white rounded-[28px] p-6 sm:p-8 lg:p-10 border border-[var(--line)] shadow-md relative flex flex-col md:flex-row gap-6 sm:gap-8 items-center cursor-grab active:cursor-grabbing select-none"
@@ -400,9 +526,13 @@ export default function Testimonials() {
                     </p>
                   )}
                   <TestimonialVideoDisplay
+                    key={`video-${currentItem?.id || activeIndex}`}
                     videoUrl={currentItem?.videoUrl || currentItem?.videoLink}
                     posterUrl={currentItem?.imageUrl}
                     patientName={patientName}
+                    onPlay={handleVideoPlay}
+                    onPause={handleVideoPause}
+                    onEnded={handleVideoEnded}
                   />
                 </div>
               </motion.div>
@@ -417,7 +547,7 @@ export default function Testimonials() {
               <motion.button
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.9 }}
-                onClick={slidePrev}
+                onClick={handleManualPrev}
                 className="p-3 rounded-full border border-[var(--line)] bg-white text-[#2B1F1A] hover:text-[var(--iris)] hover:border-[var(--iris)] shadow-sm transition-colors cursor-pointer"
                 aria-label="Previous testimonial"
               >
@@ -429,10 +559,7 @@ export default function Testimonials() {
                 {testimonials.map((_, idx) => (
                   <button
                     key={idx}
-                    onClick={() => {
-                      setDirection(idx > activeIndex ? 1 : -1);
-                      setActiveIndex(idx);
-                    }}
+                    onClick={() => handleDotClick(idx)}
                     className={`h-2.5 rounded-full transition-all duration-300 cursor-pointer ${
                       idx === activeIndex ? "w-6 bg-[var(--ink)]" : "w-2.5 bg-[var(--line)] hover:bg-[var(--iris)]"
                     }`}
@@ -445,7 +572,7 @@ export default function Testimonials() {
               <motion.button
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.9 }}
-                onClick={slideNext}
+                onClick={handleManualNext}
                 className="p-3 rounded-full border border-slate-200 bg-white text-slate-600 hover:text-medical-blue hover:border-medical-blue/30 shadow-sm transition-colors cursor-pointer"
                 aria-label="Next testimonial"
               >
