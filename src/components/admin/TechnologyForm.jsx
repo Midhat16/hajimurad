@@ -157,7 +157,7 @@ export default function TechnologyForm({ initialData = null, onSave, isSaving = 
 
     try {
       let finalUrl = "";
-      const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY || "6d700a708235b3658f287854659b43e8";
+      const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY || "";
 
       // 1. Try direct ImgBB file upload first for short hosted URL (30 bytes)
       if (apiKey) {

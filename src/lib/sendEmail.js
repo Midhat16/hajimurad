@@ -56,7 +56,6 @@ export async function sendEmail({ to, subject, html }) {
     };
 
     const info = await transporter.sendMail(mailOptions);
-    console.log(`[sendEmail] Email successfully sent to ${to}. MessageId: ${info.messageId}`);
     return { success: true, messageId: info.messageId };
   } catch (error) {
     console.error("[sendEmail] Error sending email via SMTP:", error);

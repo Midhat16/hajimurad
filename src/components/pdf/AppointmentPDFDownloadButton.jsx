@@ -26,7 +26,7 @@ export default function AppointmentPDFDownloadButton({ appointmentData, classNam
 
   const pdfProps = {
     patientName: appointmentData?.name || "Valued Patient",
-    appointmentId: appointmentData?.appointmentId || appointmentData?.id || "HM-2026-0001",
+    appointmentId: appointmentData?.appointmentId || appointmentData?.id || `HM-${new Date().getFullYear()}-0001`,
     service: appointmentData?.service || "General Eye Care",
     doctor: appointmentData?.doctor || "Consultant Eye Specialist",
     date: appointmentData?.date || new Date().toISOString().split("T")[0],

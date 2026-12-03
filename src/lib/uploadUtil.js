@@ -42,8 +42,11 @@ export async function uploadImageFile(fileOrDataUrl) {
 
   // 1. Primary: Cloudinary Direct Unsigned Upload (Instant & Reliable)
   try {
-    const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || "cakv1rwq";
-    const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "haji_murad assets";
+    const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
+    const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
+    if (!cloudName || !uploadPreset) {
+      throw new Error("Cloudinary is not configured (NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME / NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET missing)");
+    }
     const formData = new FormData();
     formData.append("file", dataUrlToUse);
     formData.append("upload_preset", uploadPreset);
@@ -67,7 +70,10 @@ export async function uploadImageFile(fileOrDataUrl) {
 
   // 2. Secondary: ImgBB Upload
   try {
-    const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY || "6d700a708235b3658f287854659b43e8";
+    const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY;
+    if (!apiKey) {
+      throw new Error("ImgBB is not configured (NEXT_PUBLIC_IMGBB_API_KEY missing)");
+    }
     const base64Clean = dataUrlToUse.includes(",") ? dataUrlToUse.split(",")[1] : dataUrlToUse;
     const formData = new FormData();
     formData.append("image", base64Clean);

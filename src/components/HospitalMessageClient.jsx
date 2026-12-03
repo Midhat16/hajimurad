@@ -53,13 +53,13 @@ export default function HospitalMessageClient() {
     name: "Dr. Zafar Iqbal",
     designation: "Chairman, Haji Murad Eye Hospital Trust",
     message: DEFAULT_CHAIRMAN_URDU,
-    imageUrl: "/images/doctor-male-1.jpg",
+    imageUrl: "/images/avatar-placeholder.svg",
   });
   const [adminData, setAdminData] = useState({
     name: "Hospital Administrator",
     designation: "Administrator, Haji Murad Eye Hospital Trust",
     message: DEFAULT_ADMIN_URDU,
-    imageUrl: "/images/admin-profile.jpg",
+    imageUrl: "/images/avatar-placeholder.svg",
   });
 
   // Subscribe to Firestore content updates
@@ -105,14 +105,14 @@ export default function HospitalMessageClient() {
             name: d.name || "Dr. Zafar Iqbal",
             designation: d.designation ? d.designation.replace(/Haji Murad Trust Eye Hospital/g, "Haji Murad Eye Hospital Trust") : "Chairman, Haji Murad Eye Hospital Trust",
             message: d.message || DEFAULT_CHAIRMAN_URDU,
-            imageUrl: d.imageUrl || "/images/doctor-male-1.jpg",
+            imageUrl: d.imageUrl || "/images/avatar-placeholder.svg",
           });
         } else {
           setChairmanData({
             name: "Dr. Zafar Iqbal",
             designation: "Chairman, Haji Murad Eye Hospital Trust",
             message: DEFAULT_CHAIRMAN_URDU,
-            imageUrl: "/images/doctor-male-1.jpg",
+            imageUrl: "/images/avatar-placeholder.svg",
           });
         }
         markLoaded();
@@ -130,14 +130,14 @@ export default function HospitalMessageClient() {
             name: d.name || "Hospital Administrator",
             designation: d.designation ? d.designation.replace(/Haji Murad Trust Eye Hospital/g, "Haji Murad Eye Hospital Trust") : "Administrator, Haji Murad Eye Hospital Trust",
             message: d.message || DEFAULT_ADMIN_URDU,
-            imageUrl: d.imageUrl || "/images/admin-profile.jpg",
+            imageUrl: d.imageUrl || "/images/avatar-placeholder.svg",
           });
         } else {
           setAdminData({
             name: "Hospital Administrator",
             designation: "Administrator, Haji Murad Eye Hospital Trust",
             message: DEFAULT_ADMIN_URDU,
-            imageUrl: "/images/admin-profile.jpg",
+            imageUrl: "/images/avatar-placeholder.svg",
           });
         }
         markLoaded();

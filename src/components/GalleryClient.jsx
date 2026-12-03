@@ -15,62 +15,6 @@ import {
   isDirectVideoUrl,
 } from "@/lib/cloudinaryVideoUtil";
 
-const DEFAULT_GALLERY_IMAGES = [
-  {
-    id: "def-1",
-    key: "def-1",
-    imageUrl: "https://images.unsplash.com/photo-1516549655169-df83a0774514?q=80&w=1200&auto=format&fit=crop",
-    title: "Visual Field Testing",
-    category: "Diagnostics",
-    order: 1,
-    mediaType: "image",
-  },
-  {
-    id: "def-2",
-    key: "def-2",
-    imageUrl: "https://images.unsplash.com/photo-1579684385127-1ef15d508118?q=80&w=1200&auto=format&fit=crop",
-    title: "Biometry performing",
-    category: "Doctor Clinic",
-    order: 2,
-    mediaType: "image",
-  },
-  {
-    id: "def-3",
-    key: "def-3",
-    imageUrl: "https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?q=80&w=1200&auto=format&fit=crop",
-    title: "OCT Performing",
-    category: "Diagnostics",
-    order: 3,
-    mediaType: "image",
-  },
-  {
-    id: "def-4",
-    key: "def-4",
-    imageUrl: "https://images.unsplash.com/photo-1629909613654-28e377c37b09?q=80&w=1200&auto=format&fit=crop",
-    title: "Slit-Lamp Examination",
-    category: "Laser Procedure",
-    order: 4,
-    mediaType: "image",
-  },
-  {
-    id: "def-5",
-    key: "def-5",
-    imageUrl: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?q=80&w=1200&auto=format&fit=crop",
-    title: "Autorefratometer Diagnostics",
-    category: "Diagnostics",
-    order: 5,
-    mediaType: "image",
-  },
-  {
-    id: "def-6",
-    key: "def-6",
-    imageUrl: "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?q=80&w=1200&auto=format&fit=crop",
-    title: "Haji Murad Eye Hospital Trust Campus",
-    category: "Hospital Campus",
-    order: 6,
-    mediaType: "image",
-  },
-];
 
 export default function GalleryClient() {
   const [images, setImages] = useState([]);
@@ -109,7 +53,7 @@ export default function GalleryClient() {
           if (allPhotos.length > 0) {
             setImages(allPhotos);
           } else {
-            setImages(DEFAULT_GALLERY_IMAGES);
+            setImages([]);
           }
           setLoading(false);
         };
@@ -191,7 +135,7 @@ export default function GalleryClient() {
       },
       (err) => {
         console.warn("Error subscribing to galleryImages:", err);
-        setImages(DEFAULT_GALLERY_IMAGES);
+        setImages([]);
         setLoading(false);
       }
     );

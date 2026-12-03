@@ -1,0 +1,35 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Same admin model as firestore.rules: the single admin account whose
+    // email is stored in Firestore at adminConfig/settings. There is no
+    // public sign-up in this app, and every Storage upload in the codebase
+    // happens from signed-in admin screens (gallery manager, video picker,
+    // article image uploader) under the uploads/ prefix.
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      return isSignedIn()
+        && firestore.exists(/databases/(default)/documents/adminConfig/settings)
+        && request.auth.token.email != null
+        && request.auth.token.email.lower() ==
+             firestore.get(/databases/(default)/documents/adminConfig/settings).data.email.lower();
+    }
+
+    // Uploaded media is displayed on the public website, so reads are
+    // public; writes are admin-only, capped at 20 MB, images/videos only.
+    match /uploads/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.size < 20 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*|video/.*');
+    }
+
+    // Everything outside uploads/ is closed.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
