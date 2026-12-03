@@ -29,12 +29,10 @@ export default function NotificationBell() {
 
   // Helper to mark a specific toast's underlying notification as read permanently in Firestore
   const handleToastClick = async (toast) => {
-    console.log("[NotificationBell] handleToastClick called for toast:", toast);
     setToasts((prev) => prev.filter((item) => item.id !== toast.id));
     try {
       // 1. Mark primary target document by its real docId
       if (toast.collectionName && toast.docId) {
-        console.log(`[NotificationBell] Updating ${toast.collectionName} docId: ${toast.docId}`);
         await updateDoc(doc(db, toast.collectionName, toast.docId), {
           is_read: true,
           read: true,
@@ -43,7 +41,6 @@ export default function NotificationBell() {
 
       // 2. Query & mark matching docs across notifications and activityLog by appointmentId
       if (toast.appointmentId) {
-        console.log(`[NotificationBell] Cross-syncing appointmentId: ${toast.appointmentId}`);
         const qNotifs = query(collection(db, "notifications"), where("appointmentId", "==", toast.appointmentId));
         const snapNotifs = await getDocs(qNotifs);
         const p1 = snapNotifs.docs.map((d) => updateDoc(doc(db, "notifications", d.id), { is_read: true, read: true }).catch(() => {}));

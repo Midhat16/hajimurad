@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Haji Murad Eye Hospital Trust — Website
 
-## Getting Started
+Public website and admin/doctor portals for Haji Murad Eye Hospital Trust,
+Gujranwala: appointment booking, doctors, services, technologies, patient
+education articles, gallery, newsletters, internships and more — all content
+is managed from the admin panel and stored in Firebase.
 
-First, run the development server:
+## Stack
+
+- **Next.js 16** (App Router, static export) + **React 19**
+- **Firebase** — Firestore (data), Authentication (admin + doctor accounts),
+  Storage (uploaded media)
+- **Tailwind CSS 4**, Framer Motion, TipTap (article editor)
+- **Nodemailer** (booking/status emails via API routes, server deployments)
+- Image uploads: Cloudinary (primary), ImgBB (fallback), Firebase Storage
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # fill in your Firebase + provider values
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+A build requires the six `NEXT_PUBLIC_FIREBASE_*` variables — see
+`.env.example` for the full list (SMTP, admin email, WhatsApp and upload
+providers are optional/feature-specific).
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command         | Purpose                          |
+| --------------- | -------------------------------- |
+| `npm run dev`   | Local development server         |
+| `npm run build` | Production build (static export into `out/`) |
+| `npm run lint`  | ESLint                           |
+| `node scripts/seed.js` | Seed base content into Firestore |
 
-## Learn More
+## Deployment notes
 
-To learn more about Next.js, take a look at the following resources:
+- `npm run build` produces a **static export** in `out/`, suitable for static
+  hosting. Bookings are written directly to Firestore, so they work on
+  static hosting too.
+- The **email API routes** (`/api/send-email`, `/api/internship-email`) only
+  run on a Node/Vercel-style deployment and need the `SMTP_*` variables
+  there; on static hosting no booking emails are sent.
+- **Security rules are version-controlled** and must be deployed after
+  changes:
+  ```bash
+  firebase deploy --only firestore:rules,storage.rules
+  ```
+  Doctor passwords live only in Firebase Auth; see `firestore.rules` and
+  `storage.rules` for the access model (single admin, defined in
+  `adminConfig/settings`).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Project layout
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `src/app/` — routes (public site, `/admin`, `/doctor`, `/api`)
+- `src/components/` — UI components (incl. the appointment booking modal)
+- `src/lib/` — Firebase setup, upload/email/WhatsApp helpers, shared utils
+- `scripts/` — one-off Firestore seed/update scripts (use the same
+  `NEXT_PUBLIC_FIREBASE_*` env vars as the app)

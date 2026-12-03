@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
  */
 export default function AppointmentPDFDocument({
   patientName = "Valued Patient",
-  appointmentId = "HM-2026-0001",
+  appointmentId = `HM-${new Date().getFullYear()}-0001`,
   appointmentFor = "",
   age = "",
   dob = "",

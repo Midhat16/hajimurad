@@ -2,12 +2,12 @@ const { initializeApp } = require("firebase/app");
 const { getFirestore, doc, getDoc, setDoc } = require("firebase/firestore");
 
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyB4lmcc8MHELvpSMi6owhmicwrPVGEXezg",
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "haji-murad.firebaseapp.com",
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "haji-murad",
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || "haji-murad.firebasestorage.app",
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "1067564434876",
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "1:1067564434876:web:822059421b4952368317b9",
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyBddqZTI18_qrWjaM4r98GVuJvr9om3xBA",
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "haji-murad-eye-hospital.firebaseapp.com",
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "haji-murad-eye-hospital",
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || "haji-murad-eye-hospital.firebasestorage.app",
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "694076028239",
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "1:694076028239:web:cb6821281f0cb0607e013a",
 };
 
 const app = initializeApp(firebaseConfig);

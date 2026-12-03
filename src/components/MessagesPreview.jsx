@@ -44,7 +44,7 @@ const TABS_CONFIG = [
     targetAnchor: "chairman-message",
     defaultName: "Dr. Zafar Iqbal",
     defaultTitle: "Chairman, Haji Murad Eye Hospital Trust",
-    defaultImage: "/images/doctor-male-1.jpg",
+    defaultImage: "/images/avatar-placeholder.svg",
     defaultText: DEFAULT_CHAIRMAN_URDU,
   },
   {
@@ -56,7 +56,7 @@ const TABS_CONFIG = [
     targetAnchor: "admin-message",
     defaultName: "Hospital Administrator",
     defaultTitle: "Administrator, Haji Murad Eye Hospital Trust",
-    defaultImage: "/images/admin-profile.jpg",
+    defaultImage: "/images/avatar-placeholder.svg",
     defaultText: DEFAULT_ADMIN_URDU,
   },
 ];

@@ -26,14 +26,14 @@ export default function AdminAboutPage() {
     name: "Dr. Zafar Iqbal",
     designation: "Chairman, Haji Murad Eye Hospital Trust",
     message: "",
-    imageUrl: "/images/doctor-male-1.jpg",
+    imageUrl: "/images/avatar-placeholder.svg",
   });
 
   const [adminData, setAdminData] = useState({
     name: "Hospital Administrator",
     designation: "Administrator, Haji Murad Eye Hospital Trust",
     message: "",
-    imageUrl: "/images/admin-profile.jpg",
+    imageUrl: "/images/avatar-placeholder.svg",
   });
 
   const [loading, setLoading] = useState(true);
@@ -92,7 +92,7 @@ export default function AdminAboutPage() {
             name: cData.name || "Dr. Zafar Iqbal",
             designation: cData.designation ? cData.designation.replace(/Haji Murad Trust Eye Hospital/g, "Haji Murad Eye Hospital Trust") : "Chairman, Haji Murad Eye Hospital Trust",
             message: cData.message || "",
-            imageUrl: cData.imageUrl || "/images/doctor-male-1.jpg",
+            imageUrl: cData.imageUrl || "/images/avatar-placeholder.svg",
           });
         }
 
@@ -104,7 +104,7 @@ export default function AdminAboutPage() {
             name: aData.name || "Hospital Administrator",
             designation: aData.designation ? aData.designation.replace(/Haji Murad Trust Eye Hospital/g, "Haji Murad Eye Hospital Trust") : "Administrator, Haji Murad Eye Hospital Trust",
             message: aData.message || "",
-            imageUrl: aData.imageUrl || "/images/admin-profile.jpg",
+            imageUrl: aData.imageUrl || "/images/avatar-placeholder.svg",
           });
         }
       } catch (err) {

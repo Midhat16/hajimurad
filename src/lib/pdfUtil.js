@@ -56,7 +56,7 @@ export async function generateAndOpenAppointmentPDF(appointmentData) {
 
     const pdfProps = {
       patientName: appointmentData?.name || appointmentData?.patientName || "Valued Patient",
-      appointmentId: appointmentData?.appointmentId || appointmentData?.id || "HM-2026-0001",
+      appointmentId: appointmentData?.appointmentId || appointmentData?.id || `HM-${new Date().getFullYear()}-0001`,
       appointmentFor: appointmentData?.appointmentFor || "",
       age: appointmentData?.age || "",
       dob: appointmentData?.dob || "",
