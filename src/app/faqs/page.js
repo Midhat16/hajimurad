@@ -6,7 +6,7 @@ import FaqsClient from "@/components/FaqsClient";
 // primary /about/faqs URL so the two routes are not treated as duplicate
 // content.
 export const metadata = {
-  title: "Haji Murad Eye Hospital Trust | Eye Care FAQs & Patient Guide Gujranwala",
+  title: "Haji Murad Eye Hospital Trust Gujranwala | Eye Care FAQs & Patient Guide Gujranwala",
   description:
     "Find answers to common questions about appointment booking, cataract surgery costs, OPD timings, and eye tests at Haji Murad Eye Hospital Gujranwala.",
   alternates: {

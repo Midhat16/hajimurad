@@ -24,7 +24,7 @@ export const viewport = {
 
 export const metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://hmeht.com"),
-  title: "Haji Murad Eye Hospital Trust | Best Eye Hospital in Gujranwala",
+  title: "Haji Murad Eye Hospital Trust Gujranwala | Best Eye Hospital in Gujranwala",
   description: "Haji Murad Eye Hospital is the leading eye hospital in Gujranwala offering expert eye specialists, micro-incision cataract surgery, LASIK, retina, glaucoma care & 24/7 emergency eye treatment.",
   keywords: "eye hospital Gujranwala, best eye hospital Gujranwala, eye specialist Gujranwala, ophthalmologist Gujranwala, cataract surgery Gujranwala, LASIK Gujranwala, eye clinic Gujranwala",
   robots: "index, follow",

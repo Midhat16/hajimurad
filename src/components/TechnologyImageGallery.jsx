@@ -128,7 +128,7 @@ export default function TechnologyImageGallery({ images = [], name = "Technology
           >
             <Image
               src={currentImageUrl}
-              alt={`${name} diagnostic equipment - View ${currentIndex + 1} at Haji Murad Eye Hospital Trust`}
+              alt={`${name} diagnostic equipment - View ${currentIndex + 1} at Haji Murad Eye Hospital Trust Gujranwala`}
               width={600}
               height={400}
               priority={currentIndex === 0}
@@ -173,7 +173,7 @@ export default function TechnologyImageGallery({ images = [], name = "Technology
               >
                 <Image
                   src={imgUrl}
-                  alt={`${name} equipment thumbnail ${idx + 1} - Haji Murad Eye Hospital Trust`}
+                  alt={`${name} equipment thumbnail ${idx + 1} - Haji Murad Eye Hospital Trust Gujranwala`}
                   width={80}
                   height={80}
                   loading="lazy"
@@ -265,7 +265,7 @@ export default function TechnologyImageGallery({ images = [], name = "Technology
                     >
                       <Image
                         src={currentImageUrl}
-                        alt={`${name} diagnostic equipment fullscreen view - Haji Murad Eye Hospital Trust`}
+                        alt={`${name} diagnostic equipment fullscreen view - Haji Murad Eye Hospital Trust Gujranwala`}
                         width={1200}
                         height={800}
                         loading="lazy"
@@ -322,7 +322,7 @@ export default function TechnologyImageGallery({ images = [], name = "Technology
                         >
                           <Image
                             src={imgUrl}
-                            alt={`${name} equipment gallery thumbnail ${idx + 1} - Haji Murad Eye Hospital Trust`}
+                            alt={`${name} equipment gallery thumbnail ${idx + 1} - Haji Murad Eye Hospital Trust Gujranwala`}
                             width={100}
                             height={100}
                             loading="lazy"

@@ -1,6 +1,6 @@
 /**
  * Utility for Cloudinary Video & Media Optimization
- * Haji Murad Eye Hospital Trust
+ * Haji Murad Eye Hospital Trust Gujranwala
  */
 
 /**

@@ -21,7 +21,7 @@ const DEFAULT_SETTINGS = {
 };
 
 const DEFAULT_PROFILE = {
-  hospitalName: "Haji Murad Eye Hospital Trust",
+  hospitalName: "Haji Murad Eye Hospital Trust Gujranwala",
   logoUrl: "/images/logo.png",
 };
 

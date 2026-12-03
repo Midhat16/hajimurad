@@ -155,7 +155,7 @@ function TestimonialVideoDisplay({
               {autoPosterUrl ? (
                 <Image
                   src={autoPosterUrl}
-                  alt={`Patient Video Testimonial Cover - ${patientName || "Haji Murad Eye Hospital Trust Patient"}`}
+                  alt={`Patient Video Testimonial Cover - ${patientName || "Haji Murad Eye Hospital Trust Gujranwala Patient"}`}
                   width={400}
                   height={225}
                   loading="lazy"
@@ -200,7 +200,7 @@ function TestimonialVideoDisplay({
               {posterUrl ? (
                 <Image
                   src={posterUrl}
-                  alt={`YouTube Patient Testimonial Video Cover - ${patientName || "Haji Murad Eye Hospital Trust Patient"}`}
+                  alt={`YouTube Patient Testimonial Video Cover - ${patientName || "Haji Murad Eye Hospital Trust Gujranwala Patient"}`}
                   width={400}
                   height={225}
                   loading="lazy"
@@ -482,7 +482,7 @@ export default function Testimonials() {
                     {currentItem?.imageUrl ? (
                       <Image
                         src={currentItem.imageUrl}
-                        alt={`${patientName || "Patient"} Photo - Haji Murad Eye Hospital Trust Patient`}
+                        alt={`${patientName || "Patient"} Photo - Haji Murad Eye Hospital Trust Gujranwala Patient`}
                         width={64}
                         height={64}
                         loading="lazy"

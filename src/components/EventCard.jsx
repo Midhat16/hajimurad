@@ -60,7 +60,7 @@ export default function EventCard({ event, index = 0 }) {
           {currentMainImage ? (
             <Image
               src={currentMainImage}
-              alt={event.title || "Hospital Event Banner - Haji Murad Eye Hospital Trust"}
+              alt={event.title || "Hospital Event Banner - Haji Murad Eye Hospital Trust Gujranwala"}
               width={800}
               height={420}
               loading="lazy"
@@ -132,7 +132,7 @@ export default function EventCard({ event, index = 0 }) {
                 >
                   <Image
                     src={img}
-                    alt={`${event.title || "Hospital Event"} Photo ${idx + 1} - Haji Murad Eye Hospital Trust`}
+                    alt={`${event.title || "Hospital Event"} Photo ${idx + 1} - Haji Murad Eye Hospital Trust Gujranwala`}
                     width={64}
                     height={48}
                     loading="lazy"
@@ -238,7 +238,7 @@ export default function EventCard({ event, index = 0 }) {
             >
               <Image
                 src={imagesList[activeImgIndex] || currentMainImage}
-                alt={`${event.title || "Hospital Event"} Full View Photo - Haji Murad Eye Hospital Trust`}
+                alt={`${event.title || "Hospital Event"} Full View Photo - Haji Murad Eye Hospital Trust Gujranwala`}
                 width={1200}
                 height={800}
                 loading="lazy"

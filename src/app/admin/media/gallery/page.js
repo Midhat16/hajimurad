@@ -1287,7 +1287,7 @@ export default function AdminGalleryPage() {
                   >
                     <Image
                       src={photo.imageUrl}
-                      alt={photo.caption || `${photo.category || "Hospital"} Gallery Photo - Haji Murad Eye Hospital Trust`}
+                      alt={photo.caption || `${photo.category || "Hospital"} Gallery Photo - Haji Murad Eye Hospital Trust Gujranwala`}
                       width={200}
                       height={200}
                       unoptimized

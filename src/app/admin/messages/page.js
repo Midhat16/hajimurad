@@ -305,28 +305,28 @@ function AdminMessagesContent() {
     const helpNum = contactInfo.helplineNumber || "0324-1111691";
 
     if (type === "cataract") {
-      setPatientReplySubject("Cataract Surgery Information & Charges - Haji Murad Eye Hospital Trust");
+      setPatientReplySubject("Cataract Surgery Information & Charges - Haji Murad Eye Hospital Trust Gujranwala");
       setPatientReplyText(
-        `Dear ${name},\n\nThank you for inquiring about Cataract Surgery at Haji Murad Eye Hospital Trust.\n\n` +
+        `Dear ${name},\n\nThank you for inquiring about Cataract Surgery at Haji Murad Eye Hospital Trust Gujranwala.\n\n` +
           `Cataract surgery charges depend on the type of intraocular lens (IOL) selected (e.g. Monofocal, Bifocal, or Premium Trifocal/Multifocal lenses).\n\n` +
           `Our consultation fee is nominal and surgical packages include pre-operative diagnostics & post-op checkups.\n\n` +
           `We welcome you to visit our clinic on GT Road Gujranwala for a detailed eye checkup. For appointment booking, call us at ${callNum}.\n\n` +
-          `Best regards,\nHaji Murad Eye Hospital Trust Team`
+          `Best regards,\nHaji Murad Eye Hospital Trust Gujranwala Team`
       );
     } else if (type === "appointment") {
-      setPatientReplySubject("Appointment Assistance - Haji Murad Eye Hospital Trust");
+      setPatientReplySubject("Appointment Assistance - Haji Murad Eye Hospital Trust Gujranwala");
       setPatientReplyText(
-        `Dear ${name},\n\nThank you for contacting Haji Murad Eye Hospital Trust.\n\n` +
+        `Dear ${name},\n\nThank you for contacting Haji Murad Eye Hospital Trust Gujranwala.\n\n` +
           `To schedule an appointment with our specialist Ophthalmic surgeons, please call our helpline at ${helpNum} or reply with your preferred day and time.\n\n` +
           `Our OPD timing is Monday to Saturday: 9:00 AM to 8:00 PM.\n\n` +
-          `Best regards,\nHaji Murad Eye Hospital Trust Team`
+          `Best regards,\nHaji Murad Eye Hospital Trust Gujranwala Team`
       );
     } else if (type === "general") {
-      setPatientReplySubject(`Re: Inquiry Response - Haji Murad Eye Hospital Trust`);
+      setPatientReplySubject(`Re: Inquiry Response - Haji Murad Eye Hospital Trust Gujranwala`);
       setPatientReplyText(
-        `Dear ${name},\n\nThank you for reaching out to Haji Murad Eye Hospital Trust.\n\n` +
+        `Dear ${name},\n\nThank you for reaching out to Haji Murad Eye Hospital Trust Gujranwala.\n\n` +
           `We have received your message and our administration team is happy to assist you. If you have specific questions or need immediate consultation, please feel free to call us at ${callNum}.\n\n` +
-          `Best regards,\nHaji Murad Eye Hospital Trust Team`
+          `Best regards,\nHaji Murad Eye Hospital Trust Gujranwala Team`
       );
     }
   };

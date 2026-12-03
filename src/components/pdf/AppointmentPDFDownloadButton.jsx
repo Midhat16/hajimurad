@@ -31,7 +31,7 @@ export default function AppointmentPDFDownloadButton({ appointmentData, classNam
     doctor: appointmentData?.doctor || "Consultant Eye Specialist",
     date: appointmentData?.date || new Date().toISOString().split("T")[0],
     time: appointmentData?.time || "Standard Slot",
-    branch: appointmentData?.branch || "Main OPD Complex, Haji Murad Eye Hospital Trust",
+    branch: appointmentData?.branch || "Main OPD Complex, Haji Murad Eye Hospital Trust Gujranwala",
     contact: appointmentData?.phone || "0324-1111691",
     email: appointmentData?.email || "",
   };

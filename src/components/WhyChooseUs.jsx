@@ -9,7 +9,7 @@ import { db } from "@/lib/firebase";
 
 const DEFAULT_WHY_CONTENT = {
   badgeText: "Pioneering Vision Science",
-  heading: "Why Choose Haji Murad Eye Hospital Trust",
+  heading: "Why Choose Haji Murad Eye Hospital Trust Gujranwala",
   description: "Haji Murad Eye Hospital is not just an eye hospital; it is a specialized center of vision science. We combine decades of experience with advanced diagnostics to resolve vision issues before they disrupt your life.",
   yearsExperience: "25+",
   successfulSurgeries: "45,000+",
@@ -118,7 +118,7 @@ export default function WhyChooseUs() {
                       ) : iconImageUrl ? (
                         <Image
                           src={iconImageUrl}
-                          alt={`${point.title || "Hospital Feature"} Icon - Haji Murad Eye Hospital Trust`}
+                          alt={`${point.title || "Hospital Feature"} Icon - Haji Murad Eye Hospital Trust Gujranwala`}
                           width={44}
                           height={44}
                           loading="lazy"

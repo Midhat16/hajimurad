@@ -9,8 +9,8 @@ const GALLERY_IMAGES = [
   {
     id: 1,
     src: "/images/haji-murad-main-campus.webp",
-    alt: "Haji Murad Eye Hospital Trust Main Campus Building",
-    caption: "Haji Murad Eye Hospital Trust Campus",
+    alt: "Haji Murad Eye Hospital Trust Gujranwala Main Campus Building",
+    caption: "Haji Murad Eye Hospital Trust Gujranwala Campus",
     tag: "Hospital Campus",
   },
   {

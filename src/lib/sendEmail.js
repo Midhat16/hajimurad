@@ -49,7 +49,7 @@ export async function sendEmail({ to, subject, html }) {
     });
 
     const mailOptions = {
-      from: `"Haji Murad Eye Hospital Trust" <${user}>`,
+      from: `"Haji Murad Eye Hospital Trust Gujranwala" <${user}>`,
       to,
       subject,
       html,

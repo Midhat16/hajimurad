@@ -6,11 +6,11 @@ export const SERVICES_DATA = {
     medicalTitle: "General Physician OPD",
     cardSubtext: "Comprehensive outpatient medical consultation for general health, routine checkups, and systemic disease management.",
     icon: "Stethoscope",
-    seoTitle: "General Physician OPD in Gujranwala | Haji Murad Eye Hospital Trust",
+    seoTitle: "General Physician OPD in Gujranwala | Haji Murad Eye Hospital Trust Gujranwala",
     seoDescription: "Consult experienced general physicians in Gujranwala for routine health checkups, blood pressure & diabetes management, and preventive medical care.",
     heroSubtitle: "Complete Outpatient Primary Care & Medical Consultations in Gujranwala",
     whatIsIt:
-      "The General Physician OPD (Outpatient Department) at Haji Murad Eye Hospital Trust provides primary medical consultations, systemic health screenings, and medical management for non-emergency adult illnesses. Because systemic health conditions—such as high blood pressure, diabetes, thyroid disorders, and vascular diseases—frequently impact vision and ocular health, our general physicians work closely alongside our eye specialists to deliver holistic, patient-centered care under one roof.",
+      "The General Physician OPD (Outpatient Department) at Haji Murad Eye Hospital Trust Gujranwala provides primary medical consultations, systemic health screenings, and medical management for non-emergency adult illnesses. Because systemic health conditions—such as high blood pressure, diabetes, thyroid disorders, and vascular diseases—frequently impact vision and ocular health, our general physicians work closely alongside our eye specialists to deliver holistic, patient-centered care under one roof.",
     symptoms: [
       "Unexplained fatigue, weakness, or sudden weight changes",
       "Persistent headaches, dizziness, or elevated blood pressure readings",
@@ -52,7 +52,7 @@ export const SERVICES_DATA = {
     },
     faqs: [
       {
-        q: "What conditions do General Physicians treat at Haji Murad Eye Hospital Trust?",
+        q: "What conditions do General Physicians treat at Haji Murad Eye Hospital Trust Gujranwala?",
         a: "Our General Physicians handle primary medical concerns including diabetes, hypertension, seasonal infections, respiratory issues, digestive discomfort, and routine pre-operative health assessments.",
       },
       {
@@ -82,11 +82,11 @@ export const SERVICES_DATA = {
     medicalTitle: "General & Specialist Eye OPD",
     cardSubtext: "Comprehensive eye examination, vision screening, and expert consultation with experienced ophthalmologists.",
     icon: "Eye",
-    seoTitle: "Eye Specialist OPD in Gujranwala | Haji Murad Eye Hospital Trust",
+    seoTitle: "Eye Specialist OPD in Gujranwala | Haji Murad Eye Hospital Trust Gujranwala",
     seoDescription: "Book a comprehensive eye checkup with top eye specialists in Gujranwala. Advanced slit-lamp exams, vision testing, and expert glaucoma/cataract advice.",
     heroSubtitle: "Expert Ophthalmic Consultations & Vision Screenings in Gujranwala",
     whatIsIt:
-      "Our Specialist Eye OPD is the foundation of vision care at Haji Murad Eye Hospital Trust. It involves thorough clinical examinations of both the front and back structures of your eyes using high-magnification slit lamps, computer-assisted refraction, and digital ophthalmoscopy. Whether you need a simple glass prescription update or early detection of sight-threatening eye conditions, our experienced ophthalmologists provide meticulous evaluations.",
+      "Our Specialist Eye OPD is the foundation of vision care at Haji Murad Eye Hospital Trust Gujranwala. It involves thorough clinical examinations of both the front and back structures of your eyes using high-magnification slit lamps, computer-assisted refraction, and digital ophthalmoscopy. Whether you need a simple glass prescription update or early detection of sight-threatening eye conditions, our experienced ophthalmologists provide meticulous evaluations.",
     symptoms: [
       "Progressive blurring or cloudiness in distance or reading vision",
       "Frequent eye redness, itching, discharge, or watering",
@@ -158,7 +158,7 @@ export const SERVICES_DATA = {
     medicalTitle: "Ophthalmic Diagnostic Services",
     cardSubtext: "High-precision automated testing, 3D OCT imaging, and visual field analysis for accurate disease detection.",
     icon: "Activity",
-    seoTitle: "Advanced Eye Testing & OCT Scan Gujranwala | Haji Murad Eye Hospital Trust",
+    seoTitle: "Advanced Eye Testing & OCT Scan Gujranwala | Haji Murad Eye Hospital Trust Gujranwala",
     seoDescription: "High-precision 3D OCT scanning, corneal topography, visual field testing, and biometry diagnostics at Haji Murad Eye Hospital Trust in Gujranwala.",
     heroSubtitle: "State-of-the-Art Imaging & Diagnostic Precision in Gujranwala",
     whatIsIt:
@@ -252,7 +252,7 @@ export const SERVICES_DATA = {
     medicalTitle: "Ophthalmic Laser Therapies",
     cardSubtext: "Advanced YAG and Argon laser therapies for post-cataract care, glaucoma management, and diabetic retinopathy.",
     icon: "Sun",
-    seoTitle: "YAG & Retinal Laser Treatment Gujranwala | Haji Murad Eye Hospital Trust",
+    seoTitle: "YAG & Retinal Laser Treatment Gujranwala | Haji Murad Eye Hospital Trust Gujranwala",
     seoDescription: "Advanced YAG laser capsulotomy and retinal laser photocoagulation in Gujranwala for post-cataract haze, glaucoma, and diabetic eye care.",
     heroSubtitle: "Targeted, Non-Invasive Laser Care for Retinal & Glaucoma Conditions",
     whatIsIt:
@@ -341,7 +341,7 @@ export const SERVICES_DATA = {
     medicalTitle: "Therapeutic Ocular Care",
     cardSubtext: "Specialized medical therapies, anti-VEGF intravitreal injections, and care for complex corneal and retinal conditions.",
     icon: "ShieldAlert",
-    seoTitle: "Medical Eye Treatments & Anti-VEGF Gujranwala | Haji Murad Eye Hospital Trust",
+    seoTitle: "Medical Eye Treatments & Anti-VEGF Gujranwala | Haji Murad Eye Hospital Trust Gujranwala",
     seoDescription: "Specialized therapeutic eye treatments in Gujranwala for macular edema, severe eye infections, corneal ulcers, and intravitreal anti-VEGF injections.",
     heroSubtitle: "Advanced Medical Therapies & Specialized Intraocular Treatments",
     whatIsIt:
@@ -416,7 +416,7 @@ export const SERVICES_DATA = {
     medicalTitle: "Refractive Eye Surgery",
     cardSubtext: "State-of-the-art blade-free LASIK and PRK procedures to help you achieve crisp visual clarity without glasses.",
     icon: "Sparkles",
-    seoTitle: "Refractive Surgery & LASIK in Gujranwala | Haji Murad Eye Hospital Trust",
+    seoTitle: "Refractive Surgery & LASIK in Gujranwala | Haji Murad Eye Hospital Trust Gujranwala",
     seoDescription: "Get freedom from glasses with advanced blade-free LASIK and PRK refractive surgery at Haji Murad Eye Hospital Trust in Gujranwala. Book a consult today.",
     heroSubtitle: "Achieve Visual Clarity & Freedom from Glasses in Gujranwala",
     whatIsIt:

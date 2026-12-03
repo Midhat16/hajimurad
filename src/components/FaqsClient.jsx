@@ -73,7 +73,7 @@ export default function FaqsClient() {
     if (faq.question.toLowerCase().includes("where is haji murad")) {
       return {
         ...faq,
-        answer: `Haji Murad Eye Hospital Trust is conveniently located at ${contactInfo.address || "Upper Chanab, Canal Bank, G.T Road, Gujranwala"}. We are easily accessible from all major routes in Gujranwala with dedicated parking and OPD registration desks.`,
+        answer: `Haji Murad Eye Hospital Trust Gujranwala is conveniently located at ${contactInfo.address || "Upper Chanab, Canal Bank, G.T Road, Gujranwala"}. We are easily accessible from all major routes in Gujranwala with dedicated parking and OPD registration desks.`,
       };
     }
     return faq;
