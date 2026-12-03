@@ -16,6 +16,8 @@ function EditReportForm() {
   const [year, setYear] = useState("");
   const [fileUrl, setFileUrl] = useState("");
   const [order, setOrder] = useState(1);
+  const [docType, setDocType] = useState("annual");
+  const [category, setCategory] = useState("");
 
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -35,6 +37,12 @@ function EditReportForm() {
           setYear(data.year || data.title || "");
           setFileUrl(data.fileUrl || "");
           setOrder(data.order || 1);
+          setDocType(
+            data.docType === "audit" || data.docType === "certificate"
+              ? data.docType
+              : "annual"
+          );
+          setCategory(data.category || "");
         } else {
           setError("Annual Report document not found.");
         }
@@ -61,6 +69,8 @@ function EditReportForm() {
         year: year.trim() || "Annual Report",
         fileUrl: fileUrl.trim(),
         order: Number(order) || 1,
+        docType,
+        category: category.trim(),
         updatedAt: serverTimestamp(),
       });
 
@@ -139,6 +149,48 @@ function EditReportForm() {
                 onChange={(e) => setOrder(e.target.value)}
                 className="w-full px-4 py-3 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[var(--iris)] bg-[var(--fog)]"
               />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Document Type */}
+            <div>
+              <label className="text-xs font-bold text-[#2B1F1A] block mb-1">
+                Document Type *
+              </label>
+              <select
+                value={docType}
+                onChange={(e) => setDocType(e.target.value)}
+                className="w-full px-4 py-3 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[var(--iris)] bg-[var(--fog)]"
+              >
+                <option value="annual">Annual Report</option>
+                <option value="audit">Audit Report</option>
+                <option value="certificate">Certificate</option>
+              </select>
+              <p className="text-[11px] font-medium text-slate-500 mt-1.5 leading-relaxed">
+                Annual Reports show on About → Reports → Annual Reports, Audit Reports on
+                About → Reports → Audit Reports. Certificates show in the Accreditations
+                &amp; Certifications section of the Annual Reports page — for a certificate,
+                enter its name (e.g. PCP Certificate 2026) in the Year / Period field above.
+              </p>
+            </div>
+
+            {/* Category */}
+            <div>
+              <label className="text-xs font-bold text-[#2B1F1A] block mb-1">
+                Category (optional)
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. PCP, Annual Report 2025"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full px-4 py-3 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[var(--iris)] bg-[var(--fog)]"
+              />
+              <p className="text-[11px] font-medium text-slate-500 mt-1.5 leading-relaxed">
+                Used as the filter label on the website report pages. Leave blank to use the year.
+                For a certificate, this is shown as the issuing body (e.g. Pakistan Centre for Philanthropy).
+              </p>
             </div>
           </div>
 
