@@ -13,6 +13,7 @@ function EditReportForm() {
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
 
+  const [title, setTitle] = useState("");
   const [year, setYear] = useState("");
   const [fileUrl, setFileUrl] = useState("");
   const [order, setOrder] = useState(1);
@@ -34,6 +35,7 @@ function EditReportForm() {
         const snap = await getDoc(doc(db, "annualReports", id));
         if (snap.exists()) {
           const data = snap.data();
+          setTitle(data.title || data.year || "");
           setYear(data.year || data.title || "");
           setFileUrl(data.fileUrl || "");
           setOrder(data.order || 1);
@@ -60,13 +62,15 @@ function EditReportForm() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
-    if (!year.trim() || !id) return;
+    if ((!title.trim() && !year.trim()) || !id) return;
 
     setIsSubmitting(true);
     try {
+      const cleanTitle = title.trim() || year.trim();
+      const cleanYear = year.trim() || title.trim() || "Annual Report";
       await updateDoc(doc(db, "annualReports", id), {
-        title: year.trim(),
-        year: year.trim() || "Annual Report",
+        title: cleanTitle,
+        year: cleanYear,
         fileUrl: fileUrl.trim(),
         order: Number(order) || 1,
         docType,
@@ -122,7 +126,22 @@ function EditReportForm() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {/* Title */}
+            <div>
+              <label className="text-xs font-bold text-[#2B1F1A] block mb-1">
+                Document Title *
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Annual Report 2025"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className="w-full px-4 py-3 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[var(--iris)] bg-[var(--fog)]"
+              />
+            </div>
+
             {/* Year */}
             <div>
               <label className="text-xs font-bold text-[#2B1F1A] block mb-1">

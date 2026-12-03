@@ -10,6 +10,7 @@ import PdfPicker from "@/components/admin/PdfPicker";
 
 export default function AdminNewAnnualReportPage() {
   const router = useRouter();
+  const [title, setTitle] = useState("");
   const [year, setYear] = useState(new Date().getFullYear().toString());
   const [fileUrl, setFileUrl] = useState("");
   const [order, setOrder] = useState(1);
@@ -22,13 +23,15 @@ export default function AdminNewAnnualReportPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
-    if (!year.trim()) return;
+    if (!title.trim() && !year.trim()) return;
 
     setIsSubmitting(true);
     try {
+      const cleanTitle = title.trim() || year.trim();
+      const cleanYear = year.trim() || title.trim() || "Annual Report";
       await addDoc(collection(db, "annualReports"), {
-        title: year.trim(),
-        year: year.trim() || "Annual Report",
+        title: cleanTitle,
+        year: cleanYear,
         fileUrl: fileUrl.trim(),
         order: Number(order) || 1,
         docType,
@@ -81,7 +84,22 @@ export default function AdminNewAnnualReportPage() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {/* Title */}
+            <div>
+              <label className="text-xs font-bold text-[#2B1F1A] block mb-1">
+                Document Title *
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Annual Report 2025"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className="w-full px-4 py-3 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[var(--iris)] bg-[var(--fog)]"
+              />
+            </div>
+
             {/* Year */}
             <div>
               <label className="text-xs font-bold text-[#2B1F1A] block mb-1">

@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, Calendar, ChevronDown, ChevronRight, GraduationCap, Info, UserCheck, Building2, PhoneCall, FileText, Newspaper, Image as ImageIcon, HeartHandshake, CalendarDays, Phone, HelpCircle, BookOpen } from "lucide-react";
+import { Menu, X, Calendar, ChevronDown, GraduationCap, Info, UserCheck, Building2, PhoneCall, FileText, FileCheck, Newspaper, Image as ImageIcon, HeartHandshake, CalendarDays, Phone, HelpCircle, BookOpen } from "lucide-react";
 import { useHospitalProfile, formatBrandName } from "@/lib/useHospitalProfile";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -38,16 +38,16 @@ const NAV_LINKS = [
     key: "about",
     dropdown: [
       { label: "About Hospital", href: "/about", icon: Building2, subtitle: "Our History, Vision & Mission" },
-      {
-        label: "Reports", icon: FileText, subtitle: "Audit & Annual Publications",
-        submenu: [
-          { label: "Audit Reports", href: "/about/reports/audit-reports" },
-          { label: "Annual Reports", href: "/about/reports/annual-reports" }
-        ]
-      },
       { label: "Blog & Articles", href: "/patient-education", icon: BookOpen, subtitle: "Eye Care Guides & Articles" },
       { label: "Messages", href: "/about/hospital-message", icon: UserCheck, subtitle: "Leadership & Management Vision" },
       { label: "FAQs", href: "/about/faqs", icon: HelpCircle, subtitle: "Frequently Asked Questions" },
+      {
+        label: "Reports", icon: FileText, subtitle: "Audit & Annual Publications",
+        submenu: [
+          { label: "Audit Reports", href: "/about/reports/audit-reports", icon: FileCheck, subtitle: "Audited Financials & Compliance" },
+          { label: "Annual Reports", href: "/about/reports/annual-reports", icon: FileText, subtitle: "PDF Publications & Statements" }
+        ]
+      },
       { label: "Contact Us", href: "/contact", icon: PhoneCall, subtitle: "Get In Touch & Location" }
     ]
   },
@@ -57,6 +57,7 @@ export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [hoveredDropdown, setHoveredDropdown] = useState(null);
+  const [openSubmenu, setOpenSubmenu] = useState(null);
   const [mobileDropdownOpen, setMobileDropdownOpen] = useState(null);
   const pathname = usePathname();
   const { profile } = useHospitalProfile();
@@ -151,7 +152,10 @@ export default function Navbar() {
                     key={link.key}
                     className="relative flex-shrink-0"
                     onMouseEnter={() => setHoveredDropdown(link.key)}
-                    onMouseLeave={() => setHoveredDropdown(null)}
+                    onMouseLeave={() => {
+                      setHoveredDropdown(null);
+                      setOpenSubmenu(null);
+                    }}
                   >
                     <Link
                       href={link.href || "#"}
@@ -182,7 +186,7 @@ export default function Navbar() {
                           animate={{ opacity: 1, y: 0, scale: 1 }}
                           exit={{ opacity: 0, y: 8, scale: 0.96 }}
                           transition={{ duration: 0.18, ease: "easeOut" }}
-                          className="absolute left-0 top-full pt-2 w-56 sm:w-64 z-50 select-none"
+                          className="absolute left-0 top-full pt-2 w-64 sm:w-72 z-50 select-none"
                         >
                           <div className="bg-white/95 backdrop-blur-md rounded-2xl p-2 shadow-xl border border-[#2B1F1A]/10 ring-1 ring-black/5">
                             {link.dropdown.map((subItem) => {
@@ -191,17 +195,25 @@ export default function Navbar() {
 
                               if (subItem.submenu) {
                                 const isSubmenuActive = subItem.submenu.some((child) => pathname === child.href);
+                                const isSubmenuExpanded = openSubmenu === subItem.label || isSubmenuActive;
                                 return (
-                                  <div key={subItem.label} className="relative group/sub">
-                                    <div
-                                      className={`flex items-center gap-3 p-2.5 rounded-xl transition-all cursor-pointer ${isSubmenuActive
-                                          ? "bg-[var(--ink)] text-white shadow-sm"
+                                  <div
+                                    key={subItem.label}
+                                    className="my-0.5"
+                                    onMouseEnter={() => setOpenSubmenu(subItem.label)}
+                                    onMouseLeave={() => setOpenSubmenu(null)}
+                                  >
+                                    <button
+                                      type="button"
+                                      onClick={() => setOpenSubmenu(openSubmenu === subItem.label ? null : subItem.label)}
+                                      className={`w-full flex items-center gap-3 p-2.5 rounded-xl transition-all cursor-pointer text-left ${isSubmenuExpanded
+                                          ? "bg-[#2B1F1A]/5 text-[#1A1A1A]"
                                           : "hover:bg-[#F7F3EA] text-[#2B1F1A]"
                                         }`}
                                     >
                                       <div
-                                        className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors ${isSubmenuActive
-                                            ? "bg-white/20 text-white"
+                                        className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors ${isSubmenuExpanded
+                                            ? "bg-[var(--ink)] text-white"
                                             : "bg-[#2B1F1A]/5 text-[var(--iris)]"
                                           }`}
                                       >
@@ -212,47 +224,72 @@ export default function Navbar() {
                                           {subItem.label}
                                         </span>
                                         {subItem.subtitle && (
-                                          <span
-                                            className={`text-[10px] font-medium leading-tight truncate ${isSubmenuActive ? "text-white/80" : "text-[#4A4A4A]"
-                                              }`}
-                                          >
+                                          <span className="text-[10px] font-medium leading-tight truncate text-[#4A4A4A]">
                                             {subItem.subtitle}
                                           </span>
                                         )}
                                       </div>
-                                      <ChevronRight className="w-4 h-4 flex-shrink-0 opacity-60" />
-                                    </div>
+                                      <ChevronDown
+                                        className={`w-4 h-4 flex-shrink-0 opacity-60 transition-transform duration-200 ${isSubmenuExpanded ? "rotate-180 text-[var(--ink)]" : ""
+                                          }`}
+                                      />
+                                    </button>
 
-                                    {/* Side Submenu (opens to the left, stays on-screen) */}
-                                    <div className="absolute right-full top-0 pr-2 w-60 z-50 select-none invisible opacity-0 translate-x-1 group-hover/sub:visible group-hover/sub:opacity-100 group-hover/sub:translate-x-0 transition-all duration-150">
-                                      <div className="bg-white/95 backdrop-blur-md rounded-2xl p-2 shadow-xl border border-[#2B1F1A]/10 ring-1 ring-black/5">
-                                        {subItem.submenu.map((child) => {
-                                          const isChildActive = pathname === child.href;
-                                          return (
-                                            <Link
-                                              key={child.href}
-                                              href={child.href}
-                                              className={`flex items-center gap-3 p-2.5 rounded-xl transition-all ${isChildActive
-                                                  ? "bg-[var(--ink)] text-white shadow-sm"
-                                                  : "hover:bg-[#F7F3EA] text-[#2B1F1A]"
-                                                }`}
-                                            >
-                                              <div
-                                                className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors ${isChildActive
-                                                    ? "bg-white/20 text-white"
-                                                    : "bg-[#2B1F1A]/5 text-[var(--iris)]"
-                                                  }`}
-                                              >
-                                                <FileText className="w-4 h-4" />
-                                              </div>
-                                              <span className="text-xs sm:text-sm font-bold leading-snug truncate">
-                                                {child.label}
-                                              </span>
-                                            </Link>
-                                          );
-                                        })}
-                                      </div>
-                                    </div>
+                                    {/* Inline Expandable Submenu */}
+                                    <AnimatePresence initial={false}>
+                                      {isSubmenuExpanded && (
+                                        <motion.div
+                                          initial={{ opacity: 0, height: 0 }}
+                                          animate={{ opacity: 1, height: "auto" }}
+                                          exit={{ opacity: 0, height: 0 }}
+                                          transition={{ duration: 0.16, ease: "easeOut" }}
+                                          className="overflow-hidden"
+                                        >
+                                          <div className="ml-5 pl-3 mt-1 mb-1 space-y-1 border-l-2 border-[#C4232C]/25">
+                                            {subItem.submenu.map((child) => {
+                                              const ChildIcon = child.icon || FileText;
+                                              const isChildActive = pathname === child.href;
+                                              return (
+                                                <Link
+                                                  key={child.href}
+                                                  href={child.href}
+                                                  onClick={() => {
+                                                    setHoveredDropdown(null);
+                                                    setOpenSubmenu(null);
+                                                  }}
+                                                  className={`flex items-center gap-2.5 p-2 rounded-xl transition-all ${isChildActive
+                                                      ? "bg-[var(--ink)] text-white shadow-sm"
+                                                      : "hover:bg-[#F7F3EA] text-[#2B1F1A] group/child"
+                                                    }`}
+                                                >
+                                                  <div
+                                                    className={`w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors ${isChildActive
+                                                        ? "bg-white/20 text-white"
+                                                        : "bg-[#2B1F1A]/5 text-[var(--iris)] group-hover/child:bg-[var(--ink)] group-hover/child:text-white"
+                                                      }`}
+                                                  >
+                                                    <ChildIcon className="w-3.5 h-3.5" />
+                                                  </div>
+                                                  <div className="flex flex-col min-w-0">
+                                                    <span className="text-xs font-bold leading-snug truncate">
+                                                      {child.label}
+                                                    </span>
+                                                    {child.subtitle && (
+                                                      <span
+                                                        className={`text-[10px] font-medium leading-tight truncate ${isChildActive ? "text-white/80" : "text-[#4A4A4A]"
+                                                          }`}
+                                                      >
+                                                        {child.subtitle}
+                                                      </span>
+                                                    )}
+                                                  </div>
+                                                </Link>
+                                              );
+                                            })}
+                                          </div>
+                                        </motion.div>
+                                      )}
+                                    </AnimatePresence>
                                   </div>
                                 );
                               }
@@ -448,18 +485,26 @@ export default function Navbar() {
                                       )}
                                     </div>
                                   </div>
-                                  <div className="pl-10 space-y-1">
-                                    {subItem.submenu.map((child) => (
-                                      <Link
-                                        key={child.href}
-                                        href={child.href}
-                                        onClick={() => setIsOpen(false)}
-                                        className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-semibold text-[#1A1A1A] hover:text-[var(--ink)] hover:bg-[#2B1F1A]/5 transition-colors"
-                                      >
-                                        <FileText className="w-4 h-4 text-[var(--iris)] flex-shrink-0" />
-                                        <span>{child.label}</span>
-                                      </Link>
-                                    ))}
+                                  <div className="ml-5 pl-3 space-y-1 border-l-2 border-[#C4232C]/25">
+                                    {subItem.submenu.map((child) => {
+                                      const ChildIcon = child.icon || FileText;
+                                      return (
+                                        <Link
+                                          key={child.href}
+                                          href={child.href}
+                                          onClick={() => setIsOpen(false)}
+                                          className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm font-semibold text-[#1A1A1A] hover:text-[var(--ink)] hover:bg-[#2B1F1A]/5 transition-colors"
+                                        >
+                                          <ChildIcon className="w-4 h-4 text-[var(--iris)] flex-shrink-0" />
+                                          <div className="flex flex-col">
+                                            <span>{child.label}</span>
+                                            {child.subtitle && (
+                                              <span className="text-[11px] font-normal text-slate-500">{child.subtitle}</span>
+                                            )}
+                                          </div>
+                                        </Link>
+                                      );
+                                    })}
                                   </div>
                                 </div>
                               );

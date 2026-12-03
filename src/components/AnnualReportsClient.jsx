@@ -1,72 +1,33 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import Link from "next/link";
-import Image from "next/image";
 import { collection, onSnapshot, query, orderBy } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { FileText, Calendar } from "lucide-react";
+import { FileText } from "lucide-react";
 import { motion } from "framer-motion";
 
-function getCoverImageUrl(fileUrl) {
-  if (!fileUrl) return "";
-  if (fileUrl.includes("/image/upload/")) {
-    return fileUrl
-      .replace("/image/upload/", "/image/upload/pg_1/")
-      .replace(/\.pdf$/i, ".jpg");
-  }
-  return "";
-}
-
 function ReportCard({ report, index }) {
-  const [imgError, setImgError] = useState(false);
-  const coverUrl = getCoverImageUrl(report.fileUrl);
-  const showCover = coverUrl && !imgError;
+  const title = (report.title && report.title.trim()) || report.year || "Annual Audit";
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: index * 0.05 }}
-      className="mb-2.5"
+      className="max-w-[230px] w-full mx-auto sm:max-w-none"
     >
       <a
         href={report.fileUrl ? `/media/view?url=${encodeURIComponent(report.fileUrl)}` : "#"}
         target="_blank"
         rel="noopener noreferrer"
-        className="bg-white rounded-none overflow-hidden border border-[var(--line)] shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col group cursor-pointer h-full"
+        className="aspect-square w-full bg-white rounded-2xl overflow-hidden border border-[var(--line)] shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col items-center justify-center p-5 text-center gap-3.5 group cursor-pointer"
       >
-        {/* Top Cover Thumbnail / Fallback Header */}
-        <div className="relative w-full aspect-[3/4] bg-slate-100 border-b border-slate-100 overflow-hidden flex items-center justify-center">
-          {showCover ? (
-            <Image
-              src={coverUrl}
-              alt={report.year || "Annual Audit"}
-              width={300}
-              height={400}
-              loading="lazy"
-              decoding="async"
-              onError={() => setImgError(true)}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-            />
-          ) : (
-            <div className="w-full h-full bg-[#0F172A] p-6 flex flex-col items-center justify-center text-center text-white relative overflow-hidden">
-              <div className="absolute right-0 bottom-0 w-32 h-32 bg-white/5 rounded-full blur-2xl pointer-events-none" />
-              <FileText className="w-16 h-16 text-[#5EEAD4] mb-3 opacity-90 group-hover:scale-110 transition-transform duration-300" />
-              <span className="text-sm font-extrabold uppercase tracking-widest text-white">
-                {report.year || "Annual Audit"}
-              </span>
-              <span className="text-xs text-slate-400 font-semibold mt-1">PDF Document</span>
-            </div>
-          )}
+        <div className="w-14 h-14 rounded-2xl bg-[#1E1433]/5 text-[var(--iris)] group-hover:bg-[var(--ink)] group-hover:text-white flex items-center justify-center transition-colors duration-300 flex-shrink-0">
+          <FileText className="w-7 h-7" />
         </div>
-
-        {/* Centered Period Badge */}
-        <div className="p-4 flex items-center justify-center bg-white">
-          <span className="text-sm font-extrabold uppercase tracking-wider text-[#2B1F1A] bg-[var(--fog)] px-4 py-2 border border-[var(--line)] text-center">
-            {report.year || "Annual Audit"}
-          </span>
-        </div>
+        <span className="text-sm sm:text-base font-extrabold text-[#2B1F1A] leading-snug line-clamp-3">
+          {title}
+        </span>
       </a>
     </motion.div>
   );
@@ -144,7 +105,7 @@ export default function AnnualReportsClient() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
             {reports.map((report, idx) => (
               <ReportCard key={report.id} report={report} index={idx} />
             ))}
