@@ -255,6 +255,8 @@ export default function Appointment() {
   const [noticeMessage, setNoticeMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [emailWarning, setEmailWarning] = useState(false);
   const [showFeatures, setShowFeatures] = useState(false);
 
   const [servicesList, setServicesList] = useState([]);
@@ -601,6 +603,8 @@ export default function Appointment() {
     if (!validateForm()) return;
 
     setIsSubmitting(true);
+    setSubmitError("");
+    setEmailWarning(false);
 
     try {
       const selectedDocObj = formData.doctor === "not_sure"
@@ -655,10 +659,16 @@ export default function Appointment() {
       await notifyOnAppointmentBooked(apptDoc, docRef.id);
 
       // Trigger automatic dual emails to User & Admin via SMTP
-      triggerEmailApi({
+      const emailResult = await triggerEmailApi({
         type: "BOOKING_RECEIVED",
         data: finalApptData,
-      }).catch((err) => console.warn("Booking email trigger notice:", err));
+      }).catch((err) => ({ success: false, error: err.message }));
+      if (!emailResult?.success) {
+        // Booking IS saved in Firestore — only the email copy failed (e.g.
+        // static hosting has no email API). Tell the patient honestly.
+        console.warn("Booking email could not be sent:", emailResult?.error);
+        setEmailWarning(true);
+      }
 
       // Trigger automatic WhatsApp notifications via Vercel backend API (Non-blocking)
       const patientPhone = formData.phone || apptDoc.phone || "";
@@ -666,7 +676,9 @@ export default function Appointment() {
       const serviceName = apptDoc.service || "Ophthalmic Consultation";
       const doctorName = apptDoc.doctor || "Medical Specialist";
       const apptDate = formData.date || apptDoc.date || "Scheduled Date";
-      const adminPhone = "923151477920";
+      // Admin WhatsApp number comes from site config (env) — a personal
+      // number must never be hardcoded in source.
+      const adminPhone = process.env.NEXT_PUBLIC_ADMIN_WHATSAPP_NUMBER || "";
 
       if (patientPhone) {
         sendWhatsAppMessage(patientPhone, "appointment_confirmation_pending", [
@@ -677,26 +689,28 @@ export default function Appointment() {
         ]).catch((err) => console.error("WhatsApp patient send failed:", err));
       }
 
-      sendWhatsAppMessage(adminPhone, "admin_new_appointment", [
-        patientName,
-        serviceName,
-        doctorName,
-        apptDate,
-        patientPhone || "N/A",
-      ]).catch((err) => console.error("WhatsApp admin send failed:", err));
+      if (adminPhone) {
+        sendWhatsAppMessage(adminPhone, "admin_new_appointment", [
+          patientName,
+          serviceName,
+          doctorName,
+          apptDate,
+          patientPhone || "N/A",
+        ]).catch((err) => console.error("WhatsApp admin send failed:", err));
+      }
 
       setIsSubmitting(false);
       setIsSuccess(true);
     } catch (error) {
-      console.warn("Firestore Appointment addDoc warning:", error);
-      const fallbackAppt = {
-        ...formData,
-        id: "HM-2026-DEMO",
-        appointmentId: "HM-2026-DEMO",
-      };
-      generateAndOpenAppointmentPDF(fallbackAppt);
+      // REAL failure path: the appointment was NOT saved, so show an honest
+      // error and keep the patient on the form. (Previously this showed a
+      // fake success screen with a demo ID and a PDF for a booking the
+      // hospital never received.)
+      console.error("Appointment booking failed:", error);
+      setSubmitError(
+        "Your appointment could not be submitted — it has NOT been booked. Please check your internet connection and try again, or call the hospital to book by phone."
+      );
       setIsSubmitting(false);
-      setIsSuccess(true);
     }
   };
 
@@ -776,6 +790,15 @@ export default function Appointment() {
                     <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold flex items-center gap-2">
                       <Info className="w-4 h-4 text-amber-600 shrink-0" />
                       <span>{noticeMessage}</span>
+                    </div>
+                  )}
+
+                  {/* Booking failure banner — shown only when the booking
+                      could NOT be saved */}
+                  {submitError && (
+                    <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-center gap-2" role="alert">
+                      <Info className="w-4 h-4 text-red-500 shrink-0" />
+                      <span>{submitError}</span>
                     </div>
                   )}
 
@@ -1315,6 +1338,12 @@ export default function Appointment() {
                     <p className="text-sm font-semibold text-teal-600 bg-teal-50 inline-block px-3 py-1 rounded-full border border-teal-100">
                       ID: OPTI-{Math.floor(100000 + Math.random() * 900000)}
                     </p>
+
+                  {emailWarning && (
+                    <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold" role="note">
+                      Note: your booking is saved, but the email confirmation could not be sent. Please note your appointment details or take a screenshot — the hospital desk will still contact you by phone.
+                    </div>
+                  )}
                     <p className="text-slate-600 text-sm leading-relaxed pt-2">
                       Thank you, <strong className="text-slate-800">{formData.name}</strong>. Your appointment request for <strong>{formData.service || "Eye Consultation"}</strong> with <strong>{formData.doctor === "not_sure" ? "Assigned Specialist (Front Desk Decision)" : formData.doctor}</strong> on <strong>{formData.date} ({formData.time})</strong> has been logged.
                     </p>

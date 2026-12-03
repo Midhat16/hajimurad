@@ -4,11 +4,11 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
+  signOut,
   setPersistence,
   browserLocalPersistence,
 } from "firebase/auth";
-import { collection, query, where, getDocs } from "firebase/firestore";
+import { collection, query, where, getDocs, limit } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { useDoctorAuth } from "@/context/DoctorAuthContext";
 import { useHospitalProfile } from "@/lib/useHospitalProfile";
@@ -52,91 +52,68 @@ export default function DoctorLoginPage() {
       const inputEmailClean = email.trim().toLowerCase();
       const inputPasswordClean = password.trim();
 
-      let matchedDoctorId = null;
-      let doctorData = null;
-
-      // 1. Query doctorCredentials collection
-      try {
-        const q = query(
-          collection(db, "doctorCredentials"),
-          where("email", "==", inputEmailClean),
-          where("password", "==", inputPasswordClean)
-        );
-        const querySnap = await getDocs(q);
-        if (!querySnap.empty) {
-          const matchedDoc = querySnap.docs[0];
-          matchedDoctorId = matchedDoc.data().doctorId || matchedDoc.id;
-          doctorData = matchedDoc.data();
-        }
-      } catch (credErr) {
-        console.warn("doctorCredentials query notice:", credErr);
-      }
-
-      // Fallback query in doctors collection
-      if (!matchedDoctorId) {
-        try {
-          const qDoc = query(
-            collection(db, "doctors"),
-            where("loginEmail", "==", inputEmailClean),
-            where("loginPassword", "==", inputPasswordClean)
-          );
-          const docSnap = await getDocs(qDoc);
-          if (!docSnap.empty) {
-            matchedDoctorId = docSnap.docs[0].id;
-            doctorData = docSnap.docs[0].data();
-          }
-        } catch (docErr) {
-          console.warn("doctors collection fallback query notice:", docErr);
-        }
-      }
-
-      if (!matchedDoctorId) {
-        setError("Unauthorized — this login is for registered doctors only");
-        setIsSubmitting(false);
-        return;
-      }
-
       // Ensure persistent login
       await setPersistence(auth, browserLocalPersistence);
 
-      // 2. Attempt login with Firebase Auth
+      // 1. Authenticate with Firebase Auth ONLY.
+      // SECURITY: doctor passwords used to be checked with a plaintext
+      // Firestore query on publicly readable collections, and a missing
+      // Auth account was silently auto-created. Both are gone: the
+      // password is verified by Firebase Auth, and accounts are created
+      // only by the admin (Add Doctor screen / Firebase console).
       let userCred;
       try {
         userCred = await signInWithEmailAndPassword(auth, inputEmailClean, inputPasswordClean);
       } catch (authErr) {
-        // Self-heal: If doctor account does not exist in Firebase Auth yet, auto-create it
         if (
-          authErr.code === "auth/user-not-found" ||
-          authErr.code === "auth/invalid-credential"
+          authErr.code === "auth/wrong-password" ||
+          authErr.code === "auth/invalid-credential" ||
+          authErr.code === "auth/user-not-found"
         ) {
-          try {
-            userCred = await createUserWithEmailAndPassword(
-              auth,
-              inputEmailClean,
-              inputPasswordClean
-            );
-          } catch (createErr) {
-            if (createErr.code === "auth/email-already-in-use") {
-              setError("Incorrect login credentials.");
-            } else {
-              setError(createErr.message || "Authentication failed.");
-            }
-            setIsSubmitting(false);
-            return;
-          }
-        } else {
           setError("Incorrect login credentials.");
-          setIsSubmitting(false);
-          return;
+        } else if (authErr.code === "auth/too-many-requests") {
+          setError("Too many failed attempts. Please try again later.");
+        } else {
+          setError(authErr.message || "Authentication failed.");
         }
+        setIsSubmitting(false);
+        return;
+      }
+
+      // 2. Link the signed-in account to a doctor profile. The public
+      // doctors collection carries only the loginEmail / authUid
+      // identifiers (no secrets), so this lookup is safe.
+      const uid = userCred.user.uid;
+      let matchedDoctorId = null;
+      try {
+        const byEmail = await getDocs(
+          query(collection(db, "doctors"), where("loginEmail", "==", inputEmailClean), limit(1))
+        );
+        if (!byEmail.empty) {
+          matchedDoctorId = byEmail.docs[0].id;
+        } else {
+          const byUid = await getDocs(
+            query(collection(db, "doctors"), where("authUid", "==", uid), limit(1))
+          );
+          if (!byUid.empty) {
+            matchedDoctorId = byUid.docs[0].id;
+          }
+        }
+      } catch (lookupErr) {
+        console.warn("Doctor profile lookup notice:", lookupErr);
+      }
+
+      if (!matchedDoctorId) {
+        await signOut(auth);
+        setError(
+          "This account is not linked to a doctor profile. Please contact the hospital admin."
+        );
+        setIsSubmitting(false);
+        return;
       }
 
       // 3. Save Doctor Session in Context
-      setDoctorSession(matchedDoctorId, {
-        id: matchedDoctorId,
-        ...doctorData,
-        uid: userCred?.user?.uid || "",
-      });
+      setDoctorSession(matchedDoctorId);
 
       router.push("/doctor/dashboard");
     } catch (err) {

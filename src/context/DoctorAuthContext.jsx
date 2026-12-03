@@ -46,7 +46,25 @@ export function DoctorAuthProvider({ children }) {
             doc(db, "doctors", activeId),
             (docSnap) => {
               if (docSnap.exists()) {
-                setDoctorProfile({ id: docSnap.id, ...docSnap.data() });
+                const profileData = { id: docSnap.id, ...docSnap.data() };
+                // If this stored doctorId belongs to a DIFFERENT account
+                // than the signed-in user, drop the stored session instead
+                // of trusting localStorage.
+                const belongsToUser =
+                  (profileData.authUid && profileData.authUid === currentUser.uid) ||
+                  (profileData.loginEmail &&
+                    currentUser.email &&
+                    profileData.loginEmail.toLowerCase() ===
+                      currentUser.email.toLowerCase());
+                if (belongsToUser) {
+                  setDoctorProfile(profileData);
+                } else {
+                  setDoctorProfile(null);
+                  setDoctorId(null);
+                  if (typeof window !== "undefined") {
+                    localStorage.removeItem("activeDoctorId");
+                  }
+                }
               } else {
                 setDoctorProfile(null);
               }
@@ -94,7 +112,21 @@ export function DoctorAuthProvider({ children }) {
     }
   };
 
-  const isDoctorAuthorized = !!doctorUser && !!doctorId;
+  // STRENGTHENED GUARD: previously any signed-in user with ANY value in
+  // localStorage "activeDoctorId" counted as that doctor. Now the stored
+  // doctor profile must actually belong to the signed-in Firebase Auth
+  // user — its authUid must equal the user's uid, or its loginEmail must
+  // equal the user's email. Forging localStorage alone no longer works.
+  const profileMatchesUser =
+    !!doctorUser &&
+    !!doctorProfile &&
+    ((doctorProfile.authUid && doctorProfile.authUid === doctorUser.uid) ||
+      (doctorProfile.loginEmail &&
+        doctorUser.email &&
+        doctorProfile.loginEmail.toLowerCase() === doctorUser.email.toLowerCase()));
+
+  const isDoctorAuthorized = !!doctorUser && !!doctorId && profileMatchesUser;
+
 
   return (
     <DoctorAuthContext.Provider

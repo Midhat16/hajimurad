@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { collection, onSnapshot, doc, updateDoc, deleteDoc, query, where, getDocs } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { db, auth } from "@/lib/firebase";
 import {
   ArrowLeft,
   GraduationCap,
@@ -98,9 +98,13 @@ export default function AdminInternshipApplicationsPage() {
       }
 
       // Send Acceptance Email Notification
+      const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : "";
       await fetch("/api/internship-email", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
+        },
         body: JSON.stringify({
           type: "INTERNSHIP_ACCEPTED",
           data: item,
@@ -127,9 +131,13 @@ export default function AdminInternshipApplicationsPage() {
       }
 
       // Send Rejection Email Notification
+      const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : "";
       await fetch("/api/internship-email", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
+        },
         body: JSON.stringify({
           type: "INTERNSHIP_REJECTED",
           data: item,
