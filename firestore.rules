@@ -59,6 +59,7 @@ service cloud.firestore {
     match /siteContent/{doc}     { allow read: if true; allow write: if isAdmin(); }
     match /internshipSlides/{doc} { allow read: if true; allow write: if isAdmin(); }
     match /annualReports/{doc}   { allow read: if true; allow write: if isAdmin(); }
+    match /aboutTabs/{doc}       { allow read: if true; allow write: if isAdmin(); }
     match /newsletters/{doc}     { allow read: if true; allow write: if isAdmin(); }
     match /successStories/{doc}  { allow read: if true; allow write: if isAdmin(); }
     match /events/{doc}          { allow read: if true; allow write: if isAdmin(); }
