@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { collection, addDoc, doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import DoctorForm from "@/components/admin/DoctorForm";
+import { createDoctorAuthAccount } from "@/lib/doctorAccount";
 
 export default function NewDoctorPage() {
   const router = useRouter();
@@ -14,38 +15,56 @@ export default function NewDoctorPage() {
     setIsSaving(true);
     try {
       const { loginEmail, loginPassword, ...publicData } = formData;
+      const emailClean = (loginEmail || "").trim().toLowerCase();
+      const passwordClean = (loginPassword || "").trim();
 
-      // 1. Add public doctor document to "doctors" collection
+      // 1. Create the doctor's Firebase Auth account FIRST (via a secondary
+      // app instance, so the admin stays signed in). The password lives
+      // only in Firebase Auth — it is NEVER stored in Firestore.
+      let authUid = "";
+      if (emailClean && passwordClean) {
+        try {
+          const created = await createDoctorAuthAccount(emailClean, passwordClean);
+          authUid = created.uid;
+        } catch (authErr) {
+          if (authErr.code === "auth/email-already-in-use") {
+            // A login account already exists for this email (e.g. a legacy
+            // doctor being re-added). Keep the profile creation going; the
+            // account is linked by email at login time.
+            console.warn(
+              "A Firebase Auth account already exists for this doctor email; linking by email."
+            );
+          } else {
+            alert(
+              "Could not create the doctor's login account: " +
+                (authErr.message || "Please try again.")
+            );
+            setIsSaving(false);
+            return;
+          }
+        }
+      }
+
+      // 2. Add public doctor document to "doctors" collection.
+      // loginEmail / authUid are identifiers (not secrets) used to link the
+      // signed-in Auth user to this profile at login.
       const docRef = await addDoc(collection(db, "doctors"), {
         ...publicData,
+        loginEmail: emailClean,
+        authUid,
         order: Date.now(),
         createdAt: serverTimestamp(),
       });
 
-      // 2. Save credentials in "doctorCredentials" collection with fallback
-      if (loginEmail && loginPassword) {
-        try {
-          await setDoc(doc(db, "doctorCredentials", docRef.id), {
-            email: loginEmail.trim().toLowerCase(),
-            password: loginPassword.trim(),
-            doctorId: docRef.id,
-            createdAt: serverTimestamp(),
-          });
-        } catch (credErr) {
-          console.warn("doctorCredentials write permission notice, applying fallback:", credErr);
-          try {
-            await setDoc(
-              doc(db, "doctors", docRef.id),
-              {
-                loginEmail: loginEmail.trim().toLowerCase(),
-                loginPassword: loginPassword.trim(),
-              },
-              { merge: true }
-            );
-          } catch (fbErr) {
-            console.warn("Fallback credentials write notice:", fbErr);
-          }
-        }
+      // 3. Link record in "doctorCredentials" — admin-only collection
+      // (Firestore rules). Contains NO password, only the email/uid link.
+      if (emailClean) {
+        await setDoc(doc(db, "doctorCredentials", docRef.id), {
+          email: emailClean,
+          authUid,
+          doctorId: docRef.id,
+          createdAt: serverTimestamp(),
+        });
       }
 
       router.push("/admin/doctors");

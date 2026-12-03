@@ -1,26 +1,144 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /adminConfig/{document} { allow read: if true; allow write: if request.auth != null; }
-    match /services/{doc} { allow read: if true; allow write: if request.auth != null; }
-    match /doctors/{doc}  { allow read: if true; allow write: if request.auth != null; }
-    match /doctorCredentials/{doctorId} { allow read: if true; allow write: if request.auth != null; }
-    match /testimonials/{doc} { allow read: if true; allow write: if request.auth != null; }
-    match /technologies/{doc} { allow read: if true; allow write: if request.auth != null; }
-    match /siteContent/{doc} { allow read: if true; allow write: if request.auth != null; }
-    match /internshipSlides/{doc} { allow read: if true; allow write: if request.auth != null; }
-    match /appointments/{doc} { allow create: if true; allow read, update, delete: if request.auth != null; }
-    match /messages/{doc} { allow create: if true; allow read, update, delete: if request.auth != null; }
-    match /activityLog/{doc} { allow create: if true; allow read, update: if request.auth != null; }
-    match /internships/{doc=**} { allow read: if true; allow write: if request.auth != null; }
-    match /internshipApplications/{doc} { allow create: if true; allow read, update, delete: if request.auth != null; }
-    match /annualReports/{doc} { allow read: if true; allow write: if request.auth != null; }
-    match /newsletters/{doc} { allow read: if true; allow write: if request.auth != null; }
-    match /galleryImages/{doc=**} { allow read: if true; allow write: if request.auth != null; }
-    match /{path=**}/subcategories/{doc} { allow read: if true; allow write: if request.auth != null; }
-    match /successStories/{doc} { allow read: if true; allow write: if request.auth != null; }
-    match /events/{doc} { allow read: if true; allow write: if request.auth != null; }
-    match /articles/{doc} { allow read: if true; allow write: if request.auth != null; }
-    match /faqs/{doc} { allow read: if true; allow write: if request.auth != null; }
+
+    // ---------------------------------------------------------------
+    // Helpers
+    // ---------------------------------------------------------------
+    // The hospital admin is the single account whose email is stored in
+    // adminConfig/settings (written by the admin in the Firebase console /
+    // settings flow). There is NO public sign-up in this app: Firebase Auth
+    // accounts are created only by the admin (doctor accounts) or in the
+    // Firebase console (the admin account). A signed-in user is therefore
+    // always either the admin or a doctor — but content writes are still
+    // restricted to the admin alone, and credentials are admin-only.
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function adminSettingsExists() {
+      return exists(/databases/$(database)/documents/adminConfig/settings);
+    }
+    function isAdmin() {
+      return isSignedIn()
+        && adminSettingsExists()
+        && request.auth.token.email != null
+        && request.auth.token.email.lower() ==
+             get(/databases/$(database)/documents/adminConfig/settings).data.email.lower();
+    }
+    function validString(field, maxLen) {
+      return field is string && field.size() > 0 && field.size() <= maxLen;
+    }
+
+    // ---------------------------------------------------------------
+    // Admin configuration — public read (the login screens need the
+    // configured admin email; it contains no secret), admin-only write.
+    // ---------------------------------------------------------------
+    match /adminConfig/{document} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // Doctor credentials — NO client reads except the admin.
+    // Passwords are NEVER stored here: doctor passwords live only in
+    // Firebase Auth. This doc only links a doctor profile to its
+    // Auth account (email + uid).
+    // ---------------------------------------------------------------
+    match /doctorCredentials/{doctorId} {
+      allow read, write: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // Public content collections — everyone can read, only the admin
+    // can create / update / delete.
+    // ---------------------------------------------------------------
+    match /services/{doc}        { allow read: if true; allow write: if isAdmin(); }
+    match /doctors/{doc}         { allow read: if true; allow write: if isAdmin(); }
+    match /testimonials/{doc}    { allow read: if true; allow write: if isAdmin(); }
+    match /technologies/{doc}    { allow read: if true; allow write: if isAdmin(); }
+    match /siteContent/{doc}     { allow read: if true; allow write: if isAdmin(); }
+    match /internshipSlides/{doc} { allow read: if true; allow write: if isAdmin(); }
+    match /annualReports/{doc}   { allow read: if true; allow write: if isAdmin(); }
+    match /newsletters/{doc}     { allow read: if true; allow write: if isAdmin(); }
+    match /successStories/{doc}  { allow read: if true; allow write: if isAdmin(); }
+    match /events/{doc}          { allow read: if true; allow write: if isAdmin(); }
+    match /articles/{doc}        { allow read: if true; allow write: if isAdmin(); }
+    match /faqs/{doc}            { allow read: if true; allow write: if isAdmin(); }
+    match /internships/{doc=**}  { allow read: if true; allow write: if isAdmin(); }
+    match /galleryImages/{doc=**} { allow read: if true; allow write: if isAdmin(); }
+    match /{path=**}/subcategories/{doc} { allow read: if true; allow write: if isAdmin(); }
+
+    // ---------------------------------------------------------------
+    // Appointments (patient data) — public create ONLY as a new pending
+    // booking with sane field validation; reading / updating is limited
+    // to signed-in staff (admin + doctors — accounts are admin-created,
+    // there is no public sign-up); deleting is admin-only.
+    // ---------------------------------------------------------------
+    match /appointments/{doc} {
+      allow create: if validString(request.resource.data.name, 120)
+        && validString(request.resource.data.phone, 30)
+        && validString(request.resource.data.date, 40)
+        && validString(request.resource.data.time, 40)
+        && request.resource.data.status == "pending"
+        && request.resource.data.keys().size() <= 30;
+      allow read, update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // Patient contact messages — public create with validation,
+    // staff-only read / update, admin-only delete.
+    // ---------------------------------------------------------------
+    match /messages/{doc} {
+      allow create: if validString(request.resource.data.name, 120)
+        && request.resource.data.keys().size() <= 20;
+      allow read, update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // Internship applications — public create with validation,
+    // staff-only read / update, admin-only delete.
+    // ---------------------------------------------------------------
+    match /internshipApplications/{doc} {
+      allow create: if validString(request.resource.data.applicantName, 120)
+        && validString(request.resource.data.email, 160)
+        && request.resource.data.status == "pending"
+        && request.resource.data.keys().size() <= 25;
+      allow read, update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // Notifications — created by patients (public booking/application
+    // flows, always addressed to admin or a doctor) and by staff;
+    // read / update by signed-in staff; delete admin-only.
+    // ---------------------------------------------------------------
+    match /notifications/{doc} {
+      allow create: if request.resource.data.keys().size() <= 20
+        && (!("recipient_type" in request.resource.data)
+            || request.resource.data.recipient_type in ["admin", "doctor"]);
+      allow read, update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // Doctor <-> admin direct messages — staff only.
+    // ---------------------------------------------------------------
+    match /doctor_messages/{doc} {
+      allow read, create, update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // Activity log — public create is kept ONLY for the public
+    // internship-application flow that logs its own submission;
+    // staff read / update, admin delete.
+    // ---------------------------------------------------------------
+    match /activityLog/{doc} {
+      allow create: if request.resource.data.keys().size() <= 15;
+      allow read, update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
   }
 }

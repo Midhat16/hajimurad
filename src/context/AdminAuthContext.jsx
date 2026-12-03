@@ -82,16 +82,24 @@ export function AdminAuthProvider({ children }) {
     setUser(null);
   };
 
+  // FAIL CLOSED: a signed-in user is authorized ONLY when an admin email is
+  // actually configured (adminConfig/settings doc, or the
+  // NEXT_PUBLIC_ADMIN_EMAIL env fallback) AND it matches the user's email.
+  // Previously a missing config doc made EVERY signed-in account "authorized".
+  const effectiveAuthorizedEmail =
+    authorizedEmail || process.env.NEXT_PUBLIC_ADMIN_EMAIL || null;
+
   const isAuthorized =
     !!user &&
-    (!authorizedEmail || user.email?.toLowerCase() === authorizedEmail.toLowerCase());
+    !!effectiveAuthorizedEmail &&
+    user.email?.toLowerCase() === effectiveAuthorizedEmail.toLowerCase();
 
   return (
     <AdminAuthContext.Provider
       value={{
         user,
         loading,
-        authorizedEmail,
+        authorizedEmail: effectiveAuthorizedEmail,
         isAuthorized,
         logout,
         fetchAuthorizedEmail: getAuthorizedEmail,

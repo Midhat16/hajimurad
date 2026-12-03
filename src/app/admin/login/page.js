@@ -3,10 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import {
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-} from "firebase/auth";
+import { signInWithEmailAndPassword } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { useAdminAuth } from "@/context/AdminAuthContext";
@@ -49,36 +46,28 @@ export default function AdminLoginPage() {
     const inputEmailClean = email.trim().toLowerCase();
 
     try {
-      // 1. Authenticate with Firebase Auth first (or create user on first login)
-      let userCredential = null;
+      // 1. Authenticate with Firebase Auth.
+      // SECURITY: accounts are NEVER created here. Previously a failed
+      // sign-in silently created a brand-new Firebase account with whatever
+      // credentials were typed, which (combined with permissive rules) gave
+      // anyone an authenticated account. Admin accounts are created only in
+      // the Firebase console.
       try {
-        userCredential = await signInWithEmailAndPassword(auth, inputEmailClean, password);
+        await signInWithEmailAndPassword(auth, inputEmailClean, password);
       } catch (authErr) {
-        console.log("SignIn error code:", authErr.code);
         if (
-          authErr.code === "auth/user-not-found" ||
-          authErr.code === "auth/invalid-credential"
+          authErr.code === "auth/wrong-password" ||
+          authErr.code === "auth/invalid-credential" ||
+          authErr.code === "auth/user-not-found"
         ) {
-          try {
-            userCredential = await createUserWithEmailAndPassword(auth, inputEmailClean, password);
-          } catch (createErr) {
-            if (createErr.code === "auth/email-already-in-use") {
-              setError("Incorrect password");
-            } else {
-              setError(createErr.message || "Authentication failed.");
-            }
-            setIsSubmitting(false);
-            return;
-          }
-        } else if (authErr.code === "auth/wrong-password") {
-          setError("Incorrect password");
-          setIsSubmitting(false);
-          return;
+          setError("Incorrect email or password.");
+        } else if (authErr.code === "auth/too-many-requests") {
+          setError("Too many failed attempts. Account temporarily locked for security.");
         } else {
           setError(authErr.message || "Authentication failed.");
-          setIsSubmitting(false);
-          return;
         }
+        setIsSubmitting(false);
+        return;
       }
 
       // 2. Now that user is authenticated, fetch authorized email from Firestore "adminConfig/settings"
@@ -96,11 +85,25 @@ export default function AdminLoginPage() {
       if (!authorizedEmail) {
         authorizedEmail = await fetchAuthorizedEmail();
       }
+      if (!authorizedEmail && process.env.NEXT_PUBLIC_ADMIN_EMAIL) {
+        authorizedEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL;
+      }
 
       const authEmailClean = authorizedEmail ? authorizedEmail.trim().toLowerCase() : "";
 
-      // 3. Check authorization: If adminConfig settings exists, verify email match
-      if (authEmailClean && inputEmailClean !== authEmailClean) {
+      // 3. Check authorization — FAIL CLOSED: if no admin email is configured
+      // (adminConfig/settings doc missing and no env fallback), nobody is
+      // authorized. Previously a missing config let every account through.
+      if (!authEmailClean) {
+        await auth.signOut();
+        setError(
+          "Admin access is not configured for this site. Please ask the developer to set the admin email in Firestore (adminConfig/settings) and try again."
+        );
+        setIsSubmitting(false);
+        return;
+      }
+
+      if (inputEmailClean !== authEmailClean) {
         await auth.signOut();
         setError(`Unauthorized access: ${inputEmailClean} is not configured as Authorized Admin.`);
         setIsSubmitting(false);

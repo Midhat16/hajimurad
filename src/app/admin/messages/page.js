@@ -10,7 +10,7 @@ import {
   addDoc,
   serverTimestamp
 } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { db, auth } from "@/lib/firebase";
 import { notifyOnDirectMessage } from "@/lib/notificationService";
 import {
   MessageSquare,
@@ -348,11 +348,16 @@ function AdminMessagesContent() {
     setEmailStatusAlert(null);
 
     try {
-      // 1. Call email API
+      // 1. Call email API (ADMIN_REPLY requires the signed-in admin's ID token)
+      const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : "";
       const res = await fetch("/api/send-email", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
+        },
         body: JSON.stringify({
+          type: "ADMIN_REPLY",
           to: replyingInquiry.email,
           subject: patientReplySubject,
           message: patientReplyText,

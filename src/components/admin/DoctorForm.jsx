@@ -36,7 +36,7 @@ export default function DoctorForm({ initialData = null, onSave, isSaving = fals
     initials: initialData?.initials || "",
     photoUrl: initialData?.photoUrl || initialData?.photo || initialData?.imageUrl || "",
     loginEmail: initialData?.loginEmail || initialData?.email || "",
-    loginPassword: initialData?.loginPassword || initialData?.password || "",
+    loginPassword: "",
     isConsultant: initialData?.isConsultant === true,
     workingDays: initialData?.workingDays && Array.isArray(initialData.workingDays) && initialData.workingDays.length > 0
       ? initialData.workingDays
@@ -63,7 +63,7 @@ export default function DoctorForm({ initialData = null, onSave, isSaving = fals
         initials: initialData.initials || "",
         photoUrl: initialData.photoUrl || initialData.photo || initialData.imageUrl || "",
         loginEmail: initialData.loginEmail || initialData.email || "",
-        loginPassword: initialData.loginPassword || initialData.password || "",
+        loginPassword: "",
         isConsultant: initialData.isConsultant === true,
         workingDays: initialData.workingDays && Array.isArray(initialData.workingDays) && initialData.workingDays.length > 0
           ? initialData.workingDays
@@ -120,7 +120,11 @@ export default function DoctorForm({ initialData = null, onSave, isSaving = fals
     if (!formData.role.trim()) return alert("Hospital Role is required.");
     if (!formData.education.trim()) return alert("Education is required.");
     if (!formData.loginEmail.trim()) return alert("Login Email is required.");
-    if (!formData.loginPassword.trim()) return alert("Login Password is required.");
+    // Password is required only when CREATING a doctor (a Firebase Auth
+    // account is created with it). When editing, leaving it blank keeps the
+    // doctor's current password — passwords live only in Firebase Auth and
+    // are never read back into this form.
+    if (!initialData && !formData.loginPassword.trim()) return alert("Login Password is required.");
     if (!formData.workingDays || formData.workingDays.length === 0) {
       return alert("At least one Working Day must be selected.");
     }
@@ -563,7 +567,7 @@ export default function DoctorForm({ initialData = null, onSave, isSaving = fals
               <Lock className="w-4 h-4 text-[var(--iris)]" /> Doctor Account Credentials
             </h3>
             <p className="text-xs text-[var(--slate)] mt-0.5 font-semibold">
-              For doctor portal login authentication only. Kept strictly private and never shown publicly.
+              For doctor portal login authentication only. Passwords are stored securely by Firebase Auth — never in the database, never shown publicly.{initialData ? " Leave the password blank to keep the doctor's current password." : ""}
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -591,7 +595,7 @@ export default function DoctorForm({ initialData = null, onSave, isSaving = fals
                 value={formData.loginPassword}
                 onChange={handleChange}
                 autoComplete="new-password"
-                placeholder="Password"
+                placeholder={initialData ? "Leave blank to keep current password" : "Password"}
                 className="w-full bg-white border border-[var(--line)] focus:border-[var(--iris)] focus:ring-[var(--iris)]/20 rounded-xl px-4 py-3 text-sm text-[#2B1F1A] font-semibold focus:outline-none focus:ring-4 transition-all"
               />
             </div>

@@ -12,6 +12,18 @@ import {
   Phone,
 } from "lucide-react";
 import ArticleAppointmentButton from "@/components/ArticleAppointmentButton";
+import DOMPurify from "isomorphic-dompurify";
+
+// Article bodies are rich text authored in the admin TipTap editor and
+// rendered as HTML. Sanitize before rendering so no script, event handler
+// or unsafe URL stored in an article can execute in a visitor's browser
+// (stored XSS). TipTap's normal output (headings, paragraphs, lists,
+// links, images, blockquotes) is preserved by DOMPurify's defaults.
+function sanitizeArticleHtml(html) {
+  return DOMPurify.sanitize(html || "", {
+    ADD_ATTR: ["target", "rel"],
+  });
+}
 
 export async function generateStaticParams() {
   try {
@@ -299,7 +311,7 @@ export default async function PatientEducationDetailPage({ params }) {
               [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:space-y-2.5 [&_ol]:my-6 [&_ol]:text-slate-800
               [&_li]:font-medium [&_li]:text-slate-700
               [&_blockquote]:border-l-4 [&_blockquote]:border-[var(--iris)] [&_blockquote]:bg-rose-50/60 [&_blockquote]:p-4 [&_blockquote]:rounded-r-2xl [&_blockquote]:italic [&_blockquote]:my-6"
-            dangerouslySetInnerHTML={{ __html: article.contentHtml || "" }}
+            dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(article.contentHtml) }}
           />
         </main>
 
