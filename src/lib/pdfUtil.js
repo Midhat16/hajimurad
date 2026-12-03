@@ -74,7 +74,7 @@ export async function generateAndOpenAppointmentPDF(appointmentData) {
       doctor: appointmentData?.doctor || "Assigned Medical Officer",
       date: appointmentData?.date || new Date().toISOString().split("T")[0],
       time: appointmentData?.time || "Standard Slot",
-      branch: appointmentData?.branch || "Main OPD Complex, Haji Murad Eye Hospital Trust",
+      branch: appointmentData?.branch || "Main OPD Complex, Haji Murad Eye Hospital Trust Gujranwala",
       notes: appointmentData?.notes || appointmentData?.symptoms || appointmentData?.comments || "",
       bannerBgUrl: rawBanner,
     };

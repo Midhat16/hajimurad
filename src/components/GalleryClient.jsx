@@ -491,7 +491,7 @@ export default function GalleryClient() {
                   <NextImage
                     key={selectedImage.key || selectedImage.id}
                     src={selectedImage.src || selectedImage.imageUrl}
-                    alt={selectedImage.title || selectedImage.caption || `${selectedImage.category || "Hospital Gallery"} Photo - Haji Murad Eye Hospital Trust`}
+                    alt={selectedImage.title || selectedImage.caption || `${selectedImage.category || "Hospital Gallery"} Photo - Haji Murad Eye Hospital Trust Gujranwala`}
                     width={1200}
                     height={800}
                     loading="lazy"

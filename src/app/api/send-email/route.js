@@ -145,7 +145,7 @@ export async function POST(req) {
           { status: 400 }
         );
       }
-      const safeSubject = String(subject || "Reply from Haji Murad Eye Hospital Trust").slice(0, 200);
+      const safeSubject = String(subject || "Reply from Haji Murad Eye Hospital Trust Gujranwala").slice(0, 200);
       const safeHtml = `<div style="font-family: Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #222;">${escapeHtml(
         message
       ).replace(/\n/g, "<br>")}</div>`;

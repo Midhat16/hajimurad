@@ -31,7 +31,7 @@ const TABS_CONFIG = [
     icon: Award,
     targetAnchor: "late-chairman-message",
     defaultName: "Haji Murad Ali (Late)",
-    defaultTitle: "Founder & Late Chairman, Haji Murad Eye Hospital Trust",
+    defaultTitle: "Founder & Late Chairman, Haji Murad Eye Hospital Trust Gujranwala",
     defaultImage: "/images/chairman.jpg",
     defaultText: DEFAULT_LATE_CHAIRMAN_URDU,
   },
@@ -43,7 +43,7 @@ const TABS_CONFIG = [
     icon: UserCheck,
     targetAnchor: "chairman-message",
     defaultName: "Dr. Zafar Iqbal",
-    defaultTitle: "Chairman, Haji Murad Eye Hospital Trust",
+    defaultTitle: "Chairman, Haji Murad Eye Hospital Trust Gujranwala",
     defaultImage: "/images/avatar-placeholder.svg",
     defaultText: DEFAULT_CHAIRMAN_URDU,
   },
@@ -55,7 +55,7 @@ const TABS_CONFIG = [
     icon: Building2,
     targetAnchor: "admin-message",
     defaultName: "Hospital Administrator",
-    defaultTitle: "Administrator, Haji Murad Eye Hospital Trust",
+    defaultTitle: "Administrator, Haji Murad Eye Hospital Trust Gujranwala",
     defaultImage: "/images/avatar-placeholder.svg",
     defaultText: DEFAULT_ADMIN_URDU,
   },
@@ -95,7 +95,7 @@ export default function MessagesPreview() {
               [tab.id]: {
                 name: data.name || tab.defaultName,
                 title: data.designation
-                  ? data.designation.replace(/Haji Murad Trust Eye Hospital/g, "Haji Murad Eye Hospital Trust")
+                  ? data.designation.replace(/Haji Murad Trust Eye Hospital/g, "Haji Murad Eye Hospital Trust Gujranwala")
                   : tab.defaultTitle,
                 imageUrl: data.imageUrl || tab.defaultImage,
                 message: data.message || tab.defaultText,

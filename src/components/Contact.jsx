@@ -228,7 +228,7 @@ export default function Contact() {
                 allowFullScreen=""
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
-                title="Haji Murad Eye Hospital Trust Location"
+                title="Haji Murad Eye Hospital Trust Gujranwala Location"
               />
             </motion.div>
           </div>

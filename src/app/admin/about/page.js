@@ -17,21 +17,21 @@ export default function AdminAboutPage() {
 
   const [lateChairmanData, setLateChairmanData] = useState({
     name: "Haji Murad Ali (Late)",
-    designation: "Founder & Late Chairman, Haji Murad Eye Hospital Trust",
+    designation: "Founder & Late Chairman, Haji Murad Eye Hospital Trust Gujranwala",
     message: "",
     imageUrl: "/images/chairman.jpg",
   });
 
   const [chairmanData, setChairmanData] = useState({
     name: "Dr. Zafar Iqbal",
-    designation: "Chairman, Haji Murad Eye Hospital Trust",
+    designation: "Chairman, Haji Murad Eye Hospital Trust Gujranwala",
     message: "",
     imageUrl: "/images/avatar-placeholder.svg",
   });
 
   const [adminData, setAdminData] = useState({
     name: "Hospital Administrator",
-    designation: "Administrator, Haji Murad Eye Hospital Trust",
+    designation: "Administrator, Haji Murad Eye Hospital Trust Gujranwala",
     message: "",
     imageUrl: "/images/avatar-placeholder.svg",
   });
@@ -78,7 +78,7 @@ export default function AdminAboutPage() {
           const lData = lateSnap.data();
           setLateChairmanData({
             name: lData.name || "Haji Murad Ali (Late)",
-            designation: lData.designation ? lData.designation.replace(/Haji Murad Trust Eye Hospital/g, "Haji Murad Eye Hospital Trust") : "Founder & Late Chairman, Haji Murad Eye Hospital Trust",
+            designation: lData.designation ? lData.designation.replace(/Haji Murad Trust Eye Hospital/g, "Haji Murad Eye Hospital Trust Gujranwala") : "Founder & Late Chairman, Haji Murad Eye Hospital Trust Gujranwala",
             message: lData.message || "",
             imageUrl: lData.imageUrl || "/images/chairman.jpg",
           });
@@ -90,7 +90,7 @@ export default function AdminAboutPage() {
           const cData = chairmanSnap.data();
           setChairmanData({
             name: cData.name || "Dr. Zafar Iqbal",
-            designation: cData.designation ? cData.designation.replace(/Haji Murad Trust Eye Hospital/g, "Haji Murad Eye Hospital Trust") : "Chairman, Haji Murad Eye Hospital Trust",
+            designation: cData.designation ? cData.designation.replace(/Haji Murad Trust Eye Hospital/g, "Haji Murad Eye Hospital Trust Gujranwala") : "Chairman, Haji Murad Eye Hospital Trust Gujranwala",
             message: cData.message || "",
             imageUrl: cData.imageUrl || "/images/avatar-placeholder.svg",
           });
@@ -102,7 +102,7 @@ export default function AdminAboutPage() {
           const aData = adminSnap.data();
           setAdminData({
             name: aData.name || "Hospital Administrator",
-            designation: aData.designation ? aData.designation.replace(/Haji Murad Trust Eye Hospital/g, "Haji Murad Eye Hospital Trust") : "Administrator, Haji Murad Eye Hospital Trust",
+            designation: aData.designation ? aData.designation.replace(/Haji Murad Trust Eye Hospital/g, "Haji Murad Eye Hospital Trust Gujranwala") : "Administrator, Haji Murad Eye Hospital Trust Gujranwala",
             message: aData.message || "",
             imageUrl: aData.imageUrl || "/images/avatar-placeholder.svg",
           });

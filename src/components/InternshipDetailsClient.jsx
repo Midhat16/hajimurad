@@ -280,7 +280,7 @@ function InternshipGallerySlider({ images, title = "Program & Practical Training
           >
             <Image
               src={currentItem.imageUrl}
-              alt={currentItem.caption || `Clinical Program Photo ${currentIndex + 1} - Haji Murad Eye Hospital Trust`}
+              alt={currentItem.caption || `Clinical Program Photo ${currentIndex + 1} - Haji Murad Eye Hospital Trust Gujranwala`}
               width={800}
               height={420}
               loading="lazy"
@@ -331,7 +331,7 @@ function InternshipGallerySlider({ images, title = "Program & Practical Training
               >
                 <Image
                   src={item.imageUrl}
-                  alt={item.caption || `Clinical Training Thumbnail ${idx + 1} - Haji Murad Eye Hospital Trust`}
+                  alt={item.caption || `Clinical Training Thumbnail ${idx + 1} - Haji Murad Eye Hospital Trust Gujranwala`}
                   width={96}
                   height={80}
                   loading="lazy"
@@ -411,7 +411,7 @@ function InternshipGallerySlider({ images, title = "Program & Practical Training
                     >
                       <Image
                         src={currentItem.imageUrl}
-                        alt={currentItem.caption || "Clinical Internship & Training Photo - Haji Murad Eye Hospital Trust"}
+                        alt={currentItem.caption || "Clinical Internship & Training Photo - Haji Murad Eye Hospital Trust Gujranwala"}
                         width={1200}
                         height={800}
                         loading="lazy"

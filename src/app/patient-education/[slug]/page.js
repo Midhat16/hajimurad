@@ -137,13 +137,13 @@ export async function generateMetadata({ params }) {
 
   if (!article) {
     return {
-      title: "Article Not Found | Haji Murad Eye Hospital Trust",
+      title: "Article Not Found | Haji Murad Eye Hospital Trust Gujranwala",
       description: "Patient education article could not be found.",
     };
   }
 
   return {
-    title: `${article.title} | Haji Murad Eye Hospital Trust`,
+    title: `${article.title} | Haji Murad Eye Hospital Trust Gujranwala`,
     description:
       article.excerpt ||
       `Read ${article.title} - Patient education guide from Haji Murad Eye Hospital Trust in Gujranwala.`,
@@ -273,7 +273,7 @@ export default async function PatientEducationDetailPage({ params }) {
               <span>Published on {article.publishedAt || "Recently"}</span>
             </div>
             <span>•</span>
-            <span className="text-[var(--iris)] font-extrabold">Haji Murad Eye Hospital Trust</span>
+            <span className="text-[var(--iris)] font-extrabold">Haji Murad Eye Hospital Trust Gujranwala</span>
           </div>
 
           {article.excerpt && (

@@ -217,7 +217,7 @@ function DoctorDetailsContent() {
             {doctor.name}
           </h1>
           <p className="text-xs sm:text-base text-slate-200 font-medium">
-            {toTitleCase(doctor.role)} • Haji Murad Eye Hospital Trust
+            {toTitleCase(doctor.role)} • Haji Murad Eye Hospital Trust Gujranwala
           </p>
         </div>
       </section>

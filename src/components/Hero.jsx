@@ -9,7 +9,7 @@ import EyeGallery from "./EyeGallery";
 const HERO_BANNER_IMAGES = [
   {
     src: "/images/fixed-hero-1.jpg",
-    alt: "Best Eye Hospital in Gujranwala - Haji Murad Eye Hospital Trust Campus",
+    alt: "Best Eye Hospital in Gujranwala - Haji Murad Eye Hospital Trust Gujranwala Campus",
     position: "center 18%",
   },
   {
@@ -177,7 +177,7 @@ export default function Hero() {
             >
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
               <span className="text-xs font-semibold tracking-wide text-white/95">
-                Haji Murad Eye Hospital Trust
+                Haji Murad Eye Hospital Trust Gujranwala
               </span>
             </motion.div>
 

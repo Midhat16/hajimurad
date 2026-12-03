@@ -107,7 +107,7 @@ function SuccessStoryVideoDisplay({ videoUrl, title, patientName }) {
               >
                 <Image
                   src={cloudinaryVideoPoster}
-                  alt={title || `Patient Video Testimonial Cover - ${patientName || "Haji Murad Eye Hospital Trust"}`}
+                  alt={title || `Patient Video Testimonial Cover - ${patientName || "Haji Murad Eye Hospital Trust Gujranwala"}`}
                   width={400}
                   height={225}
                   loading="lazy"
@@ -160,7 +160,7 @@ function SuccessStoryVideoDisplay({ videoUrl, title, patientName }) {
               {ytPoster ? (
                 <Image
                   src={ytPoster}
-                  alt={title || "YouTube Patient Testimonial Video Cover - Haji Murad Eye Hospital Trust"}
+                  alt={title || "YouTube Patient Testimonial Video Cover - Haji Murad Eye Hospital Trust Gujranwala"}
                   width={400}
                   height={225}
                   loading="lazy"
@@ -281,7 +281,7 @@ export default function SuccessStoriesClient() {
                           <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border-2 border-[var(--line)] shadow-md flex-shrink-0 bg-slate-100 ring-4 ring-slate-50">
                             <Image
                               src={item.imageUrl}
-                              alt={`${item.patientName || "Patient"} Photo - Haji Murad Eye Hospital Trust Success Story`}
+                              alt={`${item.patientName || "Patient"} Photo - Haji Murad Eye Hospital Trust Gujranwala Success Story`}
                               width={80}
                               height={80}
                               loading="lazy"

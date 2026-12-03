@@ -6,7 +6,7 @@ import MessagesPreview from "@/components/MessagesPreview";
 import Testimonials from "@/components/Testimonials";
 
 export const metadata = {
-  title: "Haji Murad Eye Hospital Trust | Best Eye Hospital in Gujranwala",
+  title: "Haji Murad Eye Hospital Trust Gujranwala | Best Eye Hospital in Gujranwala",
   description:
     "Leading eye hospital in Gujranwala offering expert eye specialists, micro-incision cataract surgery (Phaco), LASIK vision correction, glaucoma care, & 24/7 emergency eye treatment.",
 };

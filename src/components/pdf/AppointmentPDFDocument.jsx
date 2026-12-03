@@ -411,7 +411,7 @@ export default function AppointmentPDFDocument({
   doctor = "Assigned Medical Officer",
   date = "2026-08-10",
   time = "10:00 AM - 11:00 AM",
-  branch = "Main OPD Complex, Haji Murad Eye Hospital Trust",
+  branch = "Main OPD Complex, Haji Murad Eye Hospital Trust Gujranwala",
   notes = "",
   logoUrl = PDF_LOGO_BASE64,
   bannerBgUrl = PDF_BANNER_BASE64,
@@ -445,7 +445,7 @@ export default function AppointmentPDFDocument({
                 <Text style={styles.brandNameDark}>Haji</Text>
                 <Text style={styles.brandNameRed}>Murad</Text>
               </View>
-              <Text style={styles.brandSubtextRed}>EYE HOSPITAL TRUST</Text>
+              <Text style={styles.brandSubtextRed}>EYE HOSPITAL TRUST GUJRANWALA</Text>
             </View>
           </View>
 
@@ -766,7 +766,7 @@ export default function AppointmentPDFDocument({
         <View style={styles.footer} fixed>
           <View style={styles.footerContent}>
             <Text style={styles.footerText}>
-              Thank you for choosing Haji Murad Eye Hospital Trust | <Text style={styles.webLinkFooter}>https://hmeht.com/</Text>
+              Thank you for choosing Haji Murad Eye Hospital Trust Gujranwala | <Text style={styles.webLinkFooter}>https://hmeht.com/</Text>
             </Text>
             <Text style={styles.footerText} render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
           </View>

@@ -508,7 +508,7 @@ export default function InternshipsListingClient() {
                     ) : (
                       <Image
                         src={slides[currentSlideIndex]?.mediaUrl || slides[currentSlideIndex]?.imageUrl}
-                        alt={slides[currentSlideIndex]?.caption || "Clinical Internship & Ophthalmic Training Demonstration - Haji Murad Eye Hospital Trust"}
+                        alt={slides[currentSlideIndex]?.caption || "Clinical Internship & Ophthalmic Training Demonstration - Haji Murad Eye Hospital Trust Gujranwala"}
                         width={800}
                         height={450}
                         loading="lazy"
@@ -609,7 +609,7 @@ export default function InternshipsListingClient() {
                       ) : (
                         <Image
                           src={s.mediaUrl || s.imageUrl}
-                          alt={s.caption || `Clinical Training Thumbnail ${idx + 1} - Haji Murad Eye Hospital Trust`}
+                          alt={s.caption || `Clinical Training Thumbnail ${idx + 1} - Haji Murad Eye Hospital Trust Gujranwala`}
                           width={80}
                           height={56}
                           loading="lazy"
@@ -644,7 +644,7 @@ export default function InternshipsListingClient() {
                 ) : (
                   <Image
                     src={selectedLightboxPhoto.mediaUrl || selectedLightboxPhoto.imageUrl}
-                    alt={selectedLightboxPhoto.caption || "Clinical Internship & Training Photo - Haji Murad Eye Hospital Trust"}
+                    alt={selectedLightboxPhoto.caption || "Clinical Internship & Training Photo - Haji Murad Eye Hospital Trust Gujranwala"}
                     width={1200}
                     height={800}
                     loading="lazy"

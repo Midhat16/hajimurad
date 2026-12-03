@@ -1,5 +1,5 @@
 /**
- * Production-ready HTML Email Templates for Haji Murad Eye Hospital Trust.
+ * Production-ready HTML Email Templates for Haji Murad Eye Hospital Trust Gujranwala.
  * Standardized with inline CSS and table-based layouts for cross-client email compatibility (Gmail, Outlook, Apple Mail).
  */
 
@@ -8,7 +8,7 @@ const HOSPITAL_BRAND_HEADER = `
     <tr>
       <td align="center" style="padding: 28px 20px;">
         <h1 style="color: #ffffff; font-family: 'Segoe UI', Arial, sans-serif; font-size: 22px; font-weight: 800; margin: 0; text-transform: uppercase; letter-spacing: 1px;">
-          HAJI MURAD EYE HOSPITAL TRUST
+          HAJI MURAD EYE HOSPITAL TRUST GUJRANWALA
         </h1>
         <p style="color: rgba(255,255,255,0.85); font-family: 'Segoe UI', Arial, sans-serif; font-size: 12px; margin: 4px 0 0 0; font-weight: 600; text-transform: uppercase; letter-spacing: 2px;">
           Excellence in Ophthalmic Care
@@ -23,7 +23,7 @@ const HOSPITAL_FOOTER = `
     <tr>
       <td align="center" style="padding: 20px; font-family: 'Segoe UI', Arial, sans-serif;">
         <p style="color: #475569; font-size: 12px; font-weight: 700; margin: 0 0 6px 0;">
-          Haji Murad Eye Hospital Trust
+          Haji Murad Eye Hospital Trust Gujranwala
         </p>
         <p style="color: #64748B; font-size: 11px; margin: 0 0 10px 0;">
           UAN: 111 333 456 | Helpline: 0324-1111691 | Email: info@hmeht.com
@@ -34,7 +34,7 @@ const HOSPITAL_FOOTER = `
           </a>
         </p>
         <p style="color: #94A3B8; font-size: 10px; margin: 12px 0 0 0;">
-          &copy; ${new Date().getFullYear()} Haji Murad Eye Hospital Trust. All rights reserved.
+          &copy; ${new Date().getFullYear()} Haji Murad Eye Hospital Trust Gujranwala. All rights reserved.
         </p>
       </td>
     </tr>
@@ -116,7 +116,7 @@ export function getUserBookingReceivedEmail(data) {
   `;
 
   return {
-    subject: "Your Appointment Request Has Been Received – Haji Murad Eye Hospital Trust",
+    subject: "Your Appointment Request Has Been Received – Haji Murad Eye Hospital Trust Gujranwala",
     html,
   };
 }
@@ -150,7 +150,7 @@ export function getAdminNewBookingEmail(data) {
               NEW APPOINTMENT REQUEST
             </h1>
             <p style="color: #E2E8F0; font-size: 12px; margin: 4px 0 0 0; font-weight: 600;">
-              Haji Murad Eye Hospital Trust Admin System
+              Haji Murad Eye Hospital Trust Gujranwala Admin System
             </p>
           </td>
         </tr>
@@ -241,7 +241,7 @@ export function getConfirmedEmail(data) {
               APPOINTMENT CONFIRMED
             </h1>
             <p style="color: rgba(255,255,255,0.9); font-size: 12px; margin: 4px 0 0 0; font-weight: 700;">
-              Haji Murad Eye Hospital Trust
+              Haji Murad Eye Hospital Trust Gujranwala
             </p>
           </td>
         </tr>
@@ -283,7 +283,7 @@ export function getConfirmedEmail(data) {
   `;
 
   return {
-    subject: "Your Appointment is Confirmed – Haji Murad Eye Hospital Trust",
+    subject: "Your Appointment is Confirmed – Haji Murad Eye Hospital Trust Gujranwala",
     html,
   };
 }
@@ -309,7 +309,7 @@ export function getCancelledEmail(data) {
               APPOINTMENT CANCELLED
             </h1>
             <p style="color: rgba(255,255,255,0.9); font-size: 12px; margin: 4px 0 0 0; font-weight: 700;">
-              Haji Murad Eye Hospital Trust
+              Haji Murad Eye Hospital Trust Gujranwala
             </p>
           </td>
         </tr>
@@ -350,7 +350,7 @@ export function getCancelledEmail(data) {
   `;
 
   return {
-    subject: "Your Appointment Has Been Cancelled – Haji Murad Eye Hospital Trust",
+    subject: "Your Appointment Has Been Cancelled – Haji Murad Eye Hospital Trust Gujranwala",
     html,
   };
 }
@@ -382,7 +382,7 @@ export function getRescheduledEmail(data) {
               APPOINTMENT RESCHEDULED
             </h1>
             <p style="color: rgba(255,255,255,0.9); font-size: 12px; margin: 4px 0 0 0; font-weight: 700;">
-              Haji Murad Eye Hospital Trust
+              Haji Murad Eye Hospital Trust Gujranwala
             </p>
           </td>
         </tr>
@@ -430,7 +430,7 @@ export function getRescheduledEmail(data) {
   `;
 
   return {
-    subject: "Your Appointment Has Been Rescheduled – Haji Murad Eye Hospital Trust",
+    subject: "Your Appointment Has Been Rescheduled – Haji Murad Eye Hospital Trust Gujranwala",
     html,
   };
 }
@@ -461,7 +461,7 @@ export function getUserInternshipApplicationReceivedEmail(data) {
             </h2>
             <p style="color: #334155; font-size: 14px; line-height: 1.6; margin: 0 0 20px 0;">
               Dear <strong>${applicantName}</strong>,<br/><br/>
-              Thank you for applying to the <strong>${programTitle}</strong> at Haji Murad Eye Hospital Trust. We have received your application and educational credentials.
+              Thank you for applying to the <strong>${programTitle}</strong> at Haji Murad Eye Hospital Trust Gujranwala. We have received your application and educational credentials.
             </p>
 
             <!-- Application Details Card -->
@@ -488,7 +488,7 @@ export function getUserInternshipApplicationReceivedEmail(data) {
 
             <p style="color: #64748B; font-size: 13px; margin: 0;">
               We wish you the very best in your professional journey,<br/>
-              <strong>Haji Murad Eye Hospital Trust Academic Directorate</strong>
+              <strong>Haji Murad Eye Hospital Trust Gujranwala Academic Directorate</strong>
             </p>
           </td>
         </tr>
@@ -499,7 +499,7 @@ export function getUserInternshipApplicationReceivedEmail(data) {
   `;
 
   return {
-    subject: `Application Received: ${programTitle} – Haji Murad Eye Hospital Trust`,
+    subject: `Application Received: ${programTitle} – Haji Murad Eye Hospital Trust Gujranwala`,
     html,
   };
 }
@@ -529,7 +529,7 @@ export function getAdminNewInternshipApplicationEmail(data) {
               NEW INTERNSHIP CANDIDATE
             </h1>
             <p style="color: rgba(255,255,255,0.85); font-size: 12px; margin: 4px 0 0 0; font-weight: 700;">
-              Haji Murad Eye Hospital Trust Admin Alert
+              Haji Murad Eye Hospital Trust Gujranwala Admin Alert
             </p>
           </td>
         </tr>
@@ -604,7 +604,7 @@ export function getUserInternshipAcceptedEmail(data) {
               CONGRATULATIONS! ACCEPTED
             </h1>
             <p style="color: rgba(255,255,255,0.9); font-size: 12px; margin: 4px 0 0 0; font-weight: 700;">
-              Haji Murad Eye Hospital Trust Academic Board
+              Haji Murad Eye Hospital Trust Gujranwala Academic Board
             </p>
           </td>
         </tr>
@@ -612,7 +612,7 @@ export function getUserInternshipAcceptedEmail(data) {
           <td style="padding: 28px 24px;">
             <p style="color: #0F172A; font-size: 15px; line-height: 1.6; margin: 0 0 20px 0;">
               Dear <strong>${applicantName}</strong>,<br/><br/>
-              We are delighted to inform you that your application for the <strong>${programTitle}</strong> has been officially <strong>ACCEPTED</strong> by the Academic Directorate of Haji Murad Eye Hospital Trust!
+              We are delighted to inform you that your application for the <strong>${programTitle}</strong> has been officially <strong>ACCEPTED</strong> by the Academic Directorate of Haji Murad Eye Hospital Trust Gujranwala!
             </p>
 
             <table width="100%" border="0" cellspacing="0" cellpadding="0" style="border: 1px solid #A7F3D0; border-radius: 12px; overflow: hidden; margin-bottom: 20px;">
@@ -638,10 +638,10 @@ export function getUserInternshipAcceptedEmail(data) {
             </table>
 
             <p style="color: #334155; font-size: 13px; margin: 0;">
-              Congratulations once again on joining Haji Murad Eye Hospital Trust!<br/><br/>
+              Congratulations once again on joining Haji Murad Eye Hospital Trust Gujranwala!<br/><br/>
               Warm regards,<br/>
               <strong>Academic Selection Directorate</strong><br/>
-              Haji Murad Eye Hospital Trust
+              Haji Murad Eye Hospital Trust Gujranwala
             </p>
           </td>
         </tr>
@@ -652,7 +652,7 @@ export function getUserInternshipAcceptedEmail(data) {
   `;
 
   return {
-    subject: `Congratulations! Application Accepted for ${programTitle} – Haji Murad Eye Hospital Trust`,
+    subject: `Congratulations! Application Accepted for ${programTitle} – Haji Murad Eye Hospital Trust Gujranwala`,
     html,
   };
 }
@@ -678,7 +678,7 @@ export function getUserInternshipRejectedEmail(data) {
             </h2>
             <p style="color: #334155; font-size: 14px; line-height: 1.6; margin: 0 0 16px 0;">
               Dear <strong>${applicantName}</strong>,<br/><br/>
-              Thank you for taking the time to apply for the <strong>${programTitle}</strong> at Haji Murad Eye Hospital Trust.
+              Thank you for taking the time to apply for the <strong>${programTitle}</strong> at Haji Murad Eye Hospital Trust Gujranwala.
             </p>
             <p style="color: #334155; font-size: 14px; line-height: 1.6; margin: 0 0 20px 0;">
               After a thorough review of all applications by our Academic Board, we regret to inform you that we are unable to offer you a position for this current intake due to high candidate competition and limited seat availability.
@@ -697,7 +697,7 @@ export function getUserInternshipRejectedEmail(data) {
               We wish you every success in your future academic and professional endeavors.<br/><br/>
               Sincerely,<br/>
               <strong>Academic Directorate</strong><br/>
-              Haji Murad Eye Hospital Trust
+              Haji Murad Eye Hospital Trust Gujranwala
             </p>
           </td>
         </tr>
@@ -708,7 +708,7 @@ export function getUserInternshipRejectedEmail(data) {
   `;
 
   return {
-    subject: `Update Regarding Your Application for ${programTitle} – Haji Murad Eye Hospital Trust`,
+    subject: `Update Regarding Your Application for ${programTitle} – Haji Murad Eye Hospital Trust Gujranwala`,
     html,
   };
 }

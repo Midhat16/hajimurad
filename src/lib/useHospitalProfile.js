@@ -5,7 +5,7 @@ import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
 export const DEFAULT_HOSPITAL_PROFILE = {
-  hospitalName: "Haji Murad Eye Hospital Trust",
+  hospitalName: "Haji Murad Eye Hospital Trust Gujranwala",
   logoUrl: "/images/logo.png",
 };
 
@@ -13,7 +13,7 @@ export function formatBrandName(fullName) {
   const defaultRes = {
     mainFirst: "Haji",
     mainHighlight: "Murad",
-    sub: "EYE HOSPITAL TRUST",
+    sub: "EYE HOSPITAL TRUST GUJRANWALA",
   };
 
   if (!fullName) return defaultRes;
@@ -22,9 +22,9 @@ export function formatBrandName(fullName) {
   if (!cleanName) return defaultRes;
 
   let mainPart = cleanName;
-  let subPart = "EYE HOSPITAL TRUST";
+  let subPart = "EYE HOSPITAL TRUST GUJRANWALA";
 
-  const suffixRegex = /^(.*?)\s+(eye\s+hospital\s+trust|trust\s+eye\s+hospital|eye\s+hospital|hospital\s+trust|hospital|clinic|center)$/i;
+  const suffixRegex = /^(.*?)\s+(eye\s+hospital\s+trust\s+gujranwala|eye\s+hospital\s+trust|trust\s+eye\s+hospital|eye\s+hospital|hospital\s+trust|hospital|clinic|center)$/i;
   const match = cleanName.match(suffixRegex);
 
   if (match) {

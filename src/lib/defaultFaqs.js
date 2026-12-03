@@ -73,8 +73,8 @@ export const DEFAULT_FAQS = [
   },
   {
     id: "faq-10",
-    question: "Where is Haji Murad Eye Hospital Trust located?",
-    answer: "Haji Murad Eye Hospital Trust is conveniently located at Upper Chanab, Canal Bank, G.T Road, Gujranwala. We are easily accessible from all major routes in Gujranwala.",
+    question: "Where is Haji Murad Eye Hospital Trust Gujranwala located?",
+    answer: "Haji Murad Eye Hospital Trust Gujranwala is conveniently located at Upper Chanab, Canal Bank, G.T Road, Gujranwala. We are easily accessible from all major routes in Gujranwala.",
     category: "General",
     order: 10,
     isActive: true,

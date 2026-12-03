@@ -64,7 +64,7 @@ export default function PatientEducationClient() {
           </h1>
 
           <p className="text-sm sm:text-base text-[var(--slate)] font-medium leading-relaxed">
-            Empowering patients with reliable ophthalmic insights, surgical recovery advice, and preventive eye care information from Haji Murad Eye Hospital Trust.
+            Empowering patients with reliable ophthalmic insights, surgical recovery advice, and preventive eye care information from Haji Murad Eye Hospital Trust Gujranwala.
           </p>
         </div>
 

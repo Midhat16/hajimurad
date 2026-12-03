@@ -45,19 +45,19 @@ export default function HospitalMessageClient() {
 
   const [lateChairmanData, setLateChairmanData] = useState({
     name: "Haji Murad Ali (Late)",
-    designation: "Founder & Late Chairman, Haji Murad Eye Hospital Trust",
+    designation: "Founder & Late Chairman, Haji Murad Eye Hospital Trust Gujranwala",
     message: DEFAULT_LATE_CHAIRMAN_URDU,
     imageUrl: "/images/chairman.jpg",
   });
   const [chairmanData, setChairmanData] = useState({
     name: "Dr. Zafar Iqbal",
-    designation: "Chairman, Haji Murad Eye Hospital Trust",
+    designation: "Chairman, Haji Murad Eye Hospital Trust Gujranwala",
     message: DEFAULT_CHAIRMAN_URDU,
     imageUrl: "/images/avatar-placeholder.svg",
   });
   const [adminData, setAdminData] = useState({
     name: "Hospital Administrator",
-    designation: "Administrator, Haji Murad Eye Hospital Trust",
+    designation: "Administrator, Haji Murad Eye Hospital Trust Gujranwala",
     message: DEFAULT_ADMIN_URDU,
     imageUrl: "/images/avatar-placeholder.svg",
   });
@@ -78,14 +78,14 @@ export default function HospitalMessageClient() {
           const d = snap.data();
           setLateChairmanData({
             name: d.name || "Haji Murad Ali (Late)",
-            designation: d.designation ? d.designation.replace(/Haji Murad Trust Eye Hospital/g, "Haji Murad Eye Hospital Trust") : "Founder & Late Chairman, Haji Murad Eye Hospital Trust",
+            designation: d.designation ? d.designation.replace(/Haji Murad Trust Eye Hospital/g, "Haji Murad Eye Hospital Trust Gujranwala") : "Founder & Late Chairman, Haji Murad Eye Hospital Trust Gujranwala",
             message: d.message || DEFAULT_LATE_CHAIRMAN_URDU,
             imageUrl: d.imageUrl || "/images/chairman.jpg",
           });
         } else {
           setLateChairmanData({
             name: "Haji Murad Ali (Late)",
-            designation: "Founder & Late Chairman, Haji Murad Eye Hospital Trust",
+            designation: "Founder & Late Chairman, Haji Murad Eye Hospital Trust Gujranwala",
             message: DEFAULT_LATE_CHAIRMAN_URDU,
             imageUrl: "/images/chairman.jpg",
           });
@@ -103,14 +103,14 @@ export default function HospitalMessageClient() {
           const d = snap.data();
           setChairmanData({
             name: d.name || "Dr. Zafar Iqbal",
-            designation: d.designation ? d.designation.replace(/Haji Murad Trust Eye Hospital/g, "Haji Murad Eye Hospital Trust") : "Chairman, Haji Murad Eye Hospital Trust",
+            designation: d.designation ? d.designation.replace(/Haji Murad Trust Eye Hospital/g, "Haji Murad Eye Hospital Trust Gujranwala") : "Chairman, Haji Murad Eye Hospital Trust Gujranwala",
             message: d.message || DEFAULT_CHAIRMAN_URDU,
             imageUrl: d.imageUrl || "/images/avatar-placeholder.svg",
           });
         } else {
           setChairmanData({
             name: "Dr. Zafar Iqbal",
-            designation: "Chairman, Haji Murad Eye Hospital Trust",
+            designation: "Chairman, Haji Murad Eye Hospital Trust Gujranwala",
             message: DEFAULT_CHAIRMAN_URDU,
             imageUrl: "/images/avatar-placeholder.svg",
           });
@@ -128,14 +128,14 @@ export default function HospitalMessageClient() {
           const d = snap.data();
           setAdminData({
             name: d.name || "Hospital Administrator",
-            designation: d.designation ? d.designation.replace(/Haji Murad Trust Eye Hospital/g, "Haji Murad Eye Hospital Trust") : "Administrator, Haji Murad Eye Hospital Trust",
+            designation: d.designation ? d.designation.replace(/Haji Murad Trust Eye Hospital/g, "Haji Murad Eye Hospital Trust Gujranwala") : "Administrator, Haji Murad Eye Hospital Trust Gujranwala",
             message: d.message || DEFAULT_ADMIN_URDU,
             imageUrl: d.imageUrl || "/images/avatar-placeholder.svg",
           });
         } else {
           setAdminData({
             name: "Hospital Administrator",
-            designation: "Administrator, Haji Murad Eye Hospital Trust",
+            designation: "Administrator, Haji Murad Eye Hospital Trust Gujranwala",
             message: DEFAULT_ADMIN_URDU,
             imageUrl: "/images/avatar-placeholder.svg",
           });
@@ -235,7 +235,7 @@ export default function HospitalMessageClient() {
             Leadership & Management Vision
           </h1>
           <p className="text-xs sm:text-base text-slate-200 max-w-2xl mx-auto font-medium leading-relaxed">
-            The founding values, ongoing medical guidance, and administrative commitment at Haji Murad Eye Hospital Trust.
+            The founding values, ongoing medical guidance, and administrative commitment at Haji Murad Eye Hospital Trust Gujranwala.
           </p>
         </div>
       </section>
@@ -360,7 +360,7 @@ export default function HospitalMessageClient() {
                         {lateChairmanData.designation}
                       </p>
                       <p className="text-xs sm:text-sm text-[#1E293B] font-medium leading-relaxed">
-                        Founder & Visionary behind Haji Murad Eye Hospital Trust's non-profit vision care movement.
+                        Founder & Visionary behind Haji Murad Eye Hospital Trust Gujranwala's non-profit vision care movement.
                       </p>
                     </div>
                   </div>
@@ -394,7 +394,7 @@ export default function HospitalMessageClient() {
                               {lateChairmanData.designation}
                             </p>
                             <p className="text-xs sm:text-sm font-extrabold text-red-600">
-                              Haji Murad Eye Hospital Trust
+                              Haji Murad Eye Hospital Trust Gujranwala
                             </p>
                           </div>
                         </div>
@@ -472,7 +472,7 @@ export default function HospitalMessageClient() {
                               {chairmanData.designation}
                             </p>
                             <p className="text-xs sm:text-sm font-extrabold text-red-600">
-                              Haji Murad Eye Hospital Trust
+                              Haji Murad Eye Hospital Trust Gujranwala
                             </p>
                           </div>
                         </div>
@@ -550,7 +550,7 @@ export default function HospitalMessageClient() {
                               {adminData.designation}
                             </p>
                             <p className="text-xs sm:text-sm font-extrabold text-red-600">
-                              Haji Murad Eye Hospital Trust
+                              Haji Murad Eye Hospital Trust Gujranwala
                             </p>
                           </div>
                         </div>

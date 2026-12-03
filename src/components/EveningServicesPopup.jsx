@@ -104,7 +104,7 @@ export default function EveningServicesPopup() {
               </h3>
 
               <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed mb-4 sm:mb-5 w-full px-1 break-words">
-                We are expanding our consultation hours for your convenience. Specialized evening OPD hospital services and diagnostic services will be launching soon at Haji Murad Eye Hospital Trust.
+                We are expanding our consultation hours for your convenience. Specialized evening OPD hospital services and diagnostic services will be launching soon at Haji Murad Eye Hospital Trust Gujranwala.
               </p>
             </div>
 
