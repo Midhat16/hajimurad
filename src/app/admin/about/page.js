@@ -6,6 +6,7 @@ import { db } from "@/lib/firebase";
 import { Save, Info, CheckCircle2, AlertCircle, UserCheck, Building2, Award } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import ImagePicker from "@/components/admin/ImagePicker";
+import AboutTabsManager from "@/components/admin/AboutTabsManager";
 
 export default function AdminAboutPage() {
   const [formData, setFormData] = useState({
@@ -679,6 +680,9 @@ export default function AdminAboutPage() {
           </div>
         </form>
       </div>
+
+      {/* 5. SECTION: About Page Custom Tabs (PDFs, Images, Videos & Links) */}
+      <AboutTabsManager />
     </div>
   );
 }
