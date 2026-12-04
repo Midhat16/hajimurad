@@ -7,11 +7,21 @@ import { doc, getDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { ArrowLeft, Save, AlertCircle } from "lucide-react";
 import PdfPicker from "@/components/admin/PdfPicker";
+import {
+  REPORT_COLLECTIONS,
+  getReportUrl,
+  getReportDocType,
+  getReportTitle,
+} from "@/lib/reportUtils";
 
 function EditReportForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
+  const requestedCol = searchParams.get("col");
+  const targetCollection = REPORT_COLLECTIONS.includes(requestedCol)
+    ? requestedCol
+    : "annualReports";
 
   const [title, setTitle] = useState("");
   const [year, setYear] = useState("");
@@ -32,19 +42,26 @@ function EditReportForm() {
 
     async function fetchReport() {
       try {
-        const snap = await getDoc(doc(db, "annualReports", id));
+        const [snap, auditTabsSnap] = await Promise.all([
+          getDoc(doc(db, targetCollection, id)),
+          getDoc(doc(db, "siteContent", "auditReportsTabs")).catch(() => null),
+        ]);
+        const auditTabIds = new Set(
+          (auditTabsSnap?.exists() && Array.isArray(auditTabsSnap.data()?.tabs)
+            ? auditTabsSnap.data().tabs
+            : []
+          )
+            .map((t) => t?.id)
+            .filter(Boolean)
+        );
         if (snap.exists()) {
-          const data = snap.data();
-          setTitle(data.title || data.year || "");
+          const data = { _collection: targetCollection, ...snap.data() };
+          setTitle(getReportTitle(data, new Map(), ""));
           setYear(data.year || data.title || "");
-          setFileUrl(data.fileUrl || "");
-          setOrder(data.order || 1);
-          setDocType(
-            data.docType === "audit" || data.docType === "certificate"
-              ? data.docType
-              : "annual"
-          );
-          setCategory(data.category || "");
+          setFileUrl(getReportUrl(data));
+          setOrder(data.order ?? 1);
+          setDocType(getReportDocType(data, auditTabIds));
+          setCategory(data.category || data.tabName || data.tab_name || "");
         } else {
           setError("Annual Report document not found.");
         }
@@ -57,7 +74,7 @@ function EditReportForm() {
     }
 
     fetchReport();
-  }, [id, router]);
+  }, [id, router, targetCollection]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -68,7 +85,7 @@ function EditReportForm() {
     try {
       const cleanTitle = title.trim() || year.trim();
       const cleanYear = year.trim() || title.trim() || "Annual Report";
-      await updateDoc(doc(db, "annualReports", id), {
+      await updateDoc(doc(db, targetCollection, id), {
         title: cleanTitle,
         year: cleanYear,
         fileUrl: fileUrl.trim(),

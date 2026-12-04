@@ -1,81 +1,96 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { collection, onSnapshot, query, orderBy } from "firebase/firestore";
-import { db } from "@/lib/firebase";
-import { FileText } from "lucide-react";
-import { motion } from "framer-motion";
-
-function ReportCard({ report, index }) {
-  const title = (report.title && report.title.trim()) || report.year || "Annual Audit";
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 15 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, delay: index * 0.05 }}
-      className="max-w-[230px] w-full mx-auto sm:max-w-none"
-    >
-      <a
-        href={report.fileUrl ? `/media/view?url=${encodeURIComponent(report.fileUrl)}` : "#"}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="aspect-square w-full bg-white rounded-2xl overflow-hidden border border-[var(--line)] shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col items-center justify-center p-5 text-center gap-3.5 group cursor-pointer"
-      >
-        <div className="w-14 h-14 rounded-2xl bg-[#1E1433]/5 text-[var(--iris)] group-hover:bg-[var(--ink)] group-hover:text-white flex items-center justify-center transition-colors duration-300 flex-shrink-0">
-          <FileText className="w-7 h-7" />
-        </div>
-        <span className="text-sm sm:text-base font-extrabold text-[#2B1F1A] leading-snug line-clamp-3">
-          {title}
-        </span>
-      </a>
-    </motion.div>
-  );
-}
+import { FileText, FileCheck } from "lucide-react";
+import {
+  subscribeToReports,
+  getReportUrl,
+  getReportDocType,
+  getReportTitle,
+  getReportCategory,
+  isReportActive,
+} from "@/lib/reportUtils";
+import { PdfFilterBar, PdfDocumentCard } from "@/components/PdfSectionUI";
 
 export default function AnnualReportsClient() {
   const [reports, setReports] = useState([]);
+  const [tabMap, setTabMap] = useState(() => new Map());
   const [loading, setLoading] = useState(true);
+  const [activeCategory, setActiveCategory] = useState("All");
+  const [activeYear, setActiveYear] = useState("All");
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
-    try {
-      const q = query(collection(db, "annualReports"), orderBy("order", "asc"));
-      const unsub = onSnapshot(
-        q,
-        (snap) => {
-          const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-          setReports(list);
+    const unsub = subscribeToReports({
+      onData: ({ documents: docs, auditTabIds, tabMap: nextTabMap, settled }) => {
+        setReports(
+          docs.filter(
+            (d) => isReportActive(d) && getReportDocType(d, auditTabIds) !== "certificate"
+          )
+        );
+        setTabMap(nextTabMap);
+        if (settled || docs.length > 0) {
           setLoading(false);
-        },
-        (err) => {
-          console.warn("Annual reports snapshot fallback:", err);
-          const unsubFallback = onSnapshot(
-            collection(db, "annualReports"),
-            (snap) => {
-              const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-              setReports(list);
-              setLoading(false);
-            },
-            (e) => {
-              console.warn("Annual reports fallback notice:", e);
-              setLoading(false);
-            }
-          );
-          return () => unsubFallback();
         }
-      );
+      },
+      onError: () => {
+        setLoading(false);
+      },
+    });
 
-      return () => unsub();
-    } catch (err) {
-      console.warn("Error fetching annual reports:", err);
-      setLoading(false);
-    }
+    return () => unsub();
   }, []);
 
+  const categoryCounts = new Map();
+  reports.forEach((d) => {
+    const cat = getReportCategory(d, tabMap);
+    categoryCounts.set(cat, (categoryCounts.get(cat) || 0) + 1);
+  });
+
+  const filterTabs = [
+    { key: "All", label: "All", count: reports.length },
+    ...Array.from(categoryCounts.entries()).map(([cat, count]) => ({
+      key: cat,
+      label: cat,
+      count,
+    })),
+  ];
+
+  const years = Array.from(
+    new Set(
+      reports
+        .map((d) => (d.year ? String(d.year).trim() : ""))
+        .filter(Boolean)
+    )
+  ).sort((a, b) => b.localeCompare(a));
+
+  const queryLower = searchQuery.trim().toLowerCase();
+  const visibleReports = reports.filter((d) => {
+    if (activeCategory !== "All" && getReportCategory(d, tabMap) !== activeCategory) {
+      return false;
+    }
+    if (activeYear !== "All" && String(d.year || "").trim() !== activeYear) {
+      return false;
+    }
+    if (queryLower) {
+      const haystack = [
+        getReportTitle(d, tabMap, ""),
+        getReportCategory(d, tabMap),
+        d.year,
+        d.description,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      if (!haystack.includes(queryLower)) return false;
+    }
+    return true;
+  });
+
   return (
-    <main className="min-h-screen bg-[var(--fog)] pb-0 font-sans">
+    <main className="min-h-screen bg-[var(--fog)] pb-16 font-sans">
       {/* Top Banner */}
-      <section className="bg-[#1E1433] text-white py-6 sm:py-8 px-4 sm:px-6 lg:px-8 relative overflow-hidden mb-6 shadow-md">
+      <section className="bg-[#1E1433] text-white py-6 sm:py-8 px-4 sm:px-6 lg:px-8 relative overflow-hidden mb-8 shadow-md">
         <div className="absolute right-0 top-0 w-96 h-96 bg-white/5 rounded-full blur-3xl pointer-events-none" />
         <div className="max-w-7xl mx-auto relative z-10 text-center space-y-4">
           <span className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-widest text-[#5EEAD4] bg-white/10 px-4 py-1.5 rounded-full border border-white/10">
@@ -90,14 +105,14 @@ export default function AnnualReportsClient() {
         </div>
       </section>
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         {loading ? (
-          <div className="bg-white rounded-none p-16 text-center border border-[var(--line)] shadow-sm max-w-md mx-auto">
+          <div className="bg-white rounded-2xl p-16 text-center border border-[var(--line)] shadow-sm max-w-md mx-auto">
             <div className="w-10 h-10 border-4 border-[var(--iris)] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
             <p className="text-xs font-extrabold text-[#2B1F1A] uppercase tracking-wider">Loading Annual Reports...</p>
           </div>
         ) : reports.length === 0 ? (
-          <div className="bg-white rounded-none p-12 text-center border border-[var(--line)] shadow-sm space-y-3 max-w-lg mx-auto">
+          <div className="bg-white rounded-2xl p-12 text-center border border-[var(--line)] shadow-sm space-y-3 max-w-lg mx-auto">
             <FileText className="w-12 h-12 text-slate-300 mx-auto" />
             <h3 className="text-lg font-extrabold text-[#2B1F1A]">No Annual Reports Published Yet</h3>
             <p className="text-xs text-slate-500 font-medium">
@@ -105,11 +120,58 @@ export default function AnnualReportsClient() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
-            {reports.map((report, idx) => (
-              <ReportCard key={report.id} report={report} index={idx} />
-            ))}
-          </div>
+          <section className="space-y-6">
+            <PdfFilterBar
+              tabs={filterTabs}
+              activeTab={activeCategory}
+              onTabChange={setActiveCategory}
+              years={years}
+              activeYear={activeYear}
+              onYearChange={setActiveYear}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              searchPlaceholder="Search annual reports..."
+            />
+
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1">
+              <div>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-[#2B1F1A] tracking-tight leading-tight">
+                  Published Annual Reports
+                </h2>
+                <p className="text-xs sm:text-sm text-[#4A4A4A] font-medium mt-1">
+                  Transparent hospital performance, surgical outcomes, financial statements, and welfare progress reports.
+                </p>
+              </div>
+              <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-white border border-[var(--line)] text-xs font-bold text-[#2B1F1A] shadow-2xs self-start sm:self-auto whitespace-nowrap">
+                {visibleReports.length} {visibleReports.length === 1 ? "Document" : "Documents"}
+              </span>
+            </div>
+
+            {visibleReports.length === 0 ? (
+              <div className="bg-white rounded-2xl p-10 text-center border border-[var(--line)] shadow-sm">
+                <p className="text-xs sm:text-sm text-slate-500 font-semibold">
+                  No documents match the selected filters.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {visibleReports.map((report, idx) => {
+                  const url = getReportUrl(report);
+                  return (
+                    <PdfDocumentCard
+                      key={`${report._collection}-${report.id}`}
+                      href={url ? `/media/view?url=${encodeURIComponent(url)}` : "#"}
+                      title={getReportTitle(report, tabMap, "Annual Audit")}
+                      badge={getReportCategory(report, tabMap)}
+                      buttonLabel="View Report"
+                      icon={FileCheck}
+                      index={idx}
+                    />
+                  );
+                })}
+              </div>
+            )}
+          </section>
         )}
       </div>
     </main>

@@ -5,8 +5,9 @@ import Image from "next/image";
 import { collection, onSnapshot, query, orderBy } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { motion } from "framer-motion";
-import { FileText, Link2, ExternalLink, PlayCircle } from "lucide-react";
+import { FileCheck, Link2, ExternalLink, PlayCircle } from "lucide-react";
 import { getYoutubeEmbedUrl, isDirectVideoUrl } from "@/lib/cloudinaryVideoUtil";
+import { PdfDocumentCard } from "@/components/PdfSectionUI";
 
 function sortByOrder(list) {
   return [...list].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
@@ -125,56 +126,56 @@ function ResourceItemCard({ item, index }) {
 
   if (item.type === "pdf" && url) {
     return (
-      <motion.div
-        initial={{ opacity: 0, y: 15 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, delay: index * 0.05 }}
-      >
-        <a
-          href={`/media/view?url=${encodeURIComponent(url)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="w-[190px] sm:w-[210px] aspect-square bg-[#1E1433] text-white rounded-2xl border border-white/10 shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 flex flex-col items-center justify-center p-5 text-center gap-3.5 relative overflow-hidden group cursor-pointer"
-        >
-          <div className="absolute right-0 bottom-0 w-24 h-24 bg-white/5 rounded-full blur-2xl pointer-events-none" />
-          <div className="w-13 h-13 rounded-2xl bg-white/10 text-[#5EEAD4] group-hover:bg-[var(--iris)] group-hover:text-white flex items-center justify-center transition-colors duration-300 flex-shrink-0 relative z-10">
-            <FileText className="w-6 h-6" />
-          </div>
-          <h3 className="text-sm sm:text-base font-extrabold text-white leading-snug line-clamp-3 relative z-10">
-            {title}
-          </h3>
-        </a>
-      </motion.div>
+      <PdfDocumentCard
+        href={`/media/view?url=${encodeURIComponent(url)}`}
+        title={title}
+        badge="PDF Document"
+        buttonLabel="View Document"
+        icon={FileCheck}
+        index={index}
+      />
     );
   }
 
-  // "link" items (and any fallback) — compact card that opens the URL in a new tab
+  // "link" items (and any fallback) — matching card shell
   return (
     <motion.div
       initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: index * 0.05 }}
+      className="h-full"
     >
       <a
         href={url || "#"}
         target="_blank"
         rel="noopener noreferrer"
-        className="w-[220px] sm:w-[240px] min-h-[190px] bg-white rounded-2xl border border-[var(--line)] shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col items-center justify-center p-5 text-center gap-3 group cursor-pointer"
+        className="bg-white rounded-2xl border border-slate-200 hover:border-[#C4232C] shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden relative flex flex-col justify-between p-5 sm:p-6 group cursor-pointer h-full"
       >
-        <div className="w-12 h-12 rounded-2xl bg-[#1E1433]/5 text-[var(--iris)] group-hover:bg-[var(--ink)] group-hover:text-white flex items-center justify-center transition-colors duration-300 flex-shrink-0">
-          <Link2 className="w-6 h-6" />
-        </div>
-        <div className="space-y-1">
-          <h3 className="text-sm font-extrabold text-[#2B1F1A] leading-snug line-clamp-2">{title}</h3>
+        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#1E1433] via-[#C4232C] to-[#1E1433]" />
+        <div>
+          <div className="flex items-start justify-between gap-3">
+            <div className="w-11 h-11 rounded-xl bg-teal-50 border border-teal-200/70 text-teal-700 group-hover:bg-teal-700 group-hover:text-white group-hover:border-teal-700 flex items-center justify-center transition-colors duration-300 flex-shrink-0">
+              <Link2 className="w-5 h-5" />
+            </div>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 bg-slate-100 border border-slate-200/80 px-3 py-1 rounded-full">
+              Resource Link
+            </span>
+          </div>
+          <h3 className="mt-5 text-lg sm:text-xl font-extrabold text-[#2B1F1A] group-hover:text-[#C4232C] transition-colors duration-200 leading-snug line-clamp-2">
+            {title}
+          </h3>
           {description && (
-            <p className="text-xs text-slate-500 font-medium line-clamp-2">{description}</p>
+            <p className="mt-2 text-xs sm:text-sm text-slate-500 font-medium line-clamp-2">
+              {description}
+            </p>
           )}
         </div>
-        {url && (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--iris)]">
-            Open Link <ExternalLink className="w-3 h-3" />
+        <div>
+          <div className="border-t border-slate-100 my-4" />
+          <span className="w-full inline-flex items-center justify-center gap-2 bg-[#1E1433] group-hover:bg-[#2a1d47] text-white py-2.5 px-4 rounded-full text-xs sm:text-sm font-bold shadow-xs transition-colors">
+            Open Link <ExternalLink className="w-3.5 h-3.5" />
           </span>
-        )}
+        </div>
       </a>
     </motion.div>
   );
@@ -249,28 +250,38 @@ export default function AboutTabs() {
           </h2>
         </div>
 
-        {/* Tab bar — horizontally scrollable on small screens */}
+        {/* Unified White Tabs Bar with Counts (shown only when multiple tabs exist) */}
         {tabs.length > 1 && (
           <div
-            className="flex gap-2 overflow-x-auto pb-3 mb-8 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap sm:justify-center"
+            className="bg-white rounded-2xl p-3 sm:p-4 border border-[var(--line)] shadow-sm max-w-4xl mx-auto mb-8 flex flex-wrap items-center justify-center gap-2"
             role="tablist"
             aria-label="About page sections"
           >
             {tabs.map((tab) => {
               const isActive = tab.id === activeTab.id;
+              const tabCount = Array.isArray(tab.items) ? tab.items.length : 0;
               return (
                 <button
                   key={tab.id}
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setActiveTabId(tab.id)}
-                  className={`whitespace-nowrap px-5 py-2.5 rounded-full border text-xs sm:text-sm font-extrabold transition-all cursor-pointer flex-shrink-0 ${
+                  className={`whitespace-nowrap inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex-shrink-0 ${
                     isActive
-                      ? "bg-[var(--ink)] text-white border-[var(--ink)] shadow-md"
-                      : "bg-white text-[#2B1F1A] border-[var(--line)] hover:border-[var(--iris)] shadow-xs"
+                      ? "bg-[#1E1433] text-white shadow-xs"
+                      : "bg-slate-50 hover:bg-slate-100 text-[#2B1F1A] border border-slate-200"
                   }`}
                 >
-                  {tab.title}
+                  <span>{tab.title}</span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                      isActive
+                        ? "bg-white/20 text-white"
+                        : "bg-slate-200/80 text-slate-600"
+                    }`}
+                  >
+                    {tabCount}
+                  </span>
                 </button>
               );
             })}
@@ -279,7 +290,7 @@ export default function AboutTabs() {
 
         {/* Active tab content */}
         {items.length === 0 ? (
-          <div className="bg-white/80 rounded-3xl p-10 text-center border border-[var(--line)] max-w-lg mx-auto">
+          <div className="bg-white/80 rounded-2xl p-10 text-center border border-[var(--line)] max-w-lg mx-auto">
             <p className="text-sm font-semibold text-slate-500">
               No content has been added to this tab yet.
             </p>
@@ -297,9 +308,17 @@ export default function AboutTabs() {
               </div>
             ) : null}
 
-            {/* PDFs & Resource Tiles (compact square cards with distinct UI) */}
+            {/* PDFs & Resource Documents (unified 3-col PDF card UI) */}
             {resourceItems.length > 0 && (
-              <div className="flex flex-wrap items-center justify-center gap-5">
+              <div
+                className={
+                  resourceItems.length === 1
+                    ? "grid grid-cols-1 max-w-sm mx-auto gap-6"
+                    : resourceItems.length === 2
+                    ? "grid grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto gap-6"
+                    : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+                }
+              >
                 {resourceItems.map((item, idx) => (
                   <ResourceItemCard key={item.id || idx} item={item} index={idx} />
                 ))}

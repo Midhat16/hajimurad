@@ -26,7 +26,6 @@ const NAV_LINKS = [
     label: "Media",
     key: "media",
     dropdown: [
-      { label: "Annual Reports", href: "/media/annual-reports", icon: FileText, subtitle: "PDF Publications" },
       { label: "Newsletters", href: "/media/newsletters", icon: Newspaper, subtitle: "Latest Updates" },
       { label: "Gallery", href: "/media/gallery", icon: ImageIcon, subtitle: "Photos & Moments" },
       { label: "Success Stories", href: "/media/success-stories", icon: HeartHandshake, subtitle: "Patient Testimonials" },

@@ -2,10 +2,16 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { collection, onSnapshot, query, orderBy, deleteDoc, doc } from "firebase/firestore";
+import { deleteDoc, doc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { FileText, Plus, Trash2, Edit, ExternalLink } from "lucide-react";
-import { motion } from "framer-motion";
+import {
+  subscribeToReports,
+  getReportUrl,
+  getReportDocType,
+  getReportTitle,
+  isReportActive,
+} from "@/lib/reportUtils";
 
 const TYPE_LABELS = {
   annual: "Annual Report",
@@ -13,63 +19,43 @@ const TYPE_LABELS = {
   certificate: "Certificate",
 };
 
-// Documents saved before docType existed are Annual Reports.
-function getDocType(report) {
-  return report.docType === "audit" || report.docType === "certificate"
-    ? report.docType
-    : "annual";
-}
-
 export default function AdminAnnualReportsPage() {
   const [reports, setReports] = useState([]);
+  const [auditTabIds, setAuditTabIds] = useState(() => new Set());
+  const [tabMap, setTabMap] = useState(() => new Map());
   const [loading, setLoading] = useState(true);
   const [typeFilter, setTypeFilter] = useState("all");
 
   useEffect(() => {
-    try {
-      const q = query(collection(db, "annualReports"), orderBy("order", "asc"));
-      const unsub = onSnapshot(
-        q,
-        (snap) => {
-          const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-          setReports(list);
+    const unsub = subscribeToReports({
+      onData: ({ documents, auditTabIds: nextAuditTabs, tabMap: nextTabMap, settled }) => {
+        setReports(documents);
+        setAuditTabIds(nextAuditTabs);
+        setTabMap(nextTabMap);
+        if (settled || documents.length > 0) {
           setLoading(false);
-        },
-        (err) => {
-          console.warn("Annual reports snapshot fallback:", err);
-          const unsubFallback = onSnapshot(
-            collection(db, "annualReports"),
-            (snap) => {
-              const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-              setReports(list);
-              setLoading(false);
-            },
-            (e) => {
-              console.warn("Annual reports fallback notice:", e);
-              setLoading(false);
-            }
-          );
-          return () => unsubFallback();
         }
-      );
+      },
+      onError: () => {
+        setLoading(false);
+      },
+    });
 
-      return () => unsub();
-    } catch (err) {
-      console.warn("Error fetching annual reports:", err);
-      setLoading(false);
-    }
+    return () => unsub();
   }, []);
 
   const filteredReports =
     typeFilter === "all"
       ? reports
-      : reports.filter((r) => getDocType(r) === typeFilter);
+      : reports.filter((r) => getReportDocType(r, auditTabIds) === typeFilter);
 
   const handleDelete = async (report) => {
-    if (!window.confirm(`Are you sure you want to delete this ${TYPE_LABELS[getDocType(report)]}?`)) return;
+    const typeLabel = TYPE_LABELS[getReportDocType(report, auditTabIds)];
+    if (!window.confirm(`Are you sure you want to delete this ${typeLabel}?`)) return;
     const id = report.id;
+    const colName = report._collection || "annualReports";
     try {
-      await deleteDoc(doc(db, "annualReports", id));
+      await deleteDoc(doc(db, colName, id));
     } catch (err) {
       console.error("Error deleting report:", err);
       alert("Failed to delete report.");
@@ -111,7 +97,7 @@ export default function AdminAnnualReportsPage() {
           <FileText className="w-12 h-12 text-slate-300 mx-auto" />
           <h3 className="text-lg font-extrabold text-[#2B1F1A]">No Annual Reports Added Yet</h3>
           <p className="text-xs text-slate-500 font-medium">
-            Click "Add Annual Report" to publish your first annual report PDF link.
+            Click &ldquo;Add Annual Report&rdquo; to publish your first annual report PDF link.
           </p>
           <Link
             href="/admin/media/annual-reports/new"
@@ -133,17 +119,16 @@ export default function AdminAnnualReportsPage() {
               const count =
                 f.key === "all"
                   ? reports.length
-                  : reports.filter((r) => getDocType(r) === f.key).length;
+                  : reports.filter((r) => getReportDocType(r, auditTabIds) === f.key).length;
               return (
                 <button
                   key={f.key}
                   type="button"
                   onClick={() => setTypeFilter(f.key)}
-                  className={`px-3.5 py-1.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider border transition-all cursor-pointer ${
-                    typeFilter === f.key
-                      ? "bg-[var(--ink)] text-white border-[var(--ink)]"
-                      : "bg-[var(--fog)] text-[#2B1F1A] border-[var(--line)] hover:border-[var(--ink)]"
-                  }`}
+                  className={`px-3.5 py-1.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider border transition-all cursor-pointer ${typeFilter === f.key
+                    ? "bg-[var(--ink)] text-white border-[var(--ink)]"
+                    : "bg-[var(--fog)] text-[#2B1F1A] border-[var(--line)] hover:border-[var(--ink)]"
+                    }`}
                 >
                   {f.label} ({count})
                 </button>
@@ -171,57 +156,73 @@ export default function AdminAnnualReportsPage() {
                     </td>
                   </tr>
                 ) : null}
-                {filteredReports.map((report) => (
-                  <tr key={report.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="py-4 px-6 font-extrabold text-[#2B1F1A]">
-                      {report.title}
-                    </td>
-                    <td className="py-4 px-4 font-bold text-[var(--iris)]">
-                      {report.year || "N/A"}
-                    </td>
-                    <td className="py-4 px-4">
-                      <span className="inline-flex px-2 py-1 rounded-md bg-[var(--fog)] border border-[var(--line)] text-[10px] font-extrabold uppercase tracking-wider text-[#2B1F1A] whitespace-nowrap">
-                        {TYPE_LABELS[getDocType(report)]}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4 text-slate-600 font-bold whitespace-nowrap">
-                      {report.category || <span className="text-slate-400">—</span>}
-                    </td>
-                    <td className="py-4 px-4">
-                      {report.fileUrl ? (
-                        <a
-                          href={report.fileUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-emerald-700 font-bold hover:underline inline-flex items-center gap-1"
+                {filteredReports.map((report) => {
+                  const docUrl = getReportUrl(report);
+                  const docType = getReportDocType(report, auditTabIds);
+                  const displayTitle = getReportTitle(report, tabMap, "Untitled");
+                  const displayCategory =
+                    report.category || report.tabName || report.tab_name || "";
+                  const editHref = `/admin/media/annual-reports/edit?id=${report.id}${report._collection && report._collection !== "annualReports"
+                    ? `&col=${encodeURIComponent(report._collection)}`
+                    : ""
+                    }`;
+                  return (
+                    <tr key={`${report._collection || "annualReports"}-${report.id}`} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="py-4 px-6 font-extrabold text-[#2B1F1A]">
+                        {displayTitle}
+                        {!isReportActive(report) && (
+                          <span className="ml-2 inline-flex px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-bold">
+                            Inactive
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-4 px-4 font-bold text-[var(--iris)]">
+                        {report.year || "N/A"}
+                      </td>
+                      <td className="py-4 px-4">
+                        <span className="inline-flex px-2 py-1 rounded-md bg-[var(--fog)] border border-[var(--line)] text-[10px] font-extrabold uppercase tracking-wider text-[#2B1F1A] whitespace-nowrap">
+                          {TYPE_LABELS[docType]}
+                        </span>
+                      </td>
+                      <td className="py-4 px-4 text-slate-600 font-bold whitespace-nowrap">
+                        {displayCategory || <span className="text-slate-400">—</span>}
+                      </td>
+                      <td className="py-4 px-4">
+                        {docUrl ? (
+                          <a
+                            href={docUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-emerald-700 font-bold hover:underline inline-flex items-center gap-1"
+                          >
+                            View PDF <ExternalLink className="w-3 h-3" />
+                          </a>
+                        ) : (
+                          <span className="text-slate-400">No PDF attached</span>
+                        )}
+                      </td>
+                      <td className="py-4 px-4 text-slate-500 font-bold">
+                        #{report.order ?? "—"}
+                      </td>
+                      <td className="py-4 px-6 text-right space-x-2">
+                        <Link
+                          href={editHref}
+                          className="inline-flex items-center gap-1 p-2 rounded-lg text-slate-600 hover:bg-slate-100 font-bold"
+                          title="Edit Report"
                         >
-                          View PDF <ExternalLink className="w-3 h-3" />
-                        </a>
-                      ) : (
-                        <span className="text-slate-400">No PDF attached</span>
-                      )}
-                    </td>
-                    <td className="py-4 px-4 text-slate-500 font-bold">
-                      #{report.order || 1}
-                    </td>
-                    <td className="py-4 px-6 text-right space-x-2">
-                      <Link
-                        href={`/admin/media/annual-reports/edit?id=${report.id}`}
-                        className="inline-flex items-center gap-1 p-2 rounded-lg text-slate-600 hover:bg-slate-100 font-bold"
-                        title="Edit Report"
-                      >
-                        <Edit className="w-4 h-4" />
-                      </Link>
-                      <button
-                        onClick={() => handleDelete(report)}
-                        className="inline-flex items-center gap-1 p-2 rounded-lg text-rose-600 hover:bg-rose-50 font-bold cursor-pointer"
-                        title="Delete Report"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                          <Edit className="w-4 h-4" />
+                        </Link>
+                        <button
+                          onClick={() => handleDelete(report)}
+                          className="inline-flex items-center gap-1 p-2 rounded-lg text-rose-600 hover:bg-rose-50 font-bold cursor-pointer"
+                          title="Delete Report"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
