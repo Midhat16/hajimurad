@@ -17,6 +17,7 @@ import DoctorNotificationBell from "@/components/doctor/DoctorNotificationBell";
 import { getWhatsAppAppointmentUrl } from "@/lib/whatsappHelper";
 import { notifyOnDoctorAction, notifyPatientOfStatusChange } from "@/lib/notificationService";
 import { triggerEmailApi } from "@/lib/clientEmailHelper";
+import { siteConfirm, siteAlert } from "@/components/SiteDialogProvider";
 import {
   Stethoscope,
   Calendar,
@@ -241,7 +242,7 @@ export default function DoctorDashboard() {
       await notifyPatientOfStatusChange("accepted", appt);
     } catch (err) {
       console.error("Error accepting appointment:", err);
-      alert("Failed to confirm appointment. Please try again.");
+      await siteAlert({ title: "Confirmation Failed", message: "Failed to confirm appointment. Please try again.", type: "danger" });
     } finally {
       setIsProcessing(false);
     }
@@ -249,7 +250,13 @@ export default function DoctorDashboard() {
 
   // Action: Reject Appointment
   const handleReject = async (appt) => {
-    if (!confirm(`Are you sure you want to reject appointment for ${appt.name}?`)) return;
+    const ok = await siteConfirm({
+      title: "Reject Appointment?",
+      message: `Are you sure you want to reject appointment for ${appt.name}?`,
+      confirmText: "Reject Appointment",
+      type: "danger",
+    });
+    if (!ok) return;
 
     setIsProcessing(true);
     try {
@@ -264,7 +271,7 @@ export default function DoctorDashboard() {
       await notifyPatientOfStatusChange("cancelled", appt);
     } catch (err) {
       console.error("Error rejecting appointment:", err);
-      alert("Failed to reject appointment. Please try again.");
+      await siteAlert({ title: "Rejection Failed", message: "Failed to reject appointment. Please try again.", type: "danger" });
     } finally {
       setIsProcessing(false);
     }
@@ -275,7 +282,7 @@ export default function DoctorDashboard() {
     e.preventDefault();
     const { appt, newDate, newTime } = rescheduleModal;
     if (!newDate || !newTime) {
-      alert("Please select both a new date and time slot.");
+      await siteAlert({ title: "Missing Details", message: "Please select both a new date and time slot.", type: "warning" });
       return;
     }
 
@@ -307,7 +314,7 @@ export default function DoctorDashboard() {
       setRescheduleModal({ open: false, appt: null, newDate: "", newTime: "" });
     } catch (err) {
       console.error("Error rescheduling appointment:", err);
-      alert("Failed to reschedule appointment. Please try again.");
+      await siteAlert({ title: "Reschedule Failed", message: "Failed to reschedule appointment. Please try again.", type: "danger" });
     } finally {
       setIsProcessing(false);
     }

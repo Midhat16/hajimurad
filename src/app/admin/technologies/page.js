@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { collection, onSnapshot, doc, deleteDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { siteAlert } from "@/components/SiteDialogProvider";
 import { Plus, Edit3, Trash2, Cpu, AlertTriangle, X, ShieldCheck } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -44,7 +45,7 @@ export default function AdminTechnologiesListPage() {
       setDeleteTarget(null);
     } catch (err) {
       console.error("Failed to delete technology:", err);
-      alert("Failed to delete equipment record.");
+      await siteAlert({ title: "Delete Failed", message: "Failed to delete equipment record.", type: "danger" });
     } finally {
       setDeleting(false);
     }

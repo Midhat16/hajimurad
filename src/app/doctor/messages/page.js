@@ -14,6 +14,7 @@ import {
 import { db } from "@/lib/firebase";
 import DoctorNotificationBell from "@/components/doctor/DoctorNotificationBell";
 import { notifyOnDirectMessage } from "@/lib/notificationService";
+import { siteAlert } from "@/components/SiteDialogProvider";
 import {
   Send,
   MessageSquare,
@@ -189,7 +190,11 @@ export default function DoctorDirectChatPage() {
           message: textToSend,
         });
       } catch (fallbackErr) {
-        alert("Could not send message. Please check connection.");
+        await siteAlert({
+          title: "Delivery Failed",
+          message: "Could not send message. Please check connection.",
+          type: "danger",
+        });
       }
     } finally {
       setIsSending(false);

@@ -16,6 +16,7 @@ import {
 import { db } from "@/lib/firebase";
 import DoctorNotificationBell from "@/components/doctor/DoctorNotificationBell";
 import { notifyOnDoctorAction, notifyPatientOfStatusChange } from "@/lib/notificationService";
+import { siteConfirm, siteAlert } from "@/components/SiteDialogProvider";
 import {
   Bell,
   ArrowLeft,
@@ -337,7 +338,7 @@ export default function DoctorNotificationsPage() {
       await notifyOnDoctorAction("accepted", apptData, doctorProfile?.name || "Doctor");
       await notifyPatientOfStatusChange("accepted", apptData);
     } catch (err) {
-      alert("Failed to confirm appointment.");
+      await siteAlert({ title: "Confirmation Failed", message: "Failed to confirm appointment.", type: "danger" });
     } finally {
       setIsProcessing(false);
     }
@@ -345,7 +346,13 @@ export default function DoctorNotificationsPage() {
 
   // Reject appointment
   const handleReject = async (item) => {
-    if (!confirm(`Are you sure you want to reject appointment for ${item.patientName || "Patient"}?`)) return;
+    const ok = await siteConfirm({
+      title: "Reject Appointment?",
+      message: `Are you sure you want to reject appointment for ${item.patientName || "Patient"}?`,
+      confirmText: "Reject Appointment",
+      type: "danger",
+    });
+    if (!ok) return;
     setIsProcessing(true);
     try {
       await updateDoc(doc(db, "appointments", item.id), {
@@ -360,7 +367,7 @@ export default function DoctorNotificationsPage() {
       await notifyOnDoctorAction("rejected", apptData, doctorProfile?.name || "Doctor");
       await notifyPatientOfStatusChange("cancelled", apptData);
     } catch (err) {
-      alert("Failed to reject appointment.");
+      await siteAlert({ title: "Rejection Failed", message: "Failed to reject appointment.", type: "danger" });
     } finally {
       setIsProcessing(false);
     }
@@ -388,7 +395,7 @@ export default function DoctorNotificationsPage() {
       await notifyPatientOfStatusChange("rescheduled", appt, newDate, newTime);
       setRescheduleModal({ open: false, appt: null, newDate: "", newTime: "" });
     } catch (err) {
-      alert("Failed to reschedule appointment.");
+      await siteAlert({ title: "Reschedule Failed", message: "Failed to reschedule appointment.", type: "danger" });
     } finally {
       setIsProcessing(false);
     }
@@ -481,11 +488,10 @@ export default function DoctorNotificationsPage() {
             <button
               key={tab.id}
               onClick={() => setActiveFilter(tab.id)}
-              className={`flex-1 py-2 px-3 rounded-xl text-xs font-extrabold transition-all cursor-pointer text-center ${
-                activeFilter === tab.id
-                  ? "bg-[var(--ink)] text-white shadow-xs"
-                  : "bg-[var(--fog)] text-[var(--slate)] hover:bg-[var(--fog)]"
-              }`}
+              className={`flex-1 py-2 px-3 rounded-xl text-xs font-extrabold transition-all cursor-pointer text-center ${activeFilter === tab.id
+                ? "bg-[var(--ink)] text-white shadow-xs"
+                : "bg-[var(--fog)] text-[var(--slate)] hover:bg-[var(--fog)]"
+                }`}
             >
               {tab.label}
             </button>
@@ -517,25 +523,23 @@ export default function DoctorNotificationsPage() {
                 <div
                   key={`${item.collectionName}-${item.id}`}
                   onClick={() => handleItemClick(item)}
-                  className={`p-4 sm:p-5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer relative hover:shadow-md ${
-                    isUnread
-                      ? "bg-rose-50/50 border-rose-200 shadow-xs"
-                      : st === "confirmed"
+                  className={`p-4 sm:p-5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer relative hover:shadow-md ${isUnread
+                    ? "bg-rose-50/50 border-rose-200 shadow-xs"
+                    : st === "confirmed"
                       ? "bg-emerald-50/40 border-emerald-200"
                       : st === "cancelled"
-                      ? "bg-rose-50/30 border-rose-200"
-                      : "bg-white border-[var(--line)]"
-                  }`}
+                        ? "bg-rose-50/30 border-rose-200"
+                        : "bg-white border-[var(--line)]"
+                    }`}
                 >
                   <div className="flex items-start gap-4 min-w-0 flex-1">
                     <div
-                      className={`w-10 h-10 rounded-2xl flex items-center justify-center text-white font-bold flex-shrink-0 mt-0.5 shadow-xs ${
-                        st === "confirmed"
-                          ? "bg-emerald-600"
-                          : st === "cancelled"
+                      className={`w-10 h-10 rounded-2xl flex items-center justify-center text-white font-bold flex-shrink-0 mt-0.5 shadow-xs ${st === "confirmed"
+                        ? "bg-emerald-600"
+                        : st === "cancelled"
                           ? "bg-rose-600"
                           : "bg-amber-500 animate-pulse"
-                      }`}
+                        }`}
                     >
                       {st === "confirmed" ? (
                         <CheckCircle2 className="w-5 h-5" />
@@ -624,7 +628,7 @@ export default function DoctorNotificationsPage() {
       {detailModal.open && detailModal.appt && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
           <div className="bg-white rounded-3xl p-6 max-w-lg w-full border border-[var(--line)] shadow-2xl space-y-5 overflow-hidden max-h-[90vh] overflow-y-auto">
-            
+
             {/* Modal Header */}
             <div className="flex items-start justify-between border-b border-slate-100 pb-4">
               <div>
@@ -649,13 +653,12 @@ export default function DoctorNotificationsPage() {
                 <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Requested Treatment</span>
                 <span className="text-sm font-extrabold text-[var(--iris)]">{detailModal.appt.service || "Eye Treatment"}</span>
               </div>
-              <span className={`px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider border ${
-                detailModal.appt.status === "confirmed"
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                  : detailModal.appt.status === "cancelled"
+              <span className={`px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider border ${detailModal.appt.status === "confirmed"
+                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                : detailModal.appt.status === "cancelled"
                   ? "bg-rose-50 text-rose-700 border-rose-200"
                   : "bg-amber-50 text-amber-700 border-amber-200"
-              }`}>
+                }`}>
                 {detailModal.appt.status || "pending"}
               </span>
             </div>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { siteAlert } from "@/components/SiteDialogProvider";
 import { ArrowLeft, Save, GraduationCap, AlertCircle, Plus, Trash2, Sparkles, Quote } from "lucide-react";
 import ImagePicker from "@/components/admin/ImagePicker";
 import MultiImagePicker from "@/components/admin/MultiImagePicker";
@@ -270,7 +271,11 @@ function EditInternshipFormContent() {
       console.error("Error updating internship:", err);
       const errMsg = err?.message || err?.code || String(err);
       setError(`Failed to update internship: ${errMsg}`);
-      alert(`Failed to update internship program: ${errMsg}`);
+      await siteAlert({
+        title: "Update Failed",
+        message: `Failed to update internship program: ${errMsg}`,
+        type: "danger",
+      });
     } finally {
       setIsSubmitting(false);
     }

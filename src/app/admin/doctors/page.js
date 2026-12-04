@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { collection, onSnapshot, doc, deleteDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { siteAlert } from "@/components/SiteDialogProvider";
 import { sortDoctors } from "@/lib/doctorUtils";
 import { Plus, Edit3, Trash2, Stethoscope, GraduationCap, Award, AlertTriangle, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -104,7 +105,7 @@ export default function AdminDoctorsListPage() {
       setDeleteTarget(null);
     } catch (err) {
       console.error("Failed to delete doctor:", err);
-      alert("Failed to delete doctor item.");
+      await siteAlert({ title: "Delete Failed", message: "Failed to delete doctor item.", type: "danger" });
     } finally {
       setDeleting(false);
     }

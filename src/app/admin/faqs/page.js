@@ -34,6 +34,7 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { DEFAULT_FAQS } from "@/lib/defaultFaqs";
+import { siteConfirm } from "@/components/SiteDialogProvider";
 
 export default function AdminFaqsPage() {
   const [faqs, setFaqs] = useState([]);
@@ -235,7 +236,13 @@ export default function AdminFaqsPage() {
 
   // Delete FAQ - removes from 'faqs' AND legacy 'newsletters' collection
   const handleDelete = async (faq) => {
-    if (!window.confirm("Are you sure you want to delete this FAQ? It will be removed permanently.")) return;
+    const ok = await siteConfirm({
+      title: "Delete FAQ?",
+      message: "Are you sure you want to delete this FAQ? It will be removed permanently.",
+      confirmText: "Delete FAQ",
+      type: "danger",
+    });
+    if (!ok) return;
 
     if (faq.isDefaultTemplate) {
       setFaqs((prev) => prev.filter((f) => f.id !== faq.id));
@@ -264,7 +271,13 @@ export default function AdminFaqsPage() {
 
   // Batch seed default 10 FAQs directly into 'faqs' collection
   const handleSeedDefaults = async () => {
-    if (!window.confirm("Seed default 10 hospital FAQs into the 'faqs' Firestore collection?")) return;
+    const ok = await siteConfirm({
+      title: "Seed Default FAQs?",
+      message: "Seed default 10 hospital FAQs into the 'faqs' Firestore collection?",
+      confirmText: "Seed Defaults",
+      type: "warning",
+    });
+    if (!ok) return;
     setIsSubmitting(true);
     setMessage({ type: "", text: "" });
 
@@ -295,7 +308,13 @@ export default function AdminFaqsPage() {
   };
 
   const handleAuthenticatedMigration = async () => {
-    if (!window.confirm("Move all FAQ documents from 'newsletters' into 'faqs' and article documents from 'siteContent' into 'articles'?")) return;
+    const ok = await siteConfirm({
+      title: "Migrate Legacy Documents?",
+      message: "Move all FAQ documents from 'newsletters' into 'faqs' and article documents from 'siteContent' into 'articles'?",
+      confirmText: "Migrate",
+      type: "warning",
+    });
+    if (!ok) return;
     setIsSubmitting(true);
     setMessage({ type: "", text: "" });
 

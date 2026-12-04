@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, Calendar, ChevronDown, GraduationCap, Info, UserCheck, Building2, PhoneCall, FileText, FileCheck, Newspaper, Image as ImageIcon, HeartHandshake, CalendarDays, Phone, HelpCircle, BookOpen } from "lucide-react";
+import { Menu, X, Calendar, ChevronDown, GraduationCap, Info, UserCheck, Building2, PhoneCall, FileText, FileCheck, Newspaper, Image as ImageIcon, HeartHandshake, CalendarDays, Phone, HelpCircle, BookOpen, Award } from "lucide-react";
 import { useHospitalProfile, formatBrandName } from "@/lib/useHospitalProfile";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -47,6 +47,7 @@ const NAV_LINKS = [
           { label: "Annual Reports", href: "/about/reports/annual-reports", icon: FileText, subtitle: "PDF Publications & Statements" }
         ]
       },
+      { label: "Certificates and Affiliations", href: "/about/certificates", icon: Award, subtitle: "Accreditations & Recognition" },
       { label: "Contact Us", href: "/contact", icon: PhoneCall, subtitle: "Get In Touch & Location" }
     ]
   },
@@ -102,40 +103,45 @@ export default function Navbar() {
         scrolled ? "shadow-md" : ""
       }`}
     >
-      <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-6 xl:px-8 w-full">
-        <div className="flex items-center justify-between gap-1.5 sm:gap-3 xl:gap-4 min-w-0">
+      <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-3 xl:px-6 2xl:px-8 w-full">
+        <div className="flex items-center justify-between gap-1.5 sm:gap-2 xl:gap-4 min-w-0">
           {/* Logo */}
           <Link
             href="/"
-            className="flex items-center gap-1 sm:gap-2 xl:gap-3 group cursor-pointer flex-shrink-0 whitespace-nowrap"
+            className="flex items-center gap-1.5 xl:gap-3 group cursor-pointer flex-shrink-0 whitespace-nowrap"
           >
-            <div className="relative h-8 w-8 sm:h-10 sm:w-10 lg:h-11 lg:w-11 xl:h-13 xl:w-13 flex-shrink-0 group-hover:scale-105 transition-transform duration-300 overflow-hidden">
+            <div className="relative h-8 w-8 sm:h-9 sm:w-9 xl:h-12 xl:w-12 flex-shrink-0 group-hover:scale-105 transition-transform duration-300 overflow-hidden">
               <Image
                 src={profile.logoUrl}
                 alt={`${profile.hospitalName || "Haji Murad Eye Hospital"} - Best Eye Hospital in Gujranwala`}
                 fill
                 priority
-                sizes="(max-width: 640px) 32px, (max-width: 1024px) 40px, 52px"
+                sizes="(max-width: 640px) 32px, (max-width: 1280px) 36px, 48px"
                 className="object-contain"
               />
             </div>
-            <div className="flex flex-col flex-shrink-0 whitespace-nowrap leading-none">
-              <span className="text-xs sm:text-sm lg:text-base xl:text-lg font-black tracking-tight text-[#1A1A1A] leading-tight whitespace-nowrap">
+            <div className="flex flex-col flex-shrink-0 whitespace-nowrap leading-[1.08]">
+              <span className="text-xs sm:text-sm xl:text-[17px] font-black tracking-tight text-[#1A1A1A] leading-[1.08] whitespace-nowrap">
                 {brand.mainFirst}{" "}
                 {brand.mainHighlight && (
                   <span className="text-[var(--iris)]">{brand.mainHighlight}</span>
                 )}
               </span>
-              {brand.sub && (
-                <span className="text-[7.5px] sm:text-[9px] lg:text-[10px] xl:text-[11px] font-bold text-[var(--iris)] tracking-wider uppercase whitespace-nowrap leading-tight mt-0.5">
-                  {brand.sub}
+              {brand.subLine1 && (
+                <span className="text-[8px] sm:text-[9px] xl:text-[10.5px] font-bold text-[var(--iris)] tracking-wide whitespace-nowrap leading-[1.1] mt-0.5">
+                  {brand.subLine1}
+                </span>
+              )}
+              {brand.subLine2 && (
+                <span className="text-[7.5px] sm:text-[8.5px] xl:text-[10px] font-bold text-[#2B1F1A]/80 tracking-wider whitespace-nowrap leading-[1.1] mt-0.5">
+                  {brand.subLine2}
                 </span>
               )}
             </div>
           </Link>
 
           {/* Desktop Navigation Links (Visible on 1024px+ laptop screens) */}
-          <nav className="hidden lg:flex items-center gap-0 lg:gap-0.5 xl:gap-1.5 2xl:gap-2 flex-shrink-0">
+          <nav className="hidden lg:flex items-center gap-0 xl:gap-1.5 2xl:gap-2 flex-shrink-0">
             {NAV_LINKS.map((link) => {
               const isDropdown = !!link.dropdown;
               const isActive =
@@ -158,7 +164,7 @@ export default function Navbar() {
                   >
                     <Link
                       href={link.href || "#"}
-                      className={`relative flex items-center gap-0.5 lg:gap-1 px-1.5 lg:px-2 xl:px-2.5 2xl:px-3 py-1.5 xl:py-2 text-xs lg:text-[11.5px] xl:text-sm font-bold transition-colors rounded-xl cursor-pointer whitespace-nowrap flex-shrink-0 ${isActive
+                      className={`relative flex items-center gap-0.5 xl:gap-1 px-1.5 xl:px-2.5 2xl:px-3 py-1.5 xl:py-2 text-[11px] xl:text-sm font-bold transition-colors rounded-xl cursor-pointer whitespace-nowrap flex-shrink-0 ${isActive
                           ? "text-[var(--ink)] font-extrabold bg-[#2B1F1A]/5"
                           : "text-[#2B1F1A]/80 hover:text-[var(--ink)] hover:bg-[#2B1F1A]/5"
                         }`}
@@ -338,7 +344,7 @@ export default function Navbar() {
                 <Link
                   key={link.label}
                   href={link.href}
-                  className={`relative px-1.5 lg:px-2 xl:px-2.5 2xl:px-3 py-1.5 xl:py-2 text-xs lg:text-[11.5px] xl:text-sm font-bold transition-colors rounded-xl whitespace-nowrap flex-shrink-0 ${isActive
+                  className={`relative px-1.5 xl:px-2.5 2xl:px-3 py-1.5 xl:py-2 text-[11px] xl:text-sm font-bold transition-colors rounded-xl whitespace-nowrap flex-shrink-0 ${isActive
                       ? "text-[var(--ink)] font-extrabold bg-[#2B1F1A]/5"
                       : "text-[#2B1F1A]/80 hover:text-[var(--ink)] hover:bg-[#2B1F1A]/5"
                     }`}
@@ -357,7 +363,7 @@ export default function Navbar() {
           </nav>
 
           {/* CTA Button & Integrated 24/7 Call Now Badge (Visible on 1024px+ laptop screens) */}
-          <div className="hidden lg:flex items-center gap-1.5 lg:gap-2 xl:gap-3 flex-shrink-0">
+          <div className="hidden lg:flex items-center gap-1.5 xl:gap-3 flex-shrink-0">
             {/* Book Appointment CTA Button */}
             <motion.button
               whileHover={{ scale: 1.03 }}
@@ -368,9 +374,9 @@ export default function Navbar() {
                   window.dispatchEvent(new CustomEvent("open-appointment-modal"));
                 }
               }}
-              className="flex items-center gap-1 lg:gap-1.5 xl:gap-2 bg-[#C4232C] hover:bg-[#a81c24] text-white px-2.5 lg:px-3 xl:px-4.5 py-1.5 lg:py-2 xl:py-2.5 rounded-full text-xs lg:text-[11px] xl:text-sm font-semibold shadow-md hover:opacity-95 transition-all cursor-pointer border border-white/10 whitespace-nowrap flex-shrink-0"
+              className="flex items-center gap-1 xl:gap-2 bg-[#C4232C] hover:bg-[#a81c24] text-white px-2.5 xl:px-4.5 py-1.5 xl:py-2.5 rounded-full text-[11px] xl:text-sm font-semibold shadow-md hover:opacity-95 transition-all cursor-pointer border border-white/10 whitespace-nowrap flex-shrink-0"
             >
-              <Calendar className="w-3 h-3 lg:w-3.5 lg:h-3.5 xl:w-4 xl:h-4 flex-shrink-0" />
+              <Calendar className="w-3 h-3 xl:w-4 xl:h-4 flex-shrink-0" />
               <span className="whitespace-nowrap">Book Appointment</span>
             </motion.button>
 
@@ -378,7 +384,7 @@ export default function Navbar() {
             <a
               href={`tel:${(contactInfo.uanNumber || contactInfo.callNumber || contactInfo.emergencyNumber || "111333456")?.replace(/\s+/g, "")}`}
               title={`Call Hospital 24/7: ${contactInfo.uanNumber || contactInfo.callNumber || "111 333 456"}`}
-              className="flex items-center gap-1 lg:gap-1.5 p-0.5 pr-2 lg:pr-2.5 xl:pr-3 rounded-full bg-white border border-red-200 shadow-2xs hover:shadow-md hover:border-red-500 transition-all duration-200 group cursor-pointer flex-shrink-0"
+              className="flex items-center gap-1 xl:gap-1.5 p-0.5 pr-1.5 xl:pr-3 rounded-full bg-white border border-red-200 shadow-2xs hover:shadow-md hover:border-red-500 transition-all duration-200 group cursor-pointer flex-shrink-0 whitespace-nowrap"
             >
               <Image
                 src="/images/emergency-badge.png"
@@ -386,13 +392,13 @@ export default function Navbar() {
                 width={32}
                 height={32}
                 loading="lazy"
-                className="h-5.5 lg:h-6.5 xl:h-7.5 w-auto object-contain flex-shrink-0 group-hover:scale-105 transition-transform"
+                className="h-5.5 xl:h-7.5 w-auto object-contain flex-shrink-0 group-hover:scale-105 transition-transform"
               />
               <div className="flex flex-col text-left leading-tight">
-                <span className="text-[7.5px] lg:text-[8px] xl:text-[9px] font-extrabold text-red-600 tracking-wider uppercase">
+                <span className="text-[7.5px] xl:text-[9px] font-extrabold text-red-600 tracking-wider uppercase">
                   Call Now
                 </span>
-                <span className="text-[9.5px] lg:text-[10px] xl:text-[11px] font-bold text-slate-900 tracking-tight">
+                <span className="text-[9.5px] xl:text-[11px] font-bold text-slate-900 tracking-tight">
                   {contactInfo.uanNumber || contactInfo.callNumber || "111 333 456"}
                 </span>
               </div>

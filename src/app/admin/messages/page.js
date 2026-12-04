@@ -11,6 +11,7 @@ import {
   serverTimestamp
 } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
+import { siteAlert } from "@/components/SiteDialogProvider";
 import { notifyOnDirectMessage } from "@/lib/notificationService";
 import {
   MessageSquare,
@@ -265,7 +266,11 @@ function AdminMessagesContent() {
           message: textToSend,
         });
       } catch (fallbackErr) {
-        alert("Could not deliver reply. Please check connection.");
+        await siteAlert({
+          title: "Delivery Failed",
+          message: "Could not deliver reply. Please check connection.",
+          type: "danger",
+        });
       }
     } finally {
       setIsReplying(false);

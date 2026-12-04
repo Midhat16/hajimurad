@@ -4,13 +4,12 @@ import React, { useState, useEffect, useRef, useCallback, Suspense } from "react
 import { useSearchParams } from "next/navigation";
 import {
   FileText,
-  ExternalLink,
-  Download,
   ZoomIn,
   ZoomOut,
   ChevronUp,
   ChevronDown,
   RotateCcw,
+  ShieldCheck,
 } from "lucide-react";
 
 function getGoogleDrivePreviewUrl(url) {
@@ -30,18 +29,6 @@ function getGoogleDrivePreviewUrl(url) {
     return "";
   }
   return "";
-}
-
-function getDownloadUrl(url) {
-  if (!url) return "#";
-  if (
-    url.includes("res.cloudinary.com") &&
-    url.includes("/upload/") &&
-    !url.includes("/upload/fl_attachment")
-  ) {
-    return url.replace("/upload/", "/upload/fl_attachment/");
-  }
-  return url;
 }
 
 function isMobileBrowser() {
@@ -138,7 +125,7 @@ function PdfPageCanvas({
       if (renderTaskRef.current) {
         try {
           renderTaskRef.current.cancel();
-        } catch {}
+        } catch { }
         renderTaskRef.current = null;
       }
       const canvas = canvasRef.current;
@@ -173,7 +160,7 @@ function PdfPageCanvas({
         if (renderTaskRef.current) {
           try {
             renderTaskRef.current.cancel();
-          } catch {}
+          } catch { }
         }
 
         canvas.width = Math.max(1, Math.floor(viewport.width * dpr));
@@ -210,7 +197,7 @@ function PdfPageCanvas({
       if (renderTaskRef.current) {
         try {
           renderTaskRef.current.cancel();
-        } catch {}
+        } catch { }
         renderTaskRef.current = null;
       }
     };
@@ -225,7 +212,12 @@ function PdfPageCanvas({
       style={{ width: `${targetWidth}px`, minHeight: `${heightPx}px` }}
       className="relative mx-auto bg-white shadow-xl rounded-sm overflow-hidden flex items-center justify-center"
     >
-      <canvas ref={canvasRef} className="block" />
+      <canvas
+        ref={canvasRef}
+        draggable={false}
+        onContextMenu={(e) => e.preventDefault()}
+        className="block select-none"
+      />
       {!rendered && (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-100 text-slate-500 gap-2">
           <div className="w-6 h-6 border-2 border-[#1E1433] border-t-transparent rounded-full animate-spin" />
@@ -252,7 +244,6 @@ function PdfViewerClient() {
   }
 
   const drivePreviewUrl = getGoogleDrivePreviewUrl(decodedUrl);
-  const downloadUrl = getDownloadUrl(decodedUrl);
 
   const scrollContainerRef = useRef(null);
   const pageRefs = useRef(new Map());
@@ -277,6 +268,17 @@ function PdfViewerClient() {
     updateWidth();
     window.addEventListener("resize", updateWidth);
     return () => window.removeEventListener("resize", updateWidth);
+  }, []);
+
+  // Deter casual save/print keyboard shortcuts inside the viewer
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && ["s", "p"].includes(e.key.toLowerCase())) {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
   // Load PDF via PDF.js (cross-device canvas renderer for iPhone, Android, Desktop)
@@ -329,7 +331,8 @@ function PdfViewerClient() {
             `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(decodedUrl)}`
           );
         } else {
-          setFallbackSrc(decodedUrl);
+          const baseUrl = decodedUrl.split("#")[0];
+          setFallbackSrc(`${baseUrl}#toolbar=0&navpanes=0&scrollbar=1`);
         }
         setErrorMsg(err?.message || "Could not load document inline.");
         setStatus("iframe");
@@ -342,10 +345,10 @@ function PdfViewerClient() {
       cancelled = true;
       try {
         loadingTask?.destroy?.();
-      } catch {}
+      } catch { }
       try {
         loadedDoc?.destroy?.();
-      } catch {}
+      } catch { }
     };
   }, [decodedUrl, drivePreviewUrl]);
 
@@ -386,7 +389,10 @@ function PdfViewerClient() {
   const targetWidth = Math.max(240, Math.round(basePageWidth * zoom));
 
   return (
-    <div className="w-screen h-[100dvh] bg-slate-950 flex flex-col font-sans overflow-hidden">
+    <div
+      onContextMenu={(e) => e.preventDefault()}
+      className="w-screen h-[100dvh] bg-slate-950 flex flex-col font-sans overflow-hidden select-none"
+    >
       {/* Top Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 bg-slate-900 border-b border-slate-800 shrink-0 z-20">
         <div className="flex items-center gap-2 min-w-0">
@@ -457,28 +463,10 @@ function PdfViewerClient() {
           </div>
         )}
 
-        {/* Open Direct / Download Actions */}
-        <div className="flex items-center gap-2 shrink-0">
-          <a
-            href={decodedUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 bg-[#5EEAD4] text-slate-950 font-extrabold text-[11px] uppercase tracking-wider px-3 py-1.5 rounded-lg"
-          >
-            <ExternalLink className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Open PDF</span>
-            <span className="sm:hidden">Open</span>
-          </a>
-          <a
-            href={downloadUrl}
-            download
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-slate-200 font-bold text-[11px] uppercase tracking-wider px-3 py-1.5 border border-slate-700 rounded-lg"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Download</span>
-          </a>
+        {/* View-only Indicator (no direct download or raw PDF link exposed) */}
+        <div className="flex items-center gap-1.5 shrink-0 text-[11px] font-bold uppercase tracking-wider text-slate-300 bg-slate-800/80 border border-slate-700 px-2.5 py-1 rounded-lg">
+          <ShieldCheck className="w-3.5 h-3.5 text-[#5EEAD4]" />
+          <span className="hidden sm:inline">View Only</span>
         </div>
       </div>
 
@@ -520,19 +508,10 @@ function PdfViewerClient() {
         )}
 
         {status === "iframe" && fallbackSrc && (
-          <div className="w-full h-full flex flex-col">
+          <div className="w-full h-full flex flex-col" onContextMenu={(e) => e.preventDefault()}>
             {errorMsg && (
               <div className="px-4 py-2 bg-slate-800 text-[11px] text-slate-300 text-center border-b border-slate-700">
-                Showing external preview. If it does not appear, tap{" "}
-                <a
-                  href={decodedUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[#5EEAD4] underline font-bold"
-                >
-                  Open PDF
-                </a>
-                .
+                Showing read-only document preview.
               </div>
             )}
             <iframe

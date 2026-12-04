@@ -13,6 +13,7 @@ import {
   orderBy,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { siteAlert } from "@/components/SiteDialogProvider";
 import {
   BookOpen,
   Plus,
@@ -73,7 +74,7 @@ export default function AdminPatientEducationPage() {
       setDeleteConfirmId(null);
     } catch (err) {
       console.error("Failed to delete article:", err);
-      alert("Error deleting article: " + err.message);
+      await siteAlert({ title: "Delete Failed", message: "Error deleting article: " + err.message, type: "danger" });
     }
   };
 
@@ -94,7 +95,7 @@ export default function AdminPatientEducationPage() {
       }
     } catch (err) {
       console.error("Failed to toggle status:", err);
-      alert("Error updating status: " + err.message);
+      await siteAlert({ title: "Update Failed", message: "Error updating status: " + err.message, type: "danger" });
     }
   };
 

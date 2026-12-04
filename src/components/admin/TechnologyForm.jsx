@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Save, ArrowLeft, Plus, Trash2, Image as ImageIcon, UploadCloud, RefreshCw, Link as LinkIcon, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
+import { siteAlert } from "@/components/SiteDialogProvider";
 
 export default function TechnologyForm({ initialData = null, onSave, isSaving = false, title = "Add New Technology" }) {
   const router = useRouter();
@@ -253,7 +254,14 @@ export default function TechnologyForm({ initialData = null, onSave, isSaving = 
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.name.trim()) return alert("Technology name is required.");
+    if (!formData.name.trim()) {
+      await siteAlert({
+        title: "Missing Required Field",
+        message: "Technology name is required.",
+        type: "warning",
+      });
+      return;
+    }
 
     setUploading(true);
 
@@ -303,7 +311,7 @@ export default function TechnologyForm({ initialData = null, onSave, isSaving = 
       });
     } catch (err) {
       console.error("Save error:", err);
-      alert("Failed to save technology: " + err.message);
+      await siteAlert({ title: "Save Failed", message: "Failed to save technology: " + err.message, type: "danger" });
     } finally {
       setUploading(false);
     }

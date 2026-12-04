@@ -11,6 +11,7 @@ import { getWhatsAppAppointmentUrl } from "@/lib/whatsappHelper";
 import { motion, AnimatePresence } from "framer-motion";
 
 import ConfirmModal from "@/components/admin/ConfirmModal";
+import { siteAlert } from "@/components/SiteDialogProvider";
 
 function AdminAppointmentsPage() {
   const searchParams = useSearchParams();
@@ -163,7 +164,11 @@ function AdminAppointmentsPage() {
       setConfirmingAppt(null);
     } catch (err) {
       console.error("Failed to confirm appointment:", err);
-      alert("Error confirming appointment: " + (err.message || "Unknown error"));
+      await siteAlert({
+        title: "Confirmation Failed",
+        message: "Error confirming appointment: " + (err.message || "Unknown error"),
+        type: "danger",
+      });
     } finally {
       setIsUpdating(false);
     }
@@ -208,7 +213,11 @@ function AdminAppointmentsPage() {
       }
     } catch (err) {
       console.error("Failed to cancel appointment:", err);
-      alert("Error updating status: " + (err.message || "Unknown error"));
+      await siteAlert({
+        title: "Update Failed",
+        message: "Error updating status: " + (err.message || "Unknown error"),
+        type: "danger",
+      });
     }
   };
 

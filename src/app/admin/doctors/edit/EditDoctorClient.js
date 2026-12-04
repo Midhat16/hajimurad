@@ -14,6 +14,7 @@ import { sendPasswordResetEmail } from "firebase/auth";
 import { db, auth } from "@/lib/firebase";
 import DoctorForm from "@/components/admin/DoctorForm";
 import { createDoctorAuthAccount } from "@/lib/doctorAccount";
+import { siteAlert } from "@/components/SiteDialogProvider";
 
 export default function EditDoctorClient() {
   const searchParams = useSearchParams();
@@ -53,7 +54,7 @@ export default function EditDoctorClient() {
 
           setInitialData(docData);
         } else {
-          alert("Doctor record not found.");
+          await siteAlert({ title: "Not Found", message: "Doctor record not found.", type: "warning" });
           router.push("/admin/doctors");
         }
       } catch (err) {
@@ -137,11 +138,17 @@ export default function EditDoctorClient() {
         }
       }
 
-      if (notice) alert(notice);
+      if (notice) {
+        await siteAlert({ title: "Doctor Profile Updated", message: notice, type: "info" });
+      }
       router.push("/admin/doctors");
     } catch (err) {
       console.error("Failed to update doctor profile:", err);
-      alert("Error updating doctor profile: " + (err.message || "Please try again."));
+      await siteAlert({
+        title: "Update Failed",
+        message: "Error updating doctor profile: " + (err.message || "Please try again."),
+        type: "danger",
+      });
     } finally {
       setIsSaving(false);
     }

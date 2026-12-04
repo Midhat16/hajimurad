@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { collection, onSnapshot, query, orderBy, deleteDoc, doc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { siteConfirm, siteAlert } from "@/components/SiteDialogProvider";
 import { CalendarDays, Plus, Trash2, Edit, Calendar, MapPin, Clock, Tag, Star } from "lucide-react";
 import { motion } from "framer-motion";
 
@@ -48,12 +49,18 @@ export default function AdminEventsPage() {
   }, []);
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this Event?")) return;
+    const ok = await siteConfirm({
+      title: "Delete Event?",
+      message: "Are you sure you want to delete this Event?",
+      confirmText: "Delete",
+      type: "danger",
+    });
+    if (!ok) return;
     try {
       await deleteDoc(doc(db, "events", id));
     } catch (err) {
       console.error("Error deleting event:", err);
-      alert("Failed to delete event.");
+      await siteAlert({ title: "Delete Failed", message: "Failed to delete event.", type: "danger" });
     }
   };
 
@@ -64,7 +71,7 @@ export default function AdminEventsPage() {
       });
     } catch (err) {
       console.error("Error toggling star:", err);
-      alert("Failed to update star status.");
+      await siteAlert({ title: "Update Failed", message: "Failed to update star status.", type: "danger" });
     }
   };
 

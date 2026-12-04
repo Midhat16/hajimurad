@@ -30,20 +30,18 @@ export function PdfFilterBar({
               key={tab.key}
               type="button"
               onClick={() => onTabChange?.(tab.key)}
-              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-                isActive
-                  ? "bg-[#1E1433] text-white shadow-xs"
-                  : "bg-slate-50 hover:bg-slate-100 text-[#2B1F1A] border border-slate-200"
-              }`}
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${isActive
+                ? "bg-[#1E1433] text-white shadow-xs"
+                : "bg-slate-50 hover:bg-slate-100 text-[#2B1F1A] border border-slate-200"
+                }`}
             >
               <span>{tab.label}</span>
               {typeof tab.count === "number" && (
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                    isActive
-                      ? "bg-white/20 text-white"
-                      : "bg-slate-200/80 text-slate-600"
-                  }`}
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${isActive
+                    ? "bg-white/20 text-white"
+                    : "bg-slate-200/80 text-slate-600"
+                    }`}
                 >
                   {tab.count}
                 </span>
@@ -112,7 +110,9 @@ export function PdfDocumentCard({
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className="bg-white rounded-2xl border border-slate-200 hover:border-[#C4232C] shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden relative flex flex-col justify-between p-5 sm:p-6 group cursor-pointer h-full"
+        draggable={false}
+        onContextMenu={(e) => e.preventDefault()}
+        className="bg-white rounded-2xl border border-slate-200 hover:border-[#C4232C] shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden relative flex flex-col justify-between p-5 sm:p-6 group cursor-pointer h-full select-none"
       >
         {/* Top Gradient Accent Bar */}
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#1E1433] via-[#C4232C] to-[#1E1433]" />

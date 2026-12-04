@@ -1,6 +1,5 @@
 import React from "react";
 import About from "@/components/About";
-import AboutTabs from "@/components/AboutTabs";
 
 export const metadata = {
   title: "Haji Murad Eye Hospital Trust Gujranwala | About Best Eye Hospital in Gujranwala",
@@ -9,10 +8,5 @@ export const metadata = {
 };
 
 export default function AboutPage() {
-  return (
-    <>
-      <About />
-      <AboutTabs />
-    </>
-  );
+  return <About />;
 }

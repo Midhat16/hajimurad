@@ -31,6 +31,7 @@ import {
   CalendarDays,
   HelpCircle,
   BookOpen,
+  Award,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -51,6 +52,7 @@ const NAV_ITEMS = [
   { label: "Why Choose Us", href: "/admin/why-choose-us", icon: Sparkles },
   { label: "Manage FAQs", href: "/admin/faqs", icon: HelpCircle },
   { label: "About Content", href: "/admin/about", icon: Info },
+  { label: "Certificates & Affiliations", href: "/admin/about/certificates", icon: Award },
   { label: "Messages", href: "/admin/messages", icon: MessageSquare },
   { label: "Site Settings", href: "/admin/settings", icon: Settings },
 ];
@@ -146,7 +148,15 @@ export default function AdminSidebar() {
       <nav className="flex-1 overflow-y-auto min-h-0 custom-scrollbar pr-1 my-4 space-y-1.5">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
-          const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
+          const hasMoreSpecificMatch = NAV_ITEMS.some(
+            (other) =>
+              other.href !== item.href &&
+              other.href.startsWith(item.href + "/") &&
+              (pathname === other.href || pathname.startsWith(other.href + "/"))
+          );
+          const isActive =
+            !hasMoreSpecificMatch &&
+            (pathname === item.href || pathname.startsWith(item.href + "/"));
           const isMessages = item.href === "/admin/messages";
 
           return (

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { collection, onSnapshot, query, orderBy, deleteDoc, doc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { siteConfirm, siteAlert } from "@/components/SiteDialogProvider";
 import { Newspaper, Plus, Trash2, Edit, ExternalLink, Calendar } from "lucide-react";
 import { motion } from "framer-motion";
 
@@ -47,12 +48,18 @@ export default function AdminNewslettersPage() {
   }, []);
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this Newsletter?")) return;
+    const ok = await siteConfirm({
+      title: "Delete Newsletter?",
+      message: "Are you sure you want to delete this Newsletter?",
+      confirmText: "Delete",
+      type: "danger",
+    });
+    if (!ok) return;
     try {
       await deleteDoc(doc(db, "newsletters", id));
     } catch (err) {
       console.error("Error deleting newsletter:", err);
-      alert("Failed to delete newsletter.");
+      await siteAlert({ title: "Delete Failed", message: "Failed to delete newsletter.", type: "danger" });
     }
   };
 

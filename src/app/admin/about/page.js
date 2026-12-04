@@ -1,12 +1,12 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { Save, Info, CheckCircle2, AlertCircle, UserCheck, Building2, Award } from "lucide-react";
+import { Save, Info, CheckCircle2, AlertCircle, UserCheck, Building2, Award, ArrowRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import ImagePicker from "@/components/admin/ImagePicker";
-import AboutTabsManager from "@/components/admin/AboutTabsManager";
 
 export default function AdminAboutPage() {
   const [formData, setFormData] = useState({
@@ -245,7 +245,7 @@ export default function AdminAboutPage() {
   return (
     <div className="max-w-4xl mx-auto space-y-10">
       {/* Page Header */}
-      <div className="border-b border-[var(--line)] pb-4 flex items-center justify-between">
+      <div className="border-b border-[var(--line)] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <span className="text-[10px] font-black uppercase tracking-widest text-[var(--iris)] bg-[var(--fog)] px-2.5 py-0.5 rounded-md border border-[var(--line)]">
             Site Content Editor
@@ -257,6 +257,15 @@ export default function AdminAboutPage() {
             Manage hospital legacy, mission statement, Late Chairman, Current Chairman, and Admin Messages.
           </p>
         </div>
+
+        <Link
+          href="/admin/about/certificates"
+          className="inline-flex items-center gap-2 bg-[var(--ink)] hover:bg-[var(--iris-dark)] text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-md transition-all self-start sm:self-auto flex-shrink-0"
+        >
+          <Award className="w-4 h-4 text-[#5EEAD4]" />
+          Manage Certificates &amp; Affiliations
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
       </div>
 
       {error && (
@@ -680,9 +689,6 @@ export default function AdminAboutPage() {
           </div>
         </form>
       </div>
-
-      {/* 5. SECTION: About Page Custom Tabs (PDFs, Images, Videos & Links) */}
-      <AboutTabsManager />
     </div>
   );
 }

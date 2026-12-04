@@ -13,6 +13,7 @@ import {
   serverTimestamp
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { siteConfirm, siteAlert } from "@/components/SiteDialogProvider";
 import { uploadMediaToCloudinary } from "@/lib/cloudinary";
 import {
   GraduationCap,
@@ -147,12 +148,18 @@ export default function AdminInternshipsPage() {
         await setDoc(doc(db, "internships", item.id), { isActive: !item.isActive }, { merge: true });
       } catch (e1) {}
     } catch (err) {
-      alert("Failed to update status.");
+      await siteAlert({ title: "Update Failed", message: "Failed to update status.", type: "danger" });
     }
   };
 
   const handleDelete = async (item) => {
-    if (!confirm(`Are you sure you want to delete internship program "${item.title || "Selected Internship"}"?`)) return;
+    const ok = await siteConfirm({
+      title: "Delete Internship Program?",
+      message: `Are you sure you want to delete internship program "${item.title || "Selected Internship"}"?`,
+      confirmText: "Delete Program",
+      type: "danger",
+    });
+    if (!ok) return;
     try {
       const detailsRef = doc(db, "internships", "details");
       const detailsSnap = await getDoc(detailsRef);
@@ -165,7 +172,7 @@ export default function AdminInternshipsPage() {
         await deleteDoc(doc(db, "internships", item.id));
       } catch (e2) {}
     } catch (err) {
-      alert("Failed to delete internship program.");
+      await siteAlert({ title: "Delete Failed", message: "Failed to delete internship program.", type: "danger" });
     }
   };
 
@@ -260,7 +267,13 @@ export default function AdminInternshipsPage() {
   };
 
   const handleDeleteSlide = async (slide) => {
-    if (!confirm(`Delete demonstration slide "${slide.caption}"? This will remove it from both Admin Panel and Public Website.`)) return;
+    const ok = await siteConfirm({
+      title: "Delete Demonstration Slide?",
+      message: `Delete demonstration slide "${slide.caption}"? This will remove it from both Admin Panel and Public Website.`,
+      confirmText: "Delete Slide",
+      type: "danger",
+    });
+    if (!ok) return;
     try {
       const sliderRef = doc(db, "internships", "imageSlider");
       const sliderSnap = await getDoc(sliderRef);
@@ -273,7 +286,7 @@ export default function AdminInternshipsPage() {
         });
       }
     } catch (err) {
-      alert("Failed to delete slide: " + err.message);
+      await siteAlert({ title: "Delete Failed", message: "Failed to delete slide: " + err.message, type: "danger" });
     }
   };
 
@@ -291,7 +304,7 @@ export default function AdminInternshipsPage() {
         });
       }
     } catch (err) {
-      alert("Failed to update slide status.");
+      await siteAlert({ title: "Update Failed", message: "Failed to update slide status.", type: "danger" });
     }
   };
 

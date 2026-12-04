@@ -26,6 +26,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { siteAlert } from "@/components/SiteDialogProvider";
 
 const ICON_OPTIONS = [
   { label: "Sparkles (Refractive/LASIK)", value: "Sparkles" },
@@ -411,9 +412,16 @@ export default function ServiceForm({ initialData = null, onSave, isSaving = fal
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.title.trim()) return alert("Service title is required.");
+    if (!formData.title.trim()) {
+      await siteAlert({
+        title: "Missing Required Field",
+        message: "Service title is required.",
+        type: "warning",
+      });
+      return;
+    }
 
     const minDays = Math.max(0, parseInt(formData.minBookingDays, 10) || 0);
     const rawMax = formData.maxBookingDays !== "" && formData.maxBookingDays !== null ? parseInt(formData.maxBookingDays, 10) : null;

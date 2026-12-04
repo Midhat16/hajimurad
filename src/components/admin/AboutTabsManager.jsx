@@ -14,6 +14,7 @@ import {
   serverTimestamp,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { siteConfirm } from "@/components/SiteDialogProvider";
 import {
   Save,
   Plus,
@@ -210,9 +211,12 @@ export default function AboutTabsManager() {
 
   const handleDeleteTab = async (tab) => {
     const itemCount = (tab.items || []).length;
-    const ok = window.confirm(
-      `Delete the tab "${tab.title}"?\n\nThis will also permanently delete its ${itemCount} content item(s). This cannot be undone.`
-    );
+    const ok = await siteConfirm({
+      title: `Delete "${tab.title}"?`,
+      message: `This will permanently delete "${tab.title}" and its ${itemCount} content item(s). This cannot be undone.`,
+      confirmText: "Delete Tab",
+      type: "danger",
+    });
     if (!ok) return;
     setError("");
     setBusyAction(true);
@@ -310,7 +314,13 @@ export default function AboutTabsManager() {
 
   const handleDeleteItem = async (item) => {
     if (!selectedTab) return;
-    if (!window.confirm(`Delete "${item.title}" from this tab? This cannot be undone.`)) return;
+    const ok = await siteConfirm({
+      title: "Delete Content Item?",
+      message: `Delete "${item.title}" from this tab? This cannot be undone.`,
+      confirmText: "Delete Item",
+      type: "danger",
+    });
+    if (!ok) return;
     setError("");
     setBusyAction(true);
     try {
@@ -344,12 +354,10 @@ export default function AboutTabsManager() {
           </div>
           <div>
             <h2 className="text-base font-extrabold text-[#2B1F1A]">
-              About Page Tabs (PDFs, Images, Videos & Links)
+              Certificates &amp; Affiliations Tabs (PDFs, Images, Videos &amp; Links)
             </h2>
             <p className="text-[11px] text-slate-500 font-medium">
-              Create your own tabs for the public About Us page. Add PDFs, images, videos or Google / web
-              links inside each tab with a title and description — they appear on /about in the same order
-              you arrange them here.
+              Create tabs and items for the public Certificates &amp; Affiliations page (/about/certificates). Add PDFs, images, videos, or Google / web links with a title and description — they appear in the exact order arranged here.
             </p>
           </div>
         </div>
@@ -407,8 +415,7 @@ export default function AboutTabsManager() {
               <LayoutGrid className="w-10 h-10 text-slate-300 mx-auto" />
               <h3 className="text-sm font-extrabold text-[#2B1F1A]">No Tabs Created Yet</h3>
               <p className="text-xs text-slate-500 font-medium max-w-md mx-auto">
-                Create your first tab above. Until at least one tab exists, nothing extra is shown on the
-                public About Us page.
+                Create your first tab above to publish certificates, affiliations, PDFs, images, videos, or links on /about/certificates.
               </p>
             </div>
           ) : (

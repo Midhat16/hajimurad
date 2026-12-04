@@ -14,6 +14,8 @@ export function formatBrandName(fullName) {
     mainFirst: "Haji",
     mainHighlight: "Murad",
     sub: "EYE HOSPITAL TRUST GUJRANWALA",
+    subLine1: "Eye Hospital Trust",
+    subLine2: "Gujranwala",
   };
 
   if (!fullName) return defaultRes;
@@ -22,22 +24,22 @@ export function formatBrandName(fullName) {
   if (!cleanName) return defaultRes;
 
   let mainPart = cleanName;
-  let subPart = "EYE HOSPITAL TRUST GUJRANWALA";
+  let subPart = "Eye Hospital Trust Gujranwala";
 
   const suffixRegex = /^(.*?)\s+(eye\s+hospital\s+trust\s+gujranwala|eye\s+hospital\s+trust|trust\s+eye\s+hospital|eye\s+hospital|hospital\s+trust|hospital|clinic|center)$/i;
   const match = cleanName.match(suffixRegex);
 
   if (match) {
     mainPart = match[1].trim();
-    subPart = match[2].trim().toUpperCase();
+    subPart = match[2].trim();
   } else {
     const words = cleanName.split(/\s+/);
     if (words.length > 2) {
       mainPart = words.slice(0, -2).join(" ");
-      subPart = words.slice(-2).join(" ").toUpperCase();
+      subPart = words.slice(-2).join(" ");
     } else if (words.length === 2) {
       mainPart = words[0];
-      subPart = words[1].toUpperCase();
+      subPart = words[1];
     } else {
       mainPart = cleanName;
       subPart = "";
@@ -48,18 +50,38 @@ export function formatBrandName(fullName) {
   if (/\beye$/i.test(mainPart)) {
     mainPart = mainPart.replace(/\beye$/i, "").trim();
     if (!subPart.toUpperCase().includes("EYE")) {
-      subPart = "EYE " + subPart;
+      subPart = `Eye ${subPart}`.trim();
     }
+  }
+
+  let subLine1 = subPart;
+  let subLine2 = "";
+  const cityMatch = subPart.match(/^(.*?)\s+(gujranwala)$/i);
+  if (cityMatch) {
+    subLine1 = cityMatch[1].trim();
+    subLine2 = cityMatch[2].trim();
   }
 
   const mainWords = mainPart.split(/\s+/).filter(Boolean);
   if (mainWords.length > 1) {
     const mainFirst = mainWords.slice(0, -1).join(" ");
     const mainHighlight = mainWords[mainWords.length - 1];
-    return { mainFirst, mainHighlight, sub: subPart };
+    return {
+      mainFirst,
+      mainHighlight,
+      sub: subPart.toUpperCase(),
+      subLine1,
+      subLine2,
+    };
   }
 
-  return { mainFirst: mainPart, mainHighlight: "", sub: subPart };
+  return {
+    mainFirst: mainPart,
+    mainHighlight: "",
+    sub: subPart.toUpperCase(),
+    subLine1,
+    subLine2,
+  };
 }
 
 export function useHospitalProfile() {

@@ -158,16 +158,21 @@ export default function Footer() {
                   loading="lazy"
                 />
               </div>
-              <div className="flex flex-col">
-                <span className="text-xl font-bold tracking-tight text-[#1A1A1A] leading-tight">
+              <div className="flex flex-col leading-[1.1]">
+                <span className="text-xl font-bold tracking-tight text-[#1A1A1A] leading-[1.1]">
                   {brand.mainFirst}{" "}
                   {brand.mainHighlight && (
                     <span className="text-[var(--iris)]">{brand.mainHighlight}</span>
                   )}
                 </span>
-                {brand.sub && (
-                  <span className="text-[10px] font-semibold text-[var(--iris)] tracking-widest uppercase">
-                    {brand.sub}
+                {brand.subLine1 && (
+                  <span className="text-xs font-bold text-[var(--iris)] tracking-wide leading-[1.15] mt-0.5">
+                    {brand.subLine1}
+                  </span>
+                )}
+                {brand.subLine2 && (
+                  <span className="text-[11px] font-bold text-[#4A4A4A] tracking-wider leading-[1.15] mt-0.5">
+                    {brand.subLine2}
                   </span>
                 )}
               </div>

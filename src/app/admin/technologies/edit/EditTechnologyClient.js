@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import TechnologyForm from "@/components/admin/TechnologyForm";
+import { siteAlert } from "@/components/SiteDialogProvider";
 
 export default function EditTechnologyClient() {
   const searchParams = useSearchParams();
@@ -23,7 +24,7 @@ export default function EditTechnologyClient() {
         if (docSnap.exists()) {
           setInitialData({ id: docSnap.id, ...docSnap.data() });
         } else {
-          alert("Technology item not found.");
+          await siteAlert({ title: "Not Found", message: "Technology item not found.", type: "warning" });
           router.push("/admin/technologies");
         }
       } catch (err) {
@@ -42,7 +43,7 @@ export default function EditTechnologyClient() {
       router.push("/admin/technologies");
     } catch (err) {
       console.error("Failed to update technology:", err);
-      alert("Error updating equipment specs. Please try again.");
+      await siteAlert({ title: "Update Failed", message: "Error updating equipment specs. Please try again.", type: "danger" });
     } finally {
       setIsSaving(false);
     }

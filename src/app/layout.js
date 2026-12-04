@@ -1,5 +1,6 @@
 import "./globals.css";
 import PublicLayoutWrapper from "@/components/PublicLayoutWrapper";
+import SiteDialogProvider from "@/components/SiteDialogProvider";
 import { Merriweather, Inter } from "next/font/google";
 
 const merriweather = Merriweather({
@@ -126,9 +127,11 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body suppressHydrationWarning className="min-h-full flex flex-col bg-medical-light text-slate-800 max-w-full w-full relative">
-        <PublicLayoutWrapper>
-          {children}
-        </PublicLayoutWrapper>
+        <SiteDialogProvider>
+          <PublicLayoutWrapper>
+            {children}
+          </PublicLayoutWrapper>
+        </SiteDialogProvider>
       </body>
     </html>
   );

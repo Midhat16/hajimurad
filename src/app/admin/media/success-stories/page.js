@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { collection, onSnapshot, query, orderBy, deleteDoc, doc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { siteConfirm, siteAlert } from "@/components/SiteDialogProvider";
 import { HeartHandshake, Plus, Trash2, Edit, User, Video } from "lucide-react";
 import { motion } from "framer-motion";
 
@@ -48,12 +49,18 @@ export default function AdminSuccessStoriesPage() {
   }, []);
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this Patient Success Story?")) return;
+    const ok = await siteConfirm({
+      title: "Delete Success Story?",
+      message: "Are you sure you want to delete this Patient Success Story?",
+      confirmText: "Delete",
+      type: "danger",
+    });
+    if (!ok) return;
     try {
       await deleteDoc(doc(db, "successStories", id));
     } catch (err) {
       console.error("Error deleting story:", err);
-      alert("Failed to delete success story.");
+      await siteAlert({ title: "Delete Failed", message: "Failed to delete success story.", type: "danger" });
     }
   };
 

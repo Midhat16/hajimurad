@@ -6,6 +6,7 @@ import { collection, addDoc, doc, setDoc, serverTimestamp } from "firebase/fires
 import { db } from "@/lib/firebase";
 import DoctorForm from "@/components/admin/DoctorForm";
 import { createDoctorAuthAccount } from "@/lib/doctorAccount";
+import { siteAlert } from "@/components/SiteDialogProvider";
 
 export default function NewDoctorPage() {
   const router = useRouter();
@@ -35,10 +36,13 @@ export default function NewDoctorPage() {
               "A Firebase Auth account already exists for this doctor email; linking by email."
             );
           } else {
-            alert(
-              "Could not create the doctor's login account: " +
-                (authErr.message || "Please try again.")
-            );
+            await siteAlert({
+              title: "Login Account Error",
+              message:
+                "Could not create the doctor's login account: " +
+                (authErr.message || "Please try again."),
+              type: "danger",
+            });
             setIsSaving(false);
             return;
           }
@@ -70,7 +74,11 @@ export default function NewDoctorPage() {
       router.push("/admin/doctors");
     } catch (err) {
       console.error("Failed to add doctor to Firestore:", err);
-      alert("Error adding doctor profile: " + (err.message || "Please try again."));
+      await siteAlert({
+        title: "Save Failed",
+        message: "Error adding doctor profile: " + (err.message || "Please try again."),
+        type: "danger",
+      });
     } finally {
       setIsSaving(false);
     }

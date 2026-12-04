@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { collection, onSnapshot, doc, updateDoc, deleteDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { siteConfirm, siteAlert } from "@/components/SiteDialogProvider";
 import {
   Plus,
   Edit3,
@@ -69,7 +70,7 @@ export default function AdminServicesListPage() {
       setDeleteTarget(null);
     } catch (err) {
       console.error("Failed to delete service:", err);
-      alert("Failed to delete service item.");
+      await siteAlert({ title: "Delete Failed", message: "Failed to delete service item.", type: "danger" });
     } finally {
       setDeleting(false);
     }
@@ -83,17 +84,23 @@ export default function AdminServicesListPage() {
       });
     } catch (err) {
       console.error("Failed to restore service:", err);
-      alert("Failed to restore service.");
+      await siteAlert({ title: "Restore Failed", message: "Failed to restore service.", type: "danger" });
     }
   };
 
   const handlePermanentDelete = async (svcId) => {
-    if (!confirm("Are you sure you want to permanently delete this service from the database?")) return;
+    const ok = await siteConfirm({
+      title: "Permanently Delete Service?",
+      message: "Are you sure you want to permanently delete this service from the database?",
+      confirmText: "Delete Permanently",
+      type: "danger",
+    });
+    if (!ok) return;
     try {
       await deleteDoc(doc(db, "services", svcId));
     } catch (err) {
       console.error("Failed to permanently delete service:", err);
-      alert("Failed to permanently remove service.");
+      await siteAlert({ title: "Delete Failed", message: "Failed to permanently remove service.", type: "danger" });
     }
   };
 

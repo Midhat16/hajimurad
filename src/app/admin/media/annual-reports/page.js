@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { deleteDoc, doc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { siteConfirm, siteAlert } from "@/components/SiteDialogProvider";
 import { FileText, Plus, Trash2, Edit, ExternalLink } from "lucide-react";
 import {
   subscribeToReports,
@@ -51,14 +52,24 @@ export default function AdminAnnualReportsPage() {
 
   const handleDelete = async (report) => {
     const typeLabel = TYPE_LABELS[getReportDocType(report, auditTabIds)];
-    if (!window.confirm(`Are you sure you want to delete this ${typeLabel}?`)) return;
+    const ok = await siteConfirm({
+      title: `Delete ${typeLabel}?`,
+      message: `Are you sure you want to delete this ${typeLabel}? This cannot be undone.`,
+      confirmText: "Delete",
+      type: "danger",
+    });
+    if (!ok) return;
     const id = report.id;
     const colName = report._collection || "annualReports";
     try {
       await deleteDoc(doc(db, colName, id));
     } catch (err) {
       console.error("Error deleting report:", err);
-      alert("Failed to delete report.");
+      await siteAlert({
+        title: "Delete Failed",
+        message: "Failed to delete report.",
+        type: "danger",
+      });
     }
   };
 

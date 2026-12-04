@@ -7,6 +7,7 @@ import DoctorPhotoFrame from "@/components/DoctorPhotoFrame";
 import { Save, ArrowLeft, Calendar, Lock } from "lucide-react";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { siteAlert } from "@/components/SiteDialogProvider";
 
 const GRADIENT_OPTIONS = [
   { label: "Sky Blue to Deep Blue", value: "from-sky-400 to-blue-500" },
@@ -114,22 +115,39 @@ export default function DoctorForm({ initialData = null, onSave, isSaving = fals
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.name.trim()) return alert("Doctor Name is required.");
-    if (!formData.role.trim()) return alert("Hospital Role is required.");
-    if (!formData.education.trim()) return alert("Education is required.");
-    if (!formData.loginEmail.trim()) return alert("Login Email is required.");
+    if (!formData.name.trim()) {
+      await siteAlert({ title: "Missing Field", message: "Doctor Name is required.", type: "warning" });
+      return;
+    }
+    if (!formData.role.trim()) {
+      await siteAlert({ title: "Missing Field", message: "Hospital Role is required.", type: "warning" });
+      return;
+    }
+    if (!formData.education.trim()) {
+      await siteAlert({ title: "Missing Field", message: "Education is required.", type: "warning" });
+      return;
+    }
+    if (!formData.loginEmail.trim()) {
+      await siteAlert({ title: "Missing Field", message: "Login Email is required.", type: "warning" });
+      return;
+    }
     // Password is required only when CREATING a doctor (a Firebase Auth
     // account is created with it). When editing, leaving it blank keeps the
     // doctor's current password — passwords live only in Firebase Auth and
     // are never read back into this form.
-    if (!initialData && !formData.loginPassword.trim()) return alert("Login Password is required.");
+    if (!initialData && !formData.loginPassword.trim()) {
+      await siteAlert({ title: "Missing Field", message: "Login Password is required.", type: "warning" });
+      return;
+    }
     if (!formData.workingDays || formData.workingDays.length === 0) {
-      return alert("At least one Working Day must be selected.");
+      await siteAlert({ title: "Missing Field", message: "At least one Working Day must be selected.", type: "warning" });
+      return;
     }
     if (!formData.workingHours?.start || !formData.workingHours?.end) {
-      return alert("Working Hours (Start and End time) are required.");
+      await siteAlert({ title: "Missing Field", message: "Working Hours (Start and End time) are required.", type: "warning" });
+      return;
     }
 
     // Compute initials fallback if empty

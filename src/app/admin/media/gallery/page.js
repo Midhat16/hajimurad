@@ -14,6 +14,7 @@ import {
 } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
+import { siteConfirm, siteAlert } from "@/components/SiteDialogProvider";
 import { uploadMediaToCloudinary } from "@/lib/cloudinary";
 import VideoPicker from "@/components/admin/VideoPicker";
 import {
@@ -404,7 +405,13 @@ export default function AdminGalleryPage() {
       confirmMsg = `Category "${catName}" contains ${photoCount} photo(s).\n\nDeleting this category will ALSO delete all ${photoCount} photo(s) inside it.\n\nDo you want to proceed?`;
     }
 
-    if (!window.confirm(confirmMsg)) return;
+    const ok = await siteConfirm({
+      title: `Delete Category "${catName}"?`,
+      message: confirmMsg,
+      confirmText: "Delete Category",
+      type: "danger",
+    });
+    if (!ok) return;
 
     try {
       await deleteDoc(doc(db, "galleryImages", catName));
@@ -416,7 +423,7 @@ export default function AdminGalleryPage() {
       triggerSuccess(`Category "${catName}" and its photos were deleted.`);
     } catch (err) {
       console.error("Error deleting category:", err);
-      alert("Failed to delete category.");
+      await siteAlert({ title: "Delete Failed", message: "Failed to delete category.", type: "danger" });
     }
   };
 
@@ -498,7 +505,14 @@ export default function AdminGalleryPage() {
   };
 
   const handleDeleteSubCategory = async (subCatName) => {
-    if (!selectedCategory || !window.confirm(`Are you sure you want to delete sub-category "${subCatName}" and its contents?`)) return;
+    if (!selectedCategory) return;
+    const ok = await siteConfirm({
+      title: `Delete Sub-category "${subCatName}"?`,
+      message: `Are you sure you want to delete sub-category "${subCatName}" and its contents?`,
+      confirmText: "Delete Sub-category",
+      type: "danger",
+    });
+    if (!ok) return;
 
     try {
       const subRef = doc(db, "galleryImages", selectedCategory, "subcategories", subCatName);
@@ -518,7 +532,7 @@ export default function AdminGalleryPage() {
       triggerSuccess(`Sub-category "${subCatName}" deleted.`);
     } catch (err) {
       console.error("Error deleting sub-category:", err);
-      alert("Failed to delete sub-category.");
+      await siteAlert({ title: "Delete Failed", message: "Failed to delete sub-category.", type: "danger" });
     }
   };
 
@@ -651,7 +665,14 @@ export default function AdminGalleryPage() {
 
   // Delete Single Media Handler
   const handleDeletePhoto = async (photo) => {
-    if (!selectedCategory || !window.confirm("Are you sure you want to delete this media item?")) return;
+    if (!selectedCategory) return;
+    const ok = await siteConfirm({
+      title: "Delete Media Item?",
+      message: "Are you sure you want to delete this media item?",
+      confirmText: "Delete",
+      type: "danger",
+    });
+    if (!ok) return;
     const photoId = typeof photo === "object" ? photo.id : photo;
     const photoSubCat = typeof photo === "object" ? photo.subCategory : "";
 
@@ -678,7 +699,7 @@ export default function AdminGalleryPage() {
       triggerSuccess("Media item removed from gallery.");
     } catch (err) {
       console.error("Error deleting photo:", err);
-      alert("Failed to delete photo.");
+      await siteAlert({ title: "Delete Failed", message: "Failed to delete photo.", type: "danger" });
     }
   };
 
@@ -699,11 +720,13 @@ export default function AdminGalleryPage() {
 
   const handleDeleteSelectedPhotos = async (currentCategoryPhotos) => {
     if (selectedImageIds.length === 0 || !selectedCategory) return;
-    if (
-      !window.confirm(
-        `Are you sure you want to permanently delete the ${selectedImageIds.length} selected media item(s)?`
-      )
-    ) {
+    const ok = await siteConfirm({
+      title: "Delete Selected Items?",
+      message: `Are you sure you want to permanently delete the ${selectedImageIds.length} selected media item(s)?`,
+      confirmText: "Delete Selected",
+      type: "danger",
+    });
+    if (!ok) {
       return;
     }
 
@@ -744,7 +767,7 @@ export default function AdminGalleryPage() {
       triggerSuccess("Selected media item(s) deleted successfully.");
     } catch (err) {
       console.error("Error deleting selected photos:", err);
-      alert("Failed to delete selected photos.");
+      await siteAlert({ title: "Delete Failed", message: "Failed to delete selected photos.", type: "danger" });
     }
   };
 

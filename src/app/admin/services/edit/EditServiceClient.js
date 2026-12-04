@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import ServiceForm from "@/components/admin/ServiceForm";
+import { siteAlert } from "@/components/SiteDialogProvider";
 
 export default function EditServiceClient() {
   const searchParams = useSearchParams();
@@ -23,7 +24,7 @@ export default function EditServiceClient() {
         if (docSnap.exists()) {
           setInitialData({ id: docSnap.id, ...docSnap.data() });
         } else {
-          alert("Service item not found.");
+          await siteAlert({ title: "Not Found", message: "Service item not found.", type: "warning" });
           router.push("/admin/services");
         }
       } catch (err) {
@@ -42,7 +43,7 @@ export default function EditServiceClient() {
       router.push("/admin/services");
     } catch (err) {
       console.error("Failed to update service:", err);
-      alert("Error updating service details. Please try again.");
+      await siteAlert({ title: "Update Failed", message: "Error updating service details. Please try again.", type: "danger" });
     } finally {
       setIsSaving(false);
     }

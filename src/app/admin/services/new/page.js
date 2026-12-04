@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { collection, addDoc, getDocs, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import ServiceForm from "@/components/admin/ServiceForm";
+import { siteAlert } from "@/components/SiteDialogProvider";
 
 export default function NewServicePage() {
   const router = useRouter();
@@ -40,7 +41,7 @@ export default function NewServicePage() {
       router.push("/admin/services");
     } catch (err) {
       console.error("Failed to add service:", err);
-      alert("Error adding service card. Please try again.");
+      await siteAlert({ title: "Save Failed", message: "Error adding service card. Please try again.", type: "danger" });
     } finally {
       setIsSaving(false);
     }

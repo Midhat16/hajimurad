@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { uploadImageFile } from "@/lib/uploadUtil";
 import ResizableImageNodeView from "@/components/admin/ResizableImageNodeView";
+import { siteAlert, sitePrompt } from "@/components/SiteDialogProvider";
 
 // Custom Tiptap Image extension with size, align, orientation, width, and ResizableNodeView
 const CustomImage = ImageExtension.extend({
@@ -161,23 +162,31 @@ export default function ArticleEditor({ value, onChange }) {
       }
     } catch (err) {
       console.error("Error inserting image into article body:", err);
-      alert("Failed to upload image. Please try again.");
+      await siteAlert({ title: "Upload Failed", message: "Failed to upload image. Please try again.", type: "danger" });
     } finally {
       setUploadingImage(false);
       if (e.target) e.target.value = "";
     }
   };
 
-  const addLink = () => {
-    const previousUrl = editor.getAttributes("link").href;
-    const url = window.prompt("Enter link URL:", previousUrl);
+  const addLink = async () => {
+    const previousUrl = editor.getAttributes("link").href || "";
+    const url = await sitePrompt(
+      {
+        title: "Insert Link URL",
+        message: "Enter the link URL below (submit an empty value to remove the existing link):",
+        placeholder: "https://example.com",
+        confirmText: "Apply Link",
+      },
+      previousUrl
+    );
 
     if (url === null) return;
-    if (url === "") {
+    if (url.trim() === "") {
       editor.chain().focus().extendMarkRange("link").unsetLink().run();
       return;
     }
-    editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
+    editor.chain().focus().extendMarkRange("link").setLink({ href: url.trim() }).run();
   };
 
   const isSelectedNodeImage = editor.state.selection?.node?.type?.name === "image";
