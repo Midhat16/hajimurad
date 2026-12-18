@@ -694,4 +694,9 @@ export const en = {
   "internships.applyPage.submitting": "Submitting Application...",
   "internships.applyPage.submitNow": "Submit Application Now",
   "internships.applyPage.loadingForm": "Loading Application Form...",
+  // Phase 7: final polish
+  "common.noImageAvailable": "No Image Available",
+  "reports.fallbackCategory": "Report",
+  "brand.altSuffixBest": "Best Eye Hospital in Gujranwala",
+  "brand.altSuffixSpecialist": "Eye Specialist Hospital Gujranwala",
 };

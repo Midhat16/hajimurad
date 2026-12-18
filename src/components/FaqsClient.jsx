@@ -17,7 +17,7 @@ import { DEFAULT_FAQS } from "@/lib/defaultFaqs";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function FaqsClient() {
-  const { t, pick } = useLanguage();
+  const { t, lang, pick } = useLanguage();
   const [faqsList, setFaqsList] = useState(DEFAULT_FAQS);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
@@ -88,7 +88,7 @@ export default function FaqsClient() {
       return {
         ...faq,
         localizedAnswerOverride: t("faqs.locationAnswer", {
-          address: pick(contactInfo, "address") || "Upper Chanab, Canal Bank, G.T Road, Gujranwala",
+          address: pick(contactInfo, "address") && contactInfo.addressUr ? pick(contactInfo, "address") : lang === "ur" ? t("footer.defaultAddress") : pick(contactInfo, "address") || "Upper Chanab, Canal Bank, G.T Road, Gujranwala",
         }),
       };
     }

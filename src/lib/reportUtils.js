@@ -150,8 +150,8 @@ export function getReportTitleLocalized(report, tabMap = new Map(), tabMapUr = n
  * Localized category label. The English category remains the filter key;
  * only the displayed label changes.
  */
-export function getReportCategoryLocalized(report, tabMap = new Map(), tabMapUr = new Map(), lang = "en") {
-  if (!report) return "Report";
+export function getReportCategoryLocalized(report, tabMap = new Map(), tabMapUr = new Map(), lang = "en", fallback = "Report") {
+  if (!report) return fallback;
   if (lang === "ur") {
     const tabId = firstNonEmpty(report.tabId, report.tab_id);
     const urdu = firstNonEmpty(
@@ -160,6 +160,8 @@ export function getReportCategoryLocalized(report, tabMap = new Map(), tabMapUr 
       tabId ? tabMapUr.get(tabId) : ""
     );
     if (urdu) return urdu;
+    const english = getReportCategory(report, tabMap);
+    return english === "Report" ? fallback : english;
   }
   return getReportCategory(report, tabMap);
 }

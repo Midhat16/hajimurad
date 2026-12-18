@@ -104,7 +104,7 @@ export default function TechnologyImageGallery({ images = [], name = "Technology
       <div className="w-full h-[280px] sm:h-[340px] md:h-[380px] rounded-2xl border border-dashed border-slate-200 bg-white flex flex-col items-center justify-center text-[var(--iris)] p-6">
         <ImageIcon className="w-14 h-14 mb-2 opacity-50 text-slate-300" />
         <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-          No Image Available
+          {t("common.noImageAvailable")}
         </span>
       </div>
     );

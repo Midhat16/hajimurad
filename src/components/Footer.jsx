@@ -157,7 +157,7 @@ export default function Footer() {
               <div className="relative h-13 w-13 sm:h-14 sm:w-14 md:h-15 md:w-15 flex-shrink-0 overflow-hidden">
                 <Image
                   src={profile.logoUrl || "/images/logo.png"}
-                  alt={`${getLocalizedHospitalName(profile, lang, t)} - Eye Specialist Hospital Gujranwala`}
+                  alt={`${getLocalizedHospitalName(profile, lang, t)} - ${t("brand.altSuffixSpecialist")}`}
                   width={60}
                   height={60}
                   className="w-full h-full object-contain"
