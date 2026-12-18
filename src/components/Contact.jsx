@@ -6,6 +6,7 @@ import { MapPin, Phone, Mail, Clock, Send, CheckCircle2 } from "lucide-react";
 import { collection, addDoc, doc, onSnapshot, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { notifyOnPatientMessage } from "@/lib/notificationService";
+import { trackEvent } from "@/lib/analyticsClient";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const DEFAULT_CONTACT = {
@@ -91,6 +92,7 @@ export default function Contact() {
       });
 
       await notifyOnPatientMessage(formData.name.trim(), formData.message.trim(), messageRef.id);
+      trackEvent("contact_message_sent");
 
       setIsSending(false);
       setIsSent(true);
