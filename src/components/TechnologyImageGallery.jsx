@@ -5,8 +5,10 @@ import { createPortal } from "react-dom";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { Maximize2, X, ChevronLeft, ChevronRight, Image as ImageIcon } from "lucide-react";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function TechnologyImageGallery({ images = [], name = "Technology Equipment" }) {
+  const { t } = useLanguage();
   // Normalize images prop: ensure array of non-empty strings
   const galleryImages = Array.isArray(images)
     ? images.filter((img) => typeof img === "string" && img.trim() !== "")
@@ -128,7 +130,7 @@ export default function TechnologyImageGallery({ images = [], name = "Technology
           >
             <Image
               src={currentImageUrl}
-              alt={`${name} diagnostic equipment - View ${currentIndex + 1} at Haji Murad Eye Hospital Trust Gujranwala`}
+              alt={t("tech.gallery.alt", { name, n: currentIndex + 1 })}
               width={600}
               height={400}
               priority={currentIndex === 0}
@@ -173,7 +175,7 @@ export default function TechnologyImageGallery({ images = [], name = "Technology
               >
                 <Image
                   src={imgUrl}
-                  alt={`${name} equipment thumbnail ${idx + 1} - Haji Murad Eye Hospital Trust Gujranwala`}
+                  alt={t("tech.gallery.thumbAlt", { name, n: idx + 1 })}
                   width={80}
                   height={80}
                   loading="lazy"
@@ -226,8 +228,8 @@ export default function TechnologyImageGallery({ images = [], name = "Technology
                     setIsLightboxOpen(false);
                   }}
                   className="p-2.5 sm:p-3 rounded-full bg-rose-600 hover:bg-rose-700 text-white border-2 border-white/40 transition-all cursor-pointer shadow-2xl flex items-center justify-center group hover:scale-110 shrink-0 ml-3 z-40"
-                  aria-label="Close Lightbox"
-                  title="Close Lightbox (Esc)"
+                  aria-label={t("tech.gallery.close")}
+                  title={t("tech.gallery.closeEsc")}
                 >
                   <X className="w-5 h-5 sm:w-6 sm:h-6 text-white group-hover:rotate-90 transition-transform duration-300" />
                 </button>
@@ -247,7 +249,7 @@ export default function TechnologyImageGallery({ images = [], name = "Technology
                       type="button"
                       onClick={handlePrev}
                       className="absolute left-2 sm:left-6 z-30 p-2.5 sm:p-4 rounded-full bg-black/70 text-white hover:bg-black/90 border border-white/20 transition-all cursor-pointer shadow-2xl hover:scale-110 flex items-center justify-center"
-                      aria-label="Previous Image"
+                      aria-label={t("tech.gallery.prev")}
                     >
                       <ChevronLeft className="w-6 h-6 sm:w-7 sm:h-7" />
                     </button>
@@ -265,7 +267,7 @@ export default function TechnologyImageGallery({ images = [], name = "Technology
                     >
                       <Image
                         src={currentImageUrl}
-                        alt={`${name} diagnostic equipment fullscreen view - Haji Murad Eye Hospital Trust Gujranwala`}
+                        alt={t("tech.gallery.fullAlt", { name })}
                         width={1200}
                         height={800}
                         loading="lazy"
@@ -288,7 +290,7 @@ export default function TechnologyImageGallery({ images = [], name = "Technology
                       type="button"
                       onClick={handleNext}
                       className="absolute right-2 sm:right-6 z-30 p-2.5 sm:p-4 rounded-full bg-black/70 text-white hover:bg-black/90 border border-white/20 transition-all cursor-pointer shadow-2xl hover:scale-110 flex items-center justify-center"
-                      aria-label="Next Image"
+                      aria-label={t("tech.gallery.next")}
                     >
                       <ChevronRight className="w-6 h-6 sm:w-7 sm:h-7" />
                     </button>
@@ -322,7 +324,7 @@ export default function TechnologyImageGallery({ images = [], name = "Technology
                         >
                           <Image
                             src={imgUrl}
-                            alt={`${name} equipment gallery thumbnail ${idx + 1} - Haji Murad Eye Hospital Trust Gujranwala`}
+                            alt={t("tech.gallery.galleryThumbAlt", { name, n: idx + 1 })}
                             width={100}
                             height={100}
                             loading="lazy"

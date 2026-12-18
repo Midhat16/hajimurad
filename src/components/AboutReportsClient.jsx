@@ -8,23 +8,28 @@ import {
   getReportDocType,
   getReportTitle,
   getReportCategory,
+  getReportTitleLocalized,
+  getReportCategoryLocalized,
   isReportActive,
 } from "@/lib/reportUtils";
 import { PdfFilterBar, PdfDocumentCard } from "@/components/PdfSectionUI";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function AboutReportsClient({
   docType = "annual",
-  eyebrow,
-  heading,
-  subtext,
-  sectionTitle,
-  emptyTitle,
-  emptyText,
   showCertificates = false,
 }) {
+  const { t, lang } = useLanguage();
+  const eyebrow = t(`reports.${docType}.eyebrow`);
+  const heading = t(`reports.${docType}.heading`);
+  const subtext = t(`reports.${docType}.subtext`);
+  const sectionTitle = t(`reports.${docType}.sectionTitle`);
+  const emptyTitle = t(`reports.${docType}.emptyTitle`);
+  const emptyText = t(`reports.${docType}.emptyText`);
   const [documents, setDocuments] = useState([]);
   const [auditTabIds, setAuditTabIds] = useState(() => new Set());
   const [tabMap, setTabMap] = useState(() => new Map());
+  const [tabMapUr, setTabMapUr] = useState(() => new Map());
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState("All");
   const [activeYear, setActiveYear] = useState("All");
@@ -32,10 +37,11 @@ export default function AboutReportsClient({
 
   useEffect(() => {
     const unsub = subscribeToReports({
-      onData: ({ documents: docs, auditTabIds: nextAuditTabs, tabMap: nextTabMap, settled }) => {
+      onData: ({ documents: docs, auditTabIds: nextAuditTabs, tabMap: nextTabMap, tabMapUr: nextTabMapUr, settled }) => {
         setDocuments(docs);
         setAuditTabIds(nextAuditTabs);
         setTabMap(nextTabMap);
+        setTabMapUr(nextTabMapUr || new Map());
         if (settled || docs.length > 0) {
           setLoading(false);
         }
@@ -60,11 +66,19 @@ export default function AboutReportsClient({
     categoryCounts.set(cat, (categoryCounts.get(cat) || 0) + 1);
   });
 
+  const categoryLabels = new Map();
+  pageDocs.forEach((d) => {
+    const cat = getReportCategory(d, tabMap);
+    if (!categoryLabels.has(cat)) {
+      categoryLabels.set(cat, getReportCategoryLocalized(d, tabMap, tabMapUr, lang));
+    }
+  });
+
   const filterTabs = [
-    { key: "All", label: "All", count: pageDocs.length },
+    { key: "All", label: t("common.all"), count: pageDocs.length },
     ...Array.from(categoryCounts.entries()).map(([cat, count]) => ({
       key: cat,
-      label: cat,
+      label: categoryLabels.get(cat) || cat,
       count,
     })),
   ];
@@ -88,9 +102,13 @@ export default function AboutReportsClient({
     if (queryLower) {
       const haystack = [
         getReportTitle(d, tabMap, ""),
+        getReportTitleLocalized(d, tabMap, tabMapUr, "", "ur"),
         getReportCategory(d, tabMap),
+        getReportCategoryLocalized(d, tabMap, tabMapUr, "ur"),
         d.year,
+        d.yearUr,
         d.description,
+        d.descriptionUr,
       ]
         .filter(Boolean)
         .join(" ")
@@ -122,7 +140,7 @@ export default function AboutReportsClient({
         {loading ? (
           <div className="bg-white rounded-2xl p-16 text-center border border-[var(--line)] shadow-sm max-w-md mx-auto">
             <div className="w-10 h-10 border-4 border-[var(--iris)] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-            <p className="text-xs font-extrabold text-[#2B1F1A] uppercase tracking-wider">Loading {heading}...</p>
+            <p className="text-xs font-extrabold text-[#2B1F1A] uppercase tracking-wider">{t(`reports.${docType}.loading`)}</p>
           </div>
         ) : pageDocs.length === 0 ? (
           <div className="bg-white rounded-2xl p-12 text-center border border-[var(--line)] shadow-sm space-y-3 max-w-lg mx-auto">
@@ -142,7 +160,7 @@ export default function AboutReportsClient({
               onYearChange={setActiveYear}
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
-              searchPlaceholder={`Search ${heading.toLowerCase()}...`}
+              searchPlaceholder={t(`reports.${docType}.searchPlaceholder`)}
             />
 
             {/* Section Title + Document Count Pill */}
@@ -158,14 +176,14 @@ export default function AboutReportsClient({
                 )}
               </div>
               <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-white border border-[var(--line)] text-xs font-bold text-[#2B1F1A] shadow-2xs self-start sm:self-auto whitespace-nowrap">
-                {visibleDocs.length} {visibleDocs.length === 1 ? "Document" : "Documents"}
+                {visibleDocs.length} {visibleDocs.length === 1 ? t("common.document") : t("common.documents")}
               </span>
             </div>
 
             {visibleDocs.length === 0 ? (
               <div className="bg-white rounded-2xl p-10 text-center border border-[var(--line)] shadow-sm">
                 <p className="text-xs sm:text-sm text-slate-500 font-semibold">
-                  No documents match the selected filters.
+                  {t("common.noDocumentsMatch")}
                 </p>
               </div>
             ) : (
@@ -176,9 +194,9 @@ export default function AboutReportsClient({
                     <PdfDocumentCard
                       key={`${report._collection}-${report.id}`}
                       href={url ? `/media/view?url=${encodeURIComponent(url)}` : "#"}
-                      title={getReportTitle(report, tabMap, "Report")}
-                      badge={getReportCategory(report, tabMap)}
-                      buttonLabel="View Report"
+                      title={getReportTitleLocalized(report, tabMap, tabMapUr, t("reports.fallbackTitle"), lang)}
+                      badge={getReportCategoryLocalized(report, tabMap, tabMapUr, lang)}
+                      buttonLabel={t("common.viewReport")}
                       icon={FileCheck}
                       index={idx}
                     />
@@ -195,14 +213,14 @@ export default function AboutReportsClient({
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
               <div>
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-[#2B1F1A] tracking-tight leading-tight">
-                  Accreditations &amp; Certifications
+                  {t("reports.certificates.heading")}
                 </h2>
                 <p className="text-xs sm:text-sm text-[#4A4A4A] font-medium mt-1">
-                  Official institutional recognitions, accreditations, and certification records.
+                  {t("reports.certificates.sub")}
                 </p>
               </div>
               <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-white border border-[var(--line)] text-xs font-bold text-[#2B1F1A] shadow-2xs self-start sm:self-auto whitespace-nowrap">
-                {certificates.length} {certificates.length === 1 ? "Document" : "Documents"}
+                {certificates.length} {certificates.length === 1 ? t("common.document") : t("common.documents")}
               </span>
             </div>
 
@@ -213,9 +231,9 @@ export default function AboutReportsClient({
                   <PdfDocumentCard
                     key={`${cert._collection}-${cert.id}`}
                     href={url ? `/media/view?url=${encodeURIComponent(url)}` : "#"}
-                    title={getReportTitle(cert, tabMap, "Certificate")}
-                    badge={cert.category?.trim() || "Certification"}
-                    buttonLabel="View Certificate"
+                    title={getReportTitleLocalized(cert, tabMap, tabMapUr, t("reports.certificates.fallbackTitle"), lang)}
+                    badge={(lang === "ur" && cert.categoryUr?.trim()) || cert.category?.trim() || t("reports.certificates.badgeFallback")}
+                    buttonLabel={t("common.viewCertificate")}
                     icon={Award}
                     index={idx}
                   />

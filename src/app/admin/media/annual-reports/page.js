@@ -181,6 +181,11 @@ export default function AdminAnnualReportsPage() {
                     <tr key={`${report._collection || "annualReports"}-${report.id}`} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-4 px-6 font-extrabold text-[#2B1F1A]">
                         {displayTitle}
+                        {!(report.titleUr || report.nameUr || report.documentTitleUr)?.trim() && (
+                          <span className="ml-2 inline-flex px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold">
+                            Urdu missing
+                          </span>
+                        )}
                         {!isReportActive(report) && (
                           <span className="ml-2 inline-flex px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-bold">
                             Inactive

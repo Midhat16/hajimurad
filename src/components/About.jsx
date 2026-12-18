@@ -5,8 +5,10 @@ import { motion } from "framer-motion";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Building2, Target, Award, CheckCircle2 } from "lucide-react";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function About() {
+  const { t, pick } = useLanguage();
   const [aboutData, setAboutData] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -65,13 +67,13 @@ export default function About() {
     return null;
   }
 
-  const title = aboutData.title || "";
-  const story = aboutData.story || "";
-  const mission = aboutData.mission || "";
-  const values = aboutData.values || "";
+  const title = pick(aboutData, "title") || "";
+  const story = pick(aboutData, "story") || "";
+  const mission = pick(aboutData, "mission") || "";
+  const values = pick(aboutData, "values") || "";
 
   const valueList = values
-    ? values.split(",").map((v) => v.trim()).filter(Boolean)
+    ? values.split(/[,،]/).map((v) => v.trim()).filter(Boolean)
     : [];
 
   return (
@@ -91,7 +93,7 @@ export default function About() {
               transition={{ duration: 0.6 }}
             >
               <span className="text-[11px] font-bold tracking-widest text-[var(--iris)] uppercase bg-white px-3 py-1 rounded-full border border-[var(--line)] shadow-xs">
-                Our Legacy & Mission
+                {t("about.legacyEyebrow")}
               </span>
               <h2 className="mt-3 text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#2B1F1A] tracking-tight leading-tight">
                 {title}
@@ -116,7 +118,7 @@ export default function About() {
                 <div className="w-10 h-10 rounded-2xl bg-[var(--fog)] flex items-center justify-center text-[var(--iris)]">
                   <Building2 className="w-5 h-5" />
                 </div>
-                <h3 className="text-lg sm:text-xl font-bold">Our Hospital Story</h3>
+                <h3 className="text-lg sm:text-xl font-bold">{t("about.storyHeading")}</h3>
               </div>
               <p className="text-base sm:text-lg text-slate-600 leading-relaxed font-medium">
                 {story}
@@ -127,7 +129,7 @@ export default function About() {
             {valueList.length > 0 && (
               <div className="mt-6 pt-6 border-t border-slate-100 space-y-2">
                 <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                  Core Hospital Values
+                  {t("about.valuesHeading")}
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {valueList.map((val, idx) => (
@@ -154,7 +156,7 @@ export default function About() {
                 <div className="w-10 h-10 rounded-2xl bg-[var(--iris)] flex items-center justify-center text-white shadow-md">
                   <Target className="w-5 h-5" />
                 </div>
-                <h3 className="text-lg sm:text-xl font-bold text-white">Our Mission</h3>
+                <h3 className="text-lg sm:text-xl font-bold text-white">{t("about.missionHeading")}</h3>
               </div>
               <p className="text-base sm:text-lg text-slate-200 leading-relaxed font-medium">
                 {mission}
@@ -164,7 +166,7 @@ export default function About() {
             <div className="mt-8 border-t border-slate-700/80 pt-5 flex items-center gap-3">
               <Award className="w-6 h-6 text-[var(--iris)]" />
               <span className="text-xs font-bold text-slate-300">
-                Unwavering Commitment to Patient Care Excellence
+                {t("about.commitment")}
               </span>
             </div>
           </motion.div>

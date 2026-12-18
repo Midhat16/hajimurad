@@ -27,6 +27,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { siteAlert } from "@/components/SiteDialogProvider";
+import UrduField from "@/components/admin/UrduField";
 
 const ICON_OPTIONS = [
   { label: "Sparkles (Refractive/LASIK)", value: "Sparkles" },
@@ -48,15 +49,26 @@ const GRADIENT_OPTIONS = [
 
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
+// featuresUr is a parallel array kept in sync with features by index.
+function alignFeaturesUr(features, featuresUr) {
+  return features.map((_, idx) => (Array.isArray(featuresUr) ? featuresUr[idx] || "" : ""));
+}
+
 export default function ServiceForm({ initialData = null, onSave, isSaving = false, title = "Add New Service" }) {
   const router = useRouter();
 
   const [formData, setFormData] = useState({
     title: initialData?.title || "",
+    titleUr: initialData?.titleUr || "",
     description: initialData?.description || "",
+    descriptionUr: initialData?.descriptionUr || "",
     icon: initialData?.icon || "Sparkles",
     color: initialData?.color || "from-sky-400 to-blue-500",
     features: initialData?.features && initialData.features.length > 0 ? initialData.features : [""],
+    featuresUr: alignFeaturesUr(
+      initialData?.features && initialData.features.length > 0 ? initialData.features : [""],
+      initialData?.featuresUr
+    ),
     doctorIds: initialData?.doctorIds || [],
     minBookingDays: initialData?.minBookingDays !== undefined && initialData?.minBookingDays !== null ? initialData.minBookingDays : 0,
     maxBookingDays: initialData?.maxBookingDays !== undefined && initialData?.maxBookingDays !== null ? initialData.maxBookingDays : "",
@@ -144,10 +156,13 @@ export default function ServiceForm({ initialData = null, onSave, isSaving = fal
 
       setFormData({
         title: initialData.title || "",
+        titleUr: initialData.titleUr || "",
         description: initialData.description || "",
+        descriptionUr: initialData.descriptionUr || "",
         icon: initialData.icon || "Sparkles",
         color: initialData.color || "from-sky-400 to-blue-500",
         features: rawFeatures,
+        featuresUr: alignFeaturesUr(rawFeatures, initialData.featuresUr),
         doctorIds: initialData.doctorIds || [],
         minBookingDays: initialData.minBookingDays !== undefined && initialData.minBookingDays !== null ? initialData.minBookingDays : 0,
         maxBookingDays: initialData.maxBookingDays !== undefined && initialData.maxBookingDays !== null ? initialData.maxBookingDays : "",
@@ -196,10 +211,13 @@ export default function ServiceForm({ initialData = null, onSave, isSaving = fal
 
     setFormData({
       title: selectedSvc.title || "",
+      titleUr: selectedSvc.titleUr || "",
       description: selectedSvc.description || "",
+      descriptionUr: selectedSvc.descriptionUr || "",
       icon: selectedSvc.icon || "Sparkles",
       color: selectedSvc.color || "from-sky-400 to-blue-500",
       features: rawFeatures,
+      featuresUr: alignFeaturesUr(rawFeatures, selectedSvc.featuresUr),
       doctorIds: selectedSvc.doctorIds || [],
       minBookingDays: selectedSvc.minBookingDays !== undefined && selectedSvc.minBookingDays !== null ? selectedSvc.minBookingDays : 0,
       maxBookingDays: selectedSvc.maxBookingDays !== undefined && selectedSvc.maxBookingDays !== null ? selectedSvc.maxBookingDays : "",
@@ -246,10 +264,19 @@ export default function ServiceForm({ initialData = null, onSave, isSaving = fal
     });
   };
 
+  const handleFeatureUrChange = (index, value) => {
+    setFormData((prev) => {
+      const updated = alignFeaturesUr(prev.features, prev.featuresUr);
+      updated[index] = value;
+      return { ...prev, featuresUr: updated };
+    });
+  };
+
   const addFeatureInput = () => {
     setFormData((prev) => ({
       ...prev,
       features: [...prev.features, ""],
+      featuresUr: [...alignFeaturesUr(prev.features, prev.featuresUr), ""],
       featureDoctorMappings: [
         ...(prev.featureDoctorMappings || []),
         { featureName: "", assignedDoctorIds: [], assignedDoctors: [], doctorOverrides: {} },
@@ -261,6 +288,7 @@ export default function ServiceForm({ initialData = null, onSave, isSaving = fal
     setFormData((prev) => ({
       ...prev,
       features: prev.features.filter((_, idx) => idx !== index),
+      featuresUr: alignFeaturesUr(prev.features, prev.featuresUr).filter((_, idx) => idx !== index),
       featureDoctorMappings: (prev.featureDoctorMappings || []).filter((_, idx) => idx !== index),
     }));
   };
@@ -427,21 +455,36 @@ export default function ServiceForm({ initialData = null, onSave, isSaving = fal
     const rawMax = formData.maxBookingDays !== "" && formData.maxBookingDays !== null ? parseInt(formData.maxBookingDays, 10) : null;
     const maxDays = rawMax !== null && !isNaN(rawMax) && rawMax > 0 ? rawMax : null;
 
-    const cleanedFeatures = formData.features.filter((f) => f.trim() !== "");
+    const alignedFeaturesUr = alignFeaturesUr(formData.features, formData.featuresUr);
+    const keptFeatureIndexes = formData.features
+      .map((f, idx) => (f.trim() !== "" ? idx : -1))
+      .filter((idx) => idx !== -1);
+    const cleanedFeatures = keptFeatureIndexes.map((idx) => formData.features[idx].trim());
+    const cleanedFeaturesUr = keptFeatureIndexes.map((idx) => (alignedFeaturesUr[idx] || "").trim());
     const cleanedMappings = (formData.featureDoctorMappings || [])
       .filter((m) => m.featureName && m.featureName.trim() !== "")
-      .map((m) => ({
-        featureName: m.featureName.trim(),
-        assignedDoctorIds: m.assignedDoctorIds || [],
-        assignedDoctors: m.assignedDoctors || [],
-        doctorOverrides: m.doctorOverrides || {},
-      }));
+      .map((m) => {
+        const featureIdx = formData.features.findIndex(
+          (f) => f.trim() === m.featureName.trim()
+        );
+        return {
+          featureName: m.featureName.trim(),
+          featureNameUr:
+            featureIdx !== -1 ? (alignedFeaturesUr[featureIdx] || "").trim() : m.featureNameUr || "",
+          assignedDoctorIds: m.assignedDoctorIds || [],
+          assignedDoctors: m.assignedDoctors || [],
+          doctorOverrides: m.doctorOverrides || {},
+        };
+      });
 
     const cleanedData = {
       ...formData,
       minBookingDays: minDays,
       maxBookingDays: maxDays,
       features: cleanedFeatures,
+      featuresUr: cleanedFeaturesUr,
+      titleUr: (formData.titleUr || "").trim(),
+      descriptionUr: (formData.descriptionUr || "").trim(),
       featureDoctorMappings: cleanedMappings,
     };
     onSave(cleanedData);
@@ -508,6 +551,15 @@ export default function ServiceForm({ initialData = null, onSave, isSaving = fal
             />
           </div>
 
+          <UrduField
+            label="Service Title (Urdu)"
+            name="titleUr"
+            value={formData.titleUr}
+            onChange={handleChange}
+            englishValue={formData.title}
+            className="md:col-span-2"
+          />
+
           {/* Icon Choice */}
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">
@@ -561,6 +613,15 @@ export default function ServiceForm({ initialData = null, onSave, isSaving = fal
             className="w-full bg-[var(--fog)] border border-[var(--line)] focus:border-[var(--iris)] focus:ring-[var(--iris)]/20 rounded-xl px-4 py-3 text-sm text-[#2B1F1A] font-semibold focus:outline-none focus:ring-4 transition-all resize-none"
           />
         </div>
+
+        <UrduField
+          label="Service Overview Description (Urdu)"
+          name="descriptionUr"
+          value={formData.descriptionUr}
+          onChange={handleChange}
+          englishValue={formData.description}
+          rows={3}
+        />
 
         {/* Service Operating Hours */}
         <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
@@ -779,6 +840,16 @@ export default function ServiceForm({ initialData = null, onSave, isSaving = fal
                         <Trash2 className="w-4 h-4" />
                       </button>
                     )}
+                  </div>
+
+                  <div className="px-4 pt-3">
+                    <UrduField
+                      label={`Feature #${idx + 1} Name (Urdu)`}
+                      name={`featureUr-${idx}`}
+                      value={(formData.featuresUr || [])[idx] || ""}
+                      onChange={(e) => handleFeatureUrChange(idx, e.target.value)}
+                      englishValue={feat}
+                    />
                   </div>
 
                   {/* Accordion Content: Feature-to-Doctor Selection & Immediate Timing */}

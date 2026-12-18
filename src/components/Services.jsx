@@ -10,6 +10,7 @@ import TiltCard from "./TiltCard";
 import { collection, onSnapshot, doc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { getCanonicalSlug } from "@/data/servicesData";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const iconMap = {
   Sparkles,
@@ -53,6 +54,9 @@ const DEFAULT_SERVICES = [
       "Blood Pressure & Diabetes Check",
       "Pre-Operative Medical Fitness",
     ],
+    titleUr: "عام طبی اور صحت کا معائنہ (او پی ڈی)",
+    descriptionUr: "عام صحت، معمول کے معائنے اور جسمانی بیماریوں کے انتظام کے لیے جامع آؤٹ پیشنٹ طبی مشاورت۔",
+    featuresUr: ["بنیادی طبی مشاورت", "بلڈ پریشر اور ذیابیطس کی جانچ", "آپریشن سے پہلے طبی فٹنس"],
   },
   {
     id: "opd",
@@ -66,6 +70,9 @@ const DEFAULT_SERVICES = [
       "Slit Lamp & Retinal Check",
       "Same-Day Prescription",
     ],
+    titleUr: "ماہر آنکھوں کی مشاورت اور او پی ڈی",
+    descriptionUr: "تجربہ کار ماہرینِ چشم کے ساتھ آنکھوں کا جامع معائنہ، بینائی کی جانچ اور ماہرانہ مشاورت۔",
+    featuresUr: ["ماہر چشم کا معائنہ", "سلٹ لیمپ اور ریٹینا کی جانچ", "اسی دن نسخہ"],
   },
   {
     id: "diagnostic",
@@ -79,6 +86,9 @@ const DEFAULT_SERVICES = [
       "Automated Visual Field Testing",
       "Corneal Pachymetry",
     ],
+    titleUr: "آنکھوں کی جدید جانچ اور تشخیص",
+    descriptionUr: "ریٹینا کی بیماری کی درست تشخیص کے لیے اعلیٰ درستگی والی خودکار جانچ، تھری ڈی او سی ٹی امیجنگ اور ویژول فیلڈ تجزیہ۔",
+    featuresUr: ["تھری ڈی اسپیکٹرل او سی ٹی اسکین", "خودکار ویژول فیلڈ ٹیسٹنگ", "قرنیہ کی پیکی میٹری"],
   },
   {
     id: "laser",
@@ -92,6 +102,9 @@ const DEFAULT_SERVICES = [
       "Selective Laser Trabeculoplasty",
       "Pan-Retinal Photocoagulation",
     ],
+    titleUr: "درست لیزر آنکھوں کا علاج",
+    descriptionUr: "موتیابند کے بعد کی دیکھ بھال، گلوکوما کے انتظام اور ذیابیطس ریٹینوپیتھی کے لیے جدید یاگ اور آرگون لیزر علاج۔",
+    featuresUr: ["یاگ لیزر کیپسولوٹومی", "سلیکٹیو لیزر ٹریبیکولوپلاسٹی", "پین ریٹینل فوٹو کوایگولیشن"],
   },
   {
     id: "therapeutic-services",
@@ -105,6 +118,9 @@ const DEFAULT_SERVICES = [
       "Intravitreal Anti-VEGF Injections",
       "Infection & Inflammation Care",
     ],
+    titleUr: "طبی اور جراحی آنکھوں کا علاج",
+    descriptionUr: "پیچیدہ قرنیہ اور ریٹینا کی حالتوں کے لیے خصوصی طبی علاج، اینٹی وی ای جی ایف انجکشن اور نگہداشت۔",
+    featuresUr: ["وٹریوریٹینل علاج", "انٹرا وٹریل اینٹی وی ای جی ایف انجکشن", "انفیکشن اور سوزش کی دیکھ بھال"],
   },
   {
     id: "refractive-surgery",
@@ -118,10 +134,14 @@ const DEFAULT_SERVICES = [
       "Custom Wavefront Guided",
       "Long-Lasting Freedom from Glasses",
     ],
+    titleUr: "لیزر بینائی درستگی (لیزک اور پی آر کے)",
+    descriptionUr: "عینک کے بغیر واضح بینائی کے لیے جدید بلیڈ فری لیزک اور پی آر کے طریقے۔",
+    featuresUr: ["بلیڈ فری فیمٹو لیزک", "کسٹم ویو فرنٹ گائیڈڈ", "عینک سے دیرپا آزادی"],
   },
 ];
 
 export default function Services() {
+  const { t, pick, pickList } = useLanguage();
   const [services, setServices] = useState(DEFAULT_SERVICES);
   const [activeServiceId, setActiveServiceId] = useState(null);
   const searchParams = useSearchParams();
@@ -247,7 +267,7 @@ export default function Services() {
       <div className="absolute inset-0 z-0 overflow-hidden">
         <Image
           src="/images/services-bg.jpg"
-          alt="Operation Theater Background"
+          alt={t("services.heading")}
           fill
           priority
           quality={95}
@@ -267,13 +287,13 @@ export default function Services() {
             transition={{ duration: 0.4 }}
           >
             <span className="text-[11px] font-extrabold tracking-widest text-[#1E1433] uppercase bg-white px-3.5 py-1.5 rounded-full border border-black/10 shadow-xs">
-              Department of Ophthalmology
+              {t("services.eyebrow")}
             </span>
             <h2 className="mt-4 text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#1A1A1A] tracking-tight leading-tight">
-              Comprehensive Ophthalmic Care Services
+              {t("services.heading")}
             </h2>
             <p className="mt-3.5 text-base sm:text-lg text-[#2B1F1A] font-normal leading-relaxed max-w-2xl mx-auto">
-              Haji Murad Eye Hospital features dedicated sub-specialties to deliver highly personalized vision solutions, from standard screenings to the most complex microsurgical restorations.
+              {t("services.sub")}
             </p>
           </motion.div>
         </div>
@@ -340,15 +360,15 @@ export default function Services() {
                           : "text-[#1A1A1A] group-hover:text-[var(--iris)]"
                         }`}
                     >
-                      {service.title}
+                      {pick(service, "title")}
                     </h3>
                     <p className="mt-1.5 text-[#2B1F1A] text-xs sm:text-sm leading-relaxed line-clamp-2 flex-shrink-0 font-medium">
-                      {service.description}
+                      {pick(service, "description")}
                     </p>
 
-                    {service.features && (
-                      <ul className="mt-3 space-y-1.5 border-t border-black/10 pt-3 flex-1 overflow-y-auto custom-scrollbar pr-1">
-                        {service.features.map((feat, idx) => (
+                    {pickList(service, "features").length > 0 && (
+                      <ul className="mt-3 space-y-1.5 border-t border-black/10 pt-3 flex-1 overflow-y-auto custom-scrollbar pe-1">
+                        {pickList(service, "features").map((feat, idx) => (
                           <li
                             key={idx}
                             className="flex items-center gap-2 text-xs font-bold text-[#1A1A1A]"
@@ -382,7 +402,7 @@ export default function Services() {
                       className="w-full flex items-center justify-center gap-2 bg-[#C4232C] hover:bg-[#a81c24] text-white py-2.5 px-4 rounded-xl text-xs font-extrabold shadow-md hover:opacity-95 transition-opacity cursor-pointer border border-white/20"
                     >
                       <Calendar className="w-4 h-4 flex-shrink-0 text-[#5EEAD4]" />
-                      <span>Book Appointment</span>
+                      <span>{t("nav.bookAppointment")}</span>
                     </button>
 
                     {/* 2. View More Details Button */}
@@ -391,8 +411,8 @@ export default function Services() {
                       onClick={(e) => e.stopPropagation()}
                       className="w-full flex items-center justify-center gap-1.5 py-2 px-4 rounded-xl bg-white/70 hover:bg-white text-slate-800 font-extrabold text-xs transition-all border border-slate-300/80 shadow-2xs group cursor-pointer"
                     >
-                      <span>View More Details</span>
-                      <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:translate-x-0.5 transition-transform" />
+                      <span>{t("common.viewMoreDetails")}</span>
+                      <ChevronRight className="w-3.5 h-3.5 text-slate-500 rtl:-scale-x-100 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 transition-transform" />
                     </Link>
                   </div>
                 </TiltCard>
