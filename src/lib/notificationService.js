@@ -50,7 +50,8 @@ export const notifyPatientOfStatusChange = async (action, apptData, newDate = ""
           doctorName,
           date: finalDate,
           time: finalTime,
-        })
+        }),
+        { appointmentId: apptData.id || apptData.firestoreId || "" }
       ).catch((waApiErr) => console.error("WhatsApp status update send failed:", waApiErr));
       // No browser wa.me fallback here: status changes must not spawn a
       // new WhatsApp tab. Staff can use the manual WhatsApp button, which

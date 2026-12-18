@@ -1,9 +1,9 @@
-# Block web access to the translate config if it is ever placed in this
+# Block web access to secret configs if they are ever placed in this
 # folder (preferred location is the home folder above public_html).
-<Files "translate_config.php">
+<FilesMatch "^(translate_config|whatsapp_config)\.php$">
     Require all denied
-</Files>
-<FilesMatch "^(translate_config\.php|.*\.log)$">
+</FilesMatch>
+<FilesMatch "^((translate_config|whatsapp_config)\.php|.*\.log)$">
     Order Allow,Deny
     Deny from all
 </FilesMatch>

@@ -44,3 +44,7 @@ next-env.d.ts
 # Urdu auto-draft secret config (hosting only, never commit)
 /public/api/translate_config.php
 /translate_config.php
+
+# WhatsApp auto-send secret config (hosting only, never commit)
+/public/api/whatsapp_config.php
+/whatsapp_config.php
