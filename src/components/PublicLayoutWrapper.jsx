@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import LanguageProvider from "@/lib/language/LanguageProvider";
 
 const AppointmentModal = dynamic(() => import("@/components/AppointmentModal"), {
   ssr: false,
@@ -36,11 +37,13 @@ export default function PublicLayoutWrapper({ children }) {
     pathname?.startsWith("/media/view");
 
   if (isPortalRoute) {
+    // Admin/doctor/media-view stay English LTR: no LanguageProvider here,
+    // and LanguageProvider's cleanup resets <html> when leaving public pages.
     return <>{children}</>;
   }
 
   return (
-    <>
+    <LanguageProvider>
       <Navbar />
       <main suppressHydrationWarning className="flex-1 overflow-x-clip overflow-y-visible w-full max-w-full relative" style={{ overflowX: "clip", overflowY: "visible" }}>{children}</main>
       <Footer />
@@ -52,6 +55,6 @@ export default function PublicLayoutWrapper({ children }) {
           <EveningServicesPopup />
         </>
       )}
-    </>
+    </LanguageProvider>
   );
 }

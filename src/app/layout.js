@@ -1,7 +1,7 @@
 import "./globals.css";
 import PublicLayoutWrapper from "@/components/PublicLayoutWrapper";
 import SiteDialogProvider from "@/components/SiteDialogProvider";
-import { Merriweather, Inter } from "next/font/google";
+import { Merriweather, Inter, Noto_Nastaliq_Urdu } from "next/font/google";
 
 const merriweather = Merriweather({
   subsets: ["latin"],
@@ -14,6 +14,15 @@ const inter = Inter({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
   variable: "--font-body",
+  display: "swap",
+});
+
+// Urdu font for the public website's Urdu mode (Phase 1 foundation).
+// Only applied under [lang="ur"] in globals.css; English mode is unchanged.
+const notoNastaliqUrdu = Noto_Nastaliq_Urdu({
+  subsets: ["arabic"],
+  weight: ["400", "700"],
+  variable: "--font-urdu",
   display: "swap",
 });
 
@@ -110,7 +119,7 @@ const hospitalSchema = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${merriweather.variable} ${inter.variable} min-h-full antialiased max-w-full`}>
+    <html lang="en" suppressHydrationWarning className={`${merriweather.variable} ${inter.variable} ${notoNastaliqUrdu.variable} min-h-full antialiased max-w-full`}>
       <head>
         {/* Preconnect & DNS-Prefetch for External Media & API Origins */}
         <link rel="preconnect" href="https://res.cloudinary.com" />

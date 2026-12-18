@@ -7,23 +7,25 @@ import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Calendar, ChevronDown, GraduationCap, Info, UserCheck, Building2, PhoneCall, FileText, FileCheck, Newspaper, Image as ImageIcon, HeartHandshake, CalendarDays, Phone, HelpCircle, BookOpen, Award } from "lucide-react";
 import { useHospitalProfile, formatBrandName } from "@/lib/useHospitalProfile";
+import { useLanguage } from "@/lib/language/LanguageProvider";
+import LanguageToggle from "@/components/LanguageToggle";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
 const NAV_LINKS = [
-  { label: "Home", href: "/" },
-  { label: "Services", href: "/services" },
-  { label: "Doctors", href: "/doctors" },
-  { label: "Technologies", href: "/technologies" },
+  { label: "Home", labelKey: "nav.home", href: "/" },
+  { label: "Services", labelKey: "nav.services", href: "/services" },
+  { label: "Doctors", labelKey: "nav.doctors", href: "/doctors" },
+  { label: "Technologies", labelKey: "nav.technologies", href: "/technologies" },
   {
-    label: "Academics",
+    label: "Academics", labelKey: "nav.academics",
     key: "academics",
     dropdown: [
       { label: "Get Internship", href: "/academics/internships", icon: GraduationCap, subtitle: "Internship Program" }
     ]
   },
   {
-    label: "Media",
+    label: "Media", labelKey: "nav.media",
     key: "media",
     dropdown: [
       { label: "Newsletters", href: "/media/newsletters", icon: Newspaper, subtitle: "Latest Updates" },
@@ -33,7 +35,7 @@ const NAV_LINKS = [
     ]
   },
   {
-    label: "About",
+    label: "About", labelKey: "nav.about",
     key: "about",
     dropdown: [
       { label: "About Hospital", href: "/about", icon: Building2, subtitle: "Our History, Vision & Mission" },
@@ -60,6 +62,7 @@ export default function Navbar() {
   const [openSubmenu, setOpenSubmenu] = useState(null);
   const [mobileDropdownOpen, setMobileDropdownOpen] = useState(null);
   const pathname = usePathname();
+  const { t } = useLanguage();
   const { profile } = useHospitalProfile();
   const brand = formatBrandName(profile.hospitalName);
 
@@ -169,7 +172,7 @@ export default function Navbar() {
                           : "text-[#2B1F1A]/80 hover:text-[var(--ink)] hover:bg-[#2B1F1A]/5"
                         }`}
                     >
-                      <span className="whitespace-nowrap">{link.label}</span>
+                      <span className="whitespace-nowrap">{link.labelKey ? t(link.labelKey) : link.label}</span>
                       <ChevronDown
                         className={`w-3 h-3 xl:w-3.5 xl:h-3.5 flex-shrink-0 transition-transform duration-200 ${hoveredDropdown === link.key ? "rotate-180 text-[var(--ink)]" : ""
                           }`}
@@ -191,7 +194,7 @@ export default function Navbar() {
                           animate={{ opacity: 1, y: 0, scale: 1 }}
                           exit={{ opacity: 0, y: 8, scale: 0.96 }}
                           transition={{ duration: 0.18, ease: "easeOut" }}
-                          className="absolute left-0 top-full pt-2 w-64 sm:w-72 z-50 select-none"
+                          className="absolute left-0 rtl:left-auto rtl:right-0 top-full pt-2 w-64 sm:w-72 z-50 select-none"
                         >
                           <div className="bg-white/95 backdrop-blur-md rounded-2xl p-2 shadow-xl border border-[#2B1F1A]/10 ring-1 ring-black/5">
                             {link.dropdown.map((subItem) => {
@@ -349,7 +352,7 @@ export default function Navbar() {
                       : "text-[#2B1F1A]/80 hover:text-[var(--ink)] hover:bg-[#2B1F1A]/5"
                     }`}
                 >
-                  <span className="whitespace-nowrap">{link.label}</span>
+                  <span className="whitespace-nowrap">{link.labelKey ? t(link.labelKey) : link.label}</span>
                   {isActive && (
                     <motion.span
                       layoutId="navHoverUnderline"
@@ -364,6 +367,7 @@ export default function Navbar() {
 
           {/* CTA Button & Integrated 24/7 Call Now Badge (Visible on 1024px+ laptop screens) */}
           <div className="hidden lg:flex items-center gap-1.5 xl:gap-3 flex-shrink-0">
+            <LanguageToggle />
             {/* Book Appointment CTA Button */}
             <motion.button
               whileHover={{ scale: 1.03 }}
@@ -377,7 +381,7 @@ export default function Navbar() {
               className="flex items-center gap-1 xl:gap-2 bg-[#C4232C] hover:bg-[#a81c24] text-white px-2.5 xl:px-4.5 py-1.5 xl:py-2.5 rounded-full text-[11px] xl:text-sm font-semibold shadow-md hover:opacity-95 transition-all cursor-pointer border border-white/10 whitespace-nowrap flex-shrink-0"
             >
               <Calendar className="w-3 h-3 xl:w-4 xl:h-4 flex-shrink-0" />
-              <span className="whitespace-nowrap">Book Appointment</span>
+              <span className="whitespace-nowrap">{t("nav.bookAppointment")}</span>
             </motion.button>
 
             {/* Combined 24/7 Emergency Badge with "Call Now" Text */}
@@ -396,9 +400,9 @@ export default function Navbar() {
               />
               <div className="flex flex-col text-left leading-tight">
                 <span className="text-[7.5px] xl:text-[9px] font-extrabold text-red-600 tracking-wider uppercase">
-                  Call Now
+                  {t("nav.callNow")}
                 </span>
-                <span className="text-[9.5px] xl:text-[11px] font-bold text-slate-900 tracking-tight">
+                <span dir="ltr" className="text-[9.5px] xl:text-[11px] font-bold text-slate-900 tracking-tight">
                   {contactInfo.uanNumber || contactInfo.callNumber || "111 333 456"}
                 </span>
               </div>
@@ -407,6 +411,7 @@ export default function Navbar() {
 
           {/* Mobile / Tablet Collapsed Header Actions (< 1024px screens) */}
           <div className="flex lg:hidden items-center gap-1 sm:gap-2 flex-shrink-0">
+            <LanguageToggle />
             <a
               href={`tel:${(contactInfo.uanNumber || contactInfo.callNumber || contactInfo.emergencyNumber || "111333456")?.replace(/\s+/g, "")}`}
               title={`Call Hospital 24/7: ${contactInfo.uanNumber || contactInfo.callNumber || "111 333 456"}`}
@@ -421,15 +426,15 @@ export default function Navbar() {
                 className="h-5 sm:h-6 w-auto object-contain flex-shrink-0"
               />
               <div className="flex flex-col text-left leading-tight">
-                <span className="text-[8px] font-extrabold text-red-600 uppercase">Call Now</span>
-                <span className="text-[9px] sm:text-[10px] font-bold text-slate-900">{contactInfo.uanNumber || "111 333 456"}</span>
+                <span className="text-[8px] font-extrabold text-red-600 uppercase">{t("nav.callNow")}</span>
+                <span dir="ltr" className="text-[9px] sm:text-[10px] font-bold text-slate-900">{contactInfo.uanNumber || "111 333 456"}</span>
               </div>
             </a>
 
             <button
               onClick={() => setIsOpen(!isOpen)}
               className="p-1 sm:p-2 rounded-xl text-[#1A1A1A] hover:bg-[#2B1F1A]/5 focus:outline-none focus:ring-2 focus:ring-[var(--ink)] cursor-pointer"
-              aria-label="Toggle menu"
+              aria-label={t("nav.toggleMenu")}
             >
               {isOpen ? <X className="w-5.5 h-5.5 sm:w-7 sm:h-7" /> : <Menu className="w-5.5 h-5.5 sm:w-7 sm:h-7" />}
             </button>
@@ -467,7 +472,7 @@ export default function Navbar() {
                             : "text-[#2B1F1A]/85 hover:text-[var(--ink)] hover:bg-[#2B1F1A]/5"
                           }`}
                       >
-                        <span>{link.label}</span>
+                        <span>{link.labelKey ? t(link.labelKey) : link.label}</span>
                         <ChevronDown className={`w-4 h-4 transition-transform ${isMobileOpen ? "rotate-180 text-[var(--ink)]" : "text-[#2B1F1A]/60"}`} />
                       </button>
 
@@ -550,7 +555,7 @@ export default function Navbar() {
                         : "text-[#2B1F1A]/85 hover:text-[var(--ink)] hover:bg-[#2B1F1A]/5"
                       }`}
                   >
-                    {link.label}
+                    {link.labelKey ? t(link.labelKey) : link.label}
                   </Link>
                 );
               })}
@@ -567,7 +572,7 @@ export default function Navbar() {
                   className="w-full flex items-center justify-center gap-2 bg-[#C4232C] hover:bg-[#a81c24] text-white py-3 rounded-xl text-base font-semibold shadow-md cursor-pointer"
                 >
                   <Calendar className="w-5 h-5" />
-                  Book Appointment
+                  {t("nav.bookAppointment")}
                 </button>
 
                 <a
@@ -575,7 +580,7 @@ export default function Navbar() {
                   className="w-full flex items-center justify-center gap-2 bg-white text-[#1A1A1A] border-2 border-[#1A1A1A] py-2.5 rounded-xl text-base font-extrabold shadow-xs cursor-pointer hover:bg-[#1A1A1A] hover:text-white transition-colors"
                 >
                   <Phone className="w-5 h-5 text-red-600" />
-                  Call Now ({contactInfo.uanNumber || "111 333 456"})
+                  {t("nav.callNow")} (<span dir="ltr">{contactInfo.uanNumber || "111 333 456"}</span>)
                 </a>
               </div>
             </div>

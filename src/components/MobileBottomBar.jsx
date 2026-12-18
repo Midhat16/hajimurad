@@ -50,7 +50,7 @@ export default function MobileBottomBar() {
           <span className="text-[10px] font-black tracking-tight text-white leading-none uppercase">
             Call UAN
           </span>
-          <span className="text-[9px] font-semibold text-slate-300 leading-none mt-0.5 truncate max-w-full">
+          <span dir="ltr" className="text-[9px] font-semibold text-slate-300 leading-none mt-0.5 truncate max-w-full">
             {contactInfo.uanNumber || "111 333 456"}
           </span>
         </a>
