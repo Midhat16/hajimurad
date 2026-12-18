@@ -116,7 +116,7 @@ export default function Navbar() {
             <div className="relative h-8 w-8 sm:h-9 sm:w-9 xl:h-12 xl:w-12 flex-shrink-0 group-hover:scale-105 transition-transform duration-300 overflow-hidden">
               <Image
                 src={profile.logoUrl}
-                alt={`${getLocalizedHospitalName(profile, lang, t)} - Best Eye Hospital in Gujranwala`}
+                alt={`${getLocalizedHospitalName(profile, lang, t)} - ${t("brand.altSuffixBest")}`}
                 fill
                 priority
                 sizes="(max-width: 640px) 32px, (max-width: 1280px) 36px, 48px"

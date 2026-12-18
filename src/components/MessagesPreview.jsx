@@ -9,6 +9,7 @@ import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Noto_Nastaliq_Urdu } from "next/font/google";
 import { useLanguage } from "@/lib/language/LanguageProvider";
+import { translate } from "@/lib/language/core.mjs";
 
 const notoNastaliq = Noto_Nastaliq_Urdu({
   subsets: ["arabic"],
@@ -32,6 +33,8 @@ const TABS_CONFIG = [
     icon: Award,
     targetAnchor: "late-chairman-message",
     defaultName: "Haji Murad Ali (Late)",
+    nameKey: "about.messages.lateChairmanDefaultName",
+    titleKey: "about.messages.lateChairmanDefaultDesignation",
     defaultTitle: "Founder & Late Chairman, Haji Murad Eye Hospital Trust Gujranwala",
     defaultImage: "/images/chairman.jpg",
     defaultText: DEFAULT_LATE_CHAIRMAN_URDU,
@@ -44,6 +47,8 @@ const TABS_CONFIG = [
     icon: UserCheck,
     targetAnchor: "chairman-message",
     defaultName: "Dr. Zafar Iqbal",
+    nameKey: "about.messages.chairmanDefaultName",
+    titleKey: "about.messages.chairmanDefaultDesignation",
     defaultTitle: "Chairman, Haji Murad Eye Hospital Trust Gujranwala",
     defaultImage: "/images/avatar-placeholder.svg",
     defaultText: DEFAULT_CHAIRMAN_URDU,
@@ -56,6 +61,8 @@ const TABS_CONFIG = [
     icon: Building2,
     targetAnchor: "admin-message",
     defaultName: "Hospital Administrator",
+    nameKey: "about.messages.adminDefaultName",
+    titleKey: "about.messages.adminDefaultDesignation",
     defaultTitle: "Administrator, Haji Murad Eye Hospital Trust Gujranwala",
     defaultImage: "/images/avatar-placeholder.svg",
     defaultText: DEFAULT_ADMIN_URDU,
@@ -79,7 +86,7 @@ function createExcerpt(text = "", maxSentences = 2) {
 }
 
 export default function MessagesPreview() {
-  const { t, pick } = useLanguage();
+  const { t, lang, pick } = useLanguage();
   const [activeTabId, setActiveTabId] = useState("late-chairman");
   const [messagesData, setMessagesData] = useState({});
   const [loading, setLoading] = useState(true);
@@ -143,6 +150,17 @@ export default function MessagesPreview() {
       unsubscribes.forEach((unsub) => unsub());
     };
   }, []);
+
+  // Default name/designation localize via dictionary when the admin has
+  // not filled nameUr/designationUr (same pattern as HospitalMessageClient).
+  const localizedName = (message, tab) =>
+    lang === "ur" && message && !message.nameUr && message.name === translate("en", tab.nameKey)
+      ? t(tab.nameKey)
+      : pick(message, "name");
+  const localizedTitle = (message, tab) =>
+    lang === "ur" && message && !message.titleUr && message.title === translate("en", tab.titleKey)
+      ? t(tab.titleKey)
+      : pick(message, "title");
 
   const activeTabConfig =
     TABS_CONFIG.find((t) => t.id === activeTabId) || TABS_CONFIG[0];
@@ -264,10 +282,10 @@ export default function MessagesPreview() {
                 </div>
                 <div className="space-y-1">
                   <h3 className="text-lg sm:text-xl font-extrabold text-[#2B1F1A] tracking-tight">
-                    {pick(activeMessage, "name")}
+                    {localizedName(activeMessage, activeTabConfig)}
                   </h3>
                   <p className="text-xs font-bold text-[var(--iris)] uppercase tracking-wide">
-                    {pick(activeMessage, "title")}
+                    {localizedTitle(activeMessage, activeTabConfig)}
                   </p>
                 </div>
               </div>
@@ -289,7 +307,7 @@ export default function MessagesPreview() {
 
                 <div className="pt-3 text-left border-t border-slate-100 flex items-center justify-between gap-4 flex-wrap" dir="ltr">
                   <span className="text-xs font-semibold text-slate-400 italic">
-                    — {pick(activeMessage, "name")}
+                    — {localizedName(activeMessage, activeTabConfig)}
                   </span>
 
                   <Link

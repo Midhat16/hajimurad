@@ -692,4 +692,9 @@ export const ur = {
   "internships.applyPage.submitting": "درخواست جمع ہو رہی ہے...",
   "internships.applyPage.submitNow": "ابھی درخواست جمع کریں",
   "internships.applyPage.loadingForm": "درخواست فارم لوڈ ہو رہا ہے...",
+  // Phase 7: final polish
+  "common.noImageAvailable": "تصویر دستیاب نہیں",
+  "reports.fallbackCategory": "رپورٹ",
+  "brand.altSuffixBest": "گوجرانوالہ کا بہترین آئی ہسپتال",
+  "brand.altSuffixSpecialist": "آئی اسپیشلسٹ ہسپتال گوجرانوالہ",
 };

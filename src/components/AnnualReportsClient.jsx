@@ -180,7 +180,7 @@ export default function AnnualReportsClient() {
                       key={`${report._collection}-${report.id}`}
                       href={url ? `/media/view?url=${encodeURIComponent(url)}` : "#"}
                       title={getReportTitleLocalized(report, tabMap, tabMapUr, t("reports.annual.fallbackTitle"), lang)}
-                      badge={getReportCategoryLocalized(report, tabMap, tabMapUr, lang)}
+                      badge={getReportCategoryLocalized(report, tabMap, tabMapUr, lang, t("reports.fallbackCategory"))}
                       buttonLabel={t("common.viewReport")}
                       icon={FileCheck}
                       index={idx}

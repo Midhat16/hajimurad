@@ -32,6 +32,7 @@ import {
   HelpCircle,
   BookOpen,
   Award,
+  Languages,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -54,6 +55,7 @@ const NAV_ITEMS = [
   { label: "About Content", href: "/admin/about", icon: Info },
   { label: "Certificates & Affiliations", href: "/admin/about/certificates", icon: Award },
   { label: "Messages", href: "/admin/messages", icon: MessageSquare },
+  { label: "Urdu Backfill", href: "/admin/urdu-backfill", icon: Languages },
   { label: "Site Settings", href: "/admin/settings", icon: Settings },
 ];
 

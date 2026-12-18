@@ -134,7 +134,7 @@ export default function WhyChooseUs() {
                       ) : iconImageUrl ? (
                         <Image
                           src={iconImageUrl}
-                          alt={`${point.title || "Hospital Feature"} Icon - Haji Murad Eye Hospital Trust Gujranwala`}
+                          alt={`${pick(point, "title") || point.title || "Hospital Feature"} Icon - Haji Murad Eye Hospital Trust Gujranwala`}
                           width={44}
                           height={44}
                           loading="lazy"

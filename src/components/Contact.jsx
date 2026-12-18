@@ -19,7 +19,7 @@ const DEFAULT_CONTACT = {
 };
 
 export default function Contact() {
-  const { t, pick } = useLanguage();
+  const { t, lang, pick } = useLanguage();
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -117,7 +117,7 @@ export default function Contact() {
     {
       icon: MapPin,
       title: t("contact.card.location"),
-      details: [{ text: pick(contactData, "address") }],
+      details: [{ text: lang === "ur" && !contactData.addressUr && contactData.address === DEFAULT_CONTACT.address ? t("footer.defaultAddress") : pick(contactData, "address") }],
       color: "text-sky-500 bg-sky-50"
     },
     {
