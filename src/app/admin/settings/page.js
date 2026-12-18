@@ -13,6 +13,7 @@ const DEFAULT_SETTINGS = {
   helplineNumber: "0324-1111691",
   mainDeskNumber: "111 333 456",
   emergencyNumber: "0324-1111691",
+  whatsappNumber: "",
   email: "info@hmeht.com",
   address: "Upper Chanab, Canal Bank, G.T Road, Gujranwala",
   uanHelplineTitle: "24/7 UAN Helpline",
@@ -58,6 +59,7 @@ export default function AdminSettingsPage() {
             helplineNumber: helpVal,
             mainDeskNumber: uanVal,
             emergencyNumber: callVal,
+            whatsappNumber: data.whatsappNumber || "",
             uanHelplineTitle: data.uanHelplineTitle || DEFAULT_SETTINGS.uanHelplineTitle,
             uanHelplineSubtitle: data.uanHelplineSubtitle || DEFAULT_SETTINGS.uanHelplineSubtitle,
             uanHelplineImage: data.uanHelplineImage || DEFAULT_SETTINGS.uanHelplineImage,
@@ -147,6 +149,7 @@ export default function AdminSettingsPage() {
         emergencyNumber: callVal,
         helplineNumber: helpVal,
         secondaryNumber: helpVal,
+        whatsappNumber: (formData.whatsappNumber || "").trim(),
         email: formData.email.trim(),
         address: formData.address.trim(),
         uanHelplineTitle: (formData.uanHelplineTitle || DEFAULT_SETTINGS.uanHelplineTitle).trim(),
@@ -317,6 +320,25 @@ export default function AdminSettingsPage() {
               required
               className="w-full bg-[var(--fog)] border border-[var(--line)] focus:border-[var(--iris)] focus:ring-[var(--iris)]/20 rounded-xl px-4 py-3 text-sm text-[#2B1F1A] font-semibold focus:outline-none focus:ring-4 transition-all"
             />
+          </div>
+
+          {/* WhatsApp Number */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block flex items-center gap-1.5">
+              <Phone className="w-3.5 h-3.5 text-emerald-600" />
+              WhatsApp Number
+            </label>
+            <input
+              type="tel"
+              name="whatsappNumber"
+              value={formData.whatsappNumber || ""}
+              onChange={handleChange}
+              placeholder="03XX-XXXXXXX"
+              className="w-full bg-[var(--fog)] border border-[var(--line)] focus:border-emerald-500 focus:ring-emerald-500/20 rounded-xl px-4 py-3 text-sm text-[#2B1F1A] font-semibold focus:outline-none focus:ring-4 transition-all"
+            />
+            <p className="text-[11px] font-semibold text-[var(--slate)]">
+              Public floating WhatsApp button isi number par khulega. Khali ho to button nazar nahi ayega.
+            </p>
           </div>
 
           {/* Email Address */}

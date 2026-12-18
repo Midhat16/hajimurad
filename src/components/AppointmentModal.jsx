@@ -23,6 +23,7 @@ import { sortDoctors, getAvailableDoctorsForFeatures, getIntersectedDoctorTiming
 import { notifyOnAppointmentBooked } from "@/lib/notificationService";
 import { triggerEmailApi } from "@/lib/clientEmailHelper";
 import { sendWhatsAppMessage } from "@/lib/whatsappApi";
+import { buildWhatsAppTemplateParams } from "@/lib/whatsappDetails.mjs";
 import DatePicker from "react-datepicker";
 import { generateAndOpenAppointmentPDF, openAppointmentPDFInNewTab } from "@/lib/pdfUtil";
 import {
@@ -605,30 +606,38 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
       // Trigger automatic WhatsApp notifications via Vercel backend API (Non-blocking)
       const patientPhone = formData.phone || apptDoc.phone || "";
       const patientName = formData.fullName || apptDoc.name || "Patient";
-      const serviceName = apptDoc.service || "Ophthalmic Consultation";
       const doctorName = apptDoc.doctor || "Medical Specialist";
       const apptDate = formData.date || apptDoc.date || "Scheduled Date";
+      const apptTime = formData.time || apptDoc.time || "";
       // Admin WhatsApp number comes from site config (env) — a personal
       // number must never be hardcoded in source.
       const adminPhone = process.env.NEXT_PUBLIC_ADMIN_WHATSAPP_NUMBER || "";
 
       if (patientPhone) {
-        sendWhatsAppMessage(patientPhone, "appointment_confirmation_pending", [
-          patientName,
-          serviceName,
-          doctorName,
-          apptDate,
-        ]).catch((err) => console.error("WhatsApp patient send failed:", err));
+        sendWhatsAppMessage(
+          patientPhone,
+          "appointment_confirmation_pending",
+          buildWhatsAppTemplateParams("appointment_confirmation_pending", apptDoc, {
+            patientName,
+            doctorName,
+            date: apptDate,
+            time: apptTime,
+          })
+        ).catch((err) => console.error("WhatsApp patient send failed:", err));
       }
 
       if (adminPhone) {
-        sendWhatsAppMessage(adminPhone, "admin_new_appointment", [
-          patientName,
-          serviceName,
-          doctorName,
-          apptDate,
-          patientPhone || "N/A",
-        ]).catch((err) => console.error("WhatsApp admin send failed:", err));
+        sendWhatsAppMessage(
+          adminPhone,
+          "admin_new_appointment",
+          buildWhatsAppTemplateParams("admin_new_appointment", apptDoc, {
+            patientName,
+            doctorName,
+            date: apptDate,
+            time: apptTime,
+            patientPhone: patientPhone || "N/A",
+          })
+        ).catch((err) => console.error("WhatsApp admin send failed:", err));
       }
 
       setIsSubmitting(false);

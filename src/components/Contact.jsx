@@ -76,7 +76,7 @@ export default function Contact() {
     setErrors({});
     setIsSending(true);
     try {
-      await addDoc(collection(db, "messages"), {
+      const messageRef = await addDoc(collection(db, "messages"), {
         name: formData.name.trim(),
         email: formData.email.trim(),
         phone: formData.phone.trim(),
@@ -88,7 +88,7 @@ export default function Contact() {
         createdAt: serverTimestamp()
       });
 
-      await notifyOnPatientMessage(formData.name.trim(), formData.message.trim());
+      await notifyOnPatientMessage(formData.name.trim(), formData.message.trim(), messageRef.id);
 
       setIsSending(false);
       setIsSent(true);

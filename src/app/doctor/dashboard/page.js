@@ -14,7 +14,17 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import DoctorNotificationBell from "@/components/doctor/DoctorNotificationBell";
-import { getWhatsAppAppointmentUrl } from "@/lib/whatsappHelper";
+import {
+  getWhatsAppAppointmentUrl,
+  handleWhatsAppLinkClick,
+} from "@/lib/whatsappHelper";
+import {
+  appointmentStatusLabel,
+  countPendingAppointments,
+  matchesAppointmentStatusFilter,
+  normalizeAppointmentStatus,
+} from "@/lib/appointmentStatus.mjs";
+import { markAppointmentLinkedRead } from "@/lib/notificationReadSync";
 import { notifyOnDoctorAction, notifyPatientOfStatusChange } from "@/lib/notificationService";
 import { triggerEmailApi } from "@/lib/clientEmailHelper";
 import { siteConfirm, siteAlert } from "@/components/SiteDialogProvider";
@@ -218,6 +228,7 @@ export default function DoctorDashboard() {
         message: message,
         read: false,
         is_read: false,
+        readByDoctor: true,
         timestamp: serverTimestamp(),
       });
       return docRef.id;
@@ -233,8 +244,12 @@ export default function DoctorDashboard() {
     try {
       await updateDoc(doc(db, "appointments", appt.id), {
         status: "confirmed",
+        readByDoctor: true,
         updatedAt: serverTimestamp(),
       });
+      await markAppointmentLinkedRead(appt.id, { recipientType: "doctor" }).catch(
+        (err) => console.warn("Doctor linked read sync notice:", err)
+      );
       const logId = await logActivity("accepted", appt, "Accepted appointment booking");
       await notifyOnDoctorAction("accepted", appt, doctorProfile?.name || "Doctor", "", "", logId || "");
 
@@ -262,8 +277,12 @@ export default function DoctorDashboard() {
     try {
       await updateDoc(doc(db, "appointments", appt.id), {
         status: "cancelled",
+        readByDoctor: true,
         updatedAt: serverTimestamp(),
       });
+      await markAppointmentLinkedRead(appt.id, { recipientType: "doctor" }).catch(
+        (err) => console.warn("Doctor linked read sync notice:", err)
+      );
       const logId = await logActivity("rejected", appt, "Rejected appointment booking");
       await notifyOnDoctorAction("rejected", appt, doctorProfile?.name || "Doctor", "", "", logId || "");
 
@@ -292,8 +311,12 @@ export default function DoctorDashboard() {
         date: newDate,
         time: newTime,
         status: "confirmed",
+        readByDoctor: true,
         updatedAt: serverTimestamp(),
       });
+      await markAppointmentLinkedRead(appt.id, { recipientType: "doctor" }).catch(
+        (err) => console.warn("Doctor linked read sync notice:", err)
+      );
       const logId = await logActivity(
         "rescheduled",
         appt,
@@ -321,7 +344,7 @@ export default function DoctorDashboard() {
   };
 
   // Compute pending count for badge
-  const pendingCount = appointments.filter((a) => (a.status || "pending") === "pending").length;
+  const pendingCount = countPendingAppointments(appointments);
 
   // Combine all notifications for this doctor (from start to now)
   const doctorNotifications = [];
@@ -333,7 +356,7 @@ export default function DoctorDashboard() {
       appt: appt,
       title: `Appointment Request: ${appt.name || "Patient"}`,
       message: `${appt.service || "Eye Treatment"} on ${appt.date || "N/A"} (${appt.time || "N/A"})`,
-      status: (appt.status || "pending").toLowerCase(),
+      status: normalizeAppointmentStatus(appt.status),
       patientName: appt.name || "Patient",
       timestamp: appt.createdAt,
       rawTime: appt.createdAt?.seconds ? appt.createdAt.seconds * 1000 : Date.now(),
@@ -361,14 +384,12 @@ export default function DoctorDashboard() {
   // Filtered notification list for modal
   const filteredDoctorNotifs = doctorNotifications.filter((n) => {
     if (notifFilter === "all") return true;
-    return n.status === notifFilter;
+    return matchesAppointmentStatusFilter({ status: n.status }, notifFilter);
   });
 
   // Filtered appointments list for main page
   const filteredAppointments = appointments.filter((appt) => {
-    const statusMatch =
-      statusFilter === "all" ||
-      (appt.status || "pending").toLowerCase() === statusFilter.toLowerCase();
+    const statusMatch = matchesAppointmentStatusFilter(appt, statusFilter);
     const queryClean = searchTerm.toLowerCase();
     const textMatch =
       !searchTerm ||
@@ -480,7 +501,7 @@ export default function DoctorDashboard() {
             <div>
               <p className="text-xs font-bold text-[var(--slate)] uppercase tracking-wider">Confirmed</p>
               <p className="text-2xl font-black text-emerald-600 mt-1">
-                {appointments.filter((a) => a.status === "confirmed").length}
+                {appointments.filter((a) => matchesAppointmentStatusFilter(a, "confirmed")).length}
               </p>
             </div>
             <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -539,7 +560,7 @@ export default function DoctorDashboard() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {filteredAppointments.map((appt) => {
-              const status = (appt.status || "pending").toLowerCase();
+              const status = normalizeAppointmentStatus(appt.status);
               return (
                 <motion.div
                   key={appt.id}
@@ -576,14 +597,14 @@ export default function DoctorDashboard() {
 
                     {/* Status Pill */}
                     <span
-                      className={`px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider border ${status === "confirmed"
+                      className={`px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider border ${status === "confirmed" || status === "rescheduled"
                           ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                           : status === "cancelled"
                             ? "bg-rose-50 text-rose-700 border-rose-200"
                             : "bg-amber-50 text-amber-700 border-amber-200"
                         }`}
                     >
-                      {status}
+                      {appointmentStatusLabel(status)}
                     </span>
                   </div>
 
@@ -629,8 +650,12 @@ export default function DoctorDashboard() {
                     {appt.phone && (
                       <a
                         href={getWhatsAppAppointmentUrl(status, appt)}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        onClick={(event) =>
+                          handleWhatsAppLinkClick(
+                            event,
+                            getWhatsAppAppointmentUrl(status, appt)
+                          )
+                        }
                         className="p-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition-colors flex items-center justify-center"
                         title="Notify Patient via WhatsApp"
                       >

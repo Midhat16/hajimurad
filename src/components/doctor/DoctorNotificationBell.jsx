@@ -7,131 +7,122 @@ import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Bell, Calendar, MessageSquare, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { getDoctorUnreadKeys } from "@/lib/notificationReadState.mjs";
+import {
+  markAppointmentLinkedRead,
+  markDoctorNotificationRead,
+  markReadTargets,
+} from "@/lib/notificationReadSync";
 
 export default function DoctorNotificationBell() {
   const { doctorProfile, doctorId } = useDoctorAuth();
   const [unreadCount, setUnreadCount] = useState(0);
   const [toasts, setToasts] = useState([]);
   const isInitialRef = useRef(true);
+  const toastIdRef = useRef(0);
+  const collectionsRef = useRef({
+    notifications: [],
+    appointments: [],
+    doctorMessages: [],
+  });
 
-  const addToast = (type, title, subtitle, href) => {
-    const id = Date.now() + Math.random();
-    setToasts((prev) => [...prev, { id, type, title, subtitle, href }]);
+  const addToast = (type, title, subtitle, href, docInfo = {}) => {
+    toastIdRef.current += 1;
+    const id = toastIdRef.current;
+    setToasts((prev) => [...prev, { id, type, title, subtitle, href, ...docInfo }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 6000);
   };
 
+  const handleToastClick = async (toast) => {
+    setToasts((prev) => prev.filter((item) => item.id !== toast.id));
+    try {
+      if (toast.appointmentId) {
+        await markAppointmentLinkedRead(toast.appointmentId, {
+          recipientType: "doctor",
+        });
+        if (toast.collectionName && toast.docId) {
+          await markReadTargets(
+            [{ collectionName: toast.collectionName, id: toast.docId }],
+            { readByDoctor: true }
+          );
+        }
+      } else if (toast.collectionName && toast.docId) {
+        await markDoctorNotificationRead(
+          {
+            collectionName: toast.collectionName,
+            id: toast.docId,
+            messageId: toast.messageId || "",
+          },
+          collectionsRef.current
+        );
+      }
+    } catch (err) {
+      console.warn("Notice: doctor toast read sync handled:", err);
+    }
+  };
+
   useEffect(() => {
     if (!doctorId && !doctorProfile?.name) return;
-    const doctorNameClean = (doctorProfile?.name || "").toLowerCase().trim();
-    const docKey = doctorId || doctorNameClean || "doc";
-    const lastSeenTime = parseInt(typeof window !== "undefined" ? localStorage.getItem(`doctor_last_seen_notifs_${docKey}`) || "0" : "0", 10);
-
-    let unreadNotifsMap = new Map();
-    let unreadApptsMap = new Map();
-    let unreadMsgsMap = new Map();
+    const doctorName = doctorProfile?.name || "";
 
     const updateTotalUnread = () => {
-      const allUnreadKeys = new Set([
-        ...Array.from(unreadNotifsMap.keys()),
-        ...Array.from(unreadApptsMap.keys()),
-        ...Array.from(unreadMsgsMap.keys()),
-      ]);
-      setUnreadCount(allUnreadKeys.size);
+      setUnreadCount(
+        getDoctorUnreadKeys({
+          ...collectionsRef.current,
+          doctorId,
+          doctorName,
+        }).size
+      );
     };
+    const subscribe = (collectionName, key, onChanges) =>
+      onSnapshot(
+        collection(db, collectionName),
+        (snap) => {
+          collectionsRef.current = {
+            ...collectionsRef.current,
+            [key]: snap.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() })),
+          };
+          if (onChanges) onChanges(snap);
+          updateTotalUnread();
+        },
+        (err) => console.warn(`Doctor ${collectionName} subscription notice:`, err)
+      );
 
-    // 1. Subscribe to notifications collection for Doctor
-    const unsubNotifs = onSnapshot(
-      collection(db, "notifications"),
-      (snap) => {
-        unreadNotifsMap.clear();
-        snap.docs.forEach((d) => {
-          const data = d.data();
+    const unsubNotifs = subscribe("notifications", "notifications", (snap) => {
+      if (!isInitialRef.current) {
+        const doctorNameClean = doctorName.toLowerCase().trim();
+        snap.docChanges().forEach((change) => {
+          if (change.type !== "added") return;
+          const data = change.doc.data();
           const isForDoctor =
             (data.recipient_type || "doctor") === "doctor" &&
             data.sender_type !== "doctor" &&
             ((data.recipient_id && doctorId && data.recipient_id === doctorId) ||
-              (data.doctorName && doctorNameClean && data.doctorName.toLowerCase().includes(doctorNameClean)));
-
-          const itemTime = data.createdAt?.seconds ? data.createdAt.seconds * 1000 : 0;
-          if (isForDoctor && data.is_read !== true && data.read !== true && itemTime > lastSeenTime) {
-            unreadNotifsMap.set(`notif-${d.id}`, true);
-          }
-        });
-
-        if (!isInitialRef.current) {
-          snap.docChanges().forEach((change) => {
-            if (change.type === "added") {
-              const data = change.doc.data();
-              const isForDoctor =
-                (data.recipient_type || "doctor") === "doctor" &&
-                data.sender_type !== "doctor" &&
-                ((data.recipient_id && doctorId && data.recipient_id === doctorId) ||
-                  (data.doctorName && doctorNameClean && data.doctorName.toLowerCase().includes(doctorNameClean)));
-
-              if (isForDoctor) {
-                addToast(
-                  data.type || "appointment",
-                  data.title || "New Notification",
-                  data.message || "",
-                  data.href || "/doctor/notifications"
-                );
-              }
+              (data.doctorName &&
+                doctorNameClean &&
+                data.doctorName.toLowerCase().includes(doctorNameClean)));
+          if (!isForDoctor) return;
+          addToast(
+            data.type || "appointment",
+            data.title || "New Notification",
+            data.message || "",
+            data.href || "/doctor/notifications",
+            {
+              docId: change.doc.id,
+              collectionName: "notifications",
+              appointmentId: data.appointmentId || "",
+              messageId: data.messageId || "",
             }
-          });
-        } else {
-          isInitialRef.current = false;
-        }
-
-        updateTotalUnread();
-      },
-      (err) => console.warn("Doctor notifs subscription notice:", err)
-    );
-
-    // 2. Subscribe to new pending appointments assigned to this doctor
-    const unsubAppts = onSnapshot(
-      collection(db, "appointments"),
-      (snap) => {
-        unreadApptsMap.clear();
-        snap.docs.forEach((d) => {
-          const appt = d.data();
-          const isAssigned =
-            (appt.doctorId && doctorId && appt.doctorId === doctorId) ||
-            (appt.doctor && doctorNameClean && appt.doctor.toLowerCase().includes(doctorNameClean));
-
-          const itemTime = appt.createdAt?.seconds ? appt.createdAt.seconds * 1000 : 0;
-          const isNewPending = isAssigned && appt.status === "pending" && appt.readByDoctor !== true && itemTime > lastSeenTime;
-
-          if (isNewPending) {
-            unreadApptsMap.set(`appt-${d.id}`, true);
-          }
+          );
         });
-        updateTotalUnread();
-      },
-      (err) => console.warn("Doctor appts subscription notice:", err)
-    );
-
-    // 3. Subscribe to doctor_messages from Admin
-    const unsubDocMsgs = onSnapshot(
-      collection(db, "doctor_messages"),
-      (snap) => {
-        unreadMsgsMap.clear();
-        snap.docs.forEach((d) => {
-          const msg = d.data();
-          const isForThisDoc =
-            (msg.doctorId && doctorId && msg.doctorId === doctorId) ||
-            (msg.doctorName && doctorNameClean && msg.doctorName.toLowerCase().includes(doctorNameClean));
-
-          const itemTime = msg.createdAt?.seconds ? msg.createdAt.seconds * 1000 : 0;
-          if (isForThisDoc && msg.sender_type === "admin" && msg.is_read !== true && msg.read !== true && itemTime > lastSeenTime) {
-            unreadMsgsMap.set(`msg-${d.id}`, true);
-          }
-        });
-        updateTotalUnread();
-      },
-      (err) => console.warn("Doctor msgs subscription notice:", err)
-    );
+      } else {
+        isInitialRef.current = false;
+      }
+    });
+    const unsubAppts = subscribe("appointments", "appointments");
+    const unsubDocMsgs = subscribe("doctor_messages", "doctorMessages");
 
     return () => {
       unsubNotifs();
@@ -181,7 +172,7 @@ export default function DoctorNotificationBell() {
                 <p className="text-xs font-semibold text-slate-700 mt-0.5 leading-snug">{t.subtitle}</p>
                 <Link
                   href={t.href}
-                  onClick={() => setToasts((prev) => prev.filter((item) => item.id !== t.id))}
+                  onClick={() => handleToastClick(t)}
                   className="mt-1.5 inline-block text-[11px] font-extrabold text-[#2B1F1A] underline hover:text-[var(--iris)]"
                 >
                   View Details &rarr;

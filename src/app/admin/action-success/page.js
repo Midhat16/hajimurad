@@ -4,6 +4,7 @@ import React, { Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, XCircle, AlertCircle, Calendar, ArrowRight } from "lucide-react";
+import { normalizeAppointmentStatus } from "@/lib/appointmentStatus.mjs";
 
 function ActionSuccessContent() {
   const searchParams = useSearchParams();
@@ -12,8 +13,10 @@ function ActionSuccessContent() {
   const id = searchParams.get("id") || "";
   const error = searchParams.get("error");
 
-  const isConfirmed = status === "confirmed";
-  const isCancelled = status === "cancelled";
+  const normalizedStatus = normalizeAppointmentStatus(status);
+  const isConfirmed =
+    normalizedStatus === "confirmed" || normalizedStatus === "rescheduled";
+  const isCancelled = normalizedStatus === "cancelled";
 
   return (
     <div className="min-h-screen bg-[var(--fog)] flex items-center justify-center p-4">

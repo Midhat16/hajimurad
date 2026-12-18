@@ -15,6 +15,10 @@ import {
   Inbox
 } from "lucide-react";
 import { motion } from "framer-motion";
+import {
+  appointmentStatusLabel,
+  normalizeAppointmentStatus,
+} from "@/lib/appointmentStatus.mjs";
 
 export default function DoctorActivityClient() {
   const searchParams = useSearchParams();
@@ -127,7 +131,7 @@ export default function DoctorActivityClient() {
       id: `appt-${appt.id}`,
       type: "received",
       action: "received",
-      status: appt.status || "pending",
+      status: normalizeAppointmentStatus(appt.status),
       doctorName: appt.doctor || doctor?.name || "Doctor",
       patientName: appt.name || "Patient",
       service: appt.service || "",
@@ -327,7 +331,7 @@ export default function DoctorActivityClient() {
                           }`}
                         >
                           {isReceived
-                            ? `Incoming Appointment (${item.status})`
+                            ? `Incoming Appointment (${appointmentStatusLabel(item.status)})`
                             : `Appointment ${act.toUpperCase()}`}
                         </span>
 

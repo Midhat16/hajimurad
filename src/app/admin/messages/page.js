@@ -8,11 +8,13 @@ import {
   doc,
   updateDoc,
   addDoc,
+  setDoc,
   serverTimestamp
 } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { siteAlert } from "@/components/SiteDialogProvider";
 import { notifyOnDirectMessage } from "@/lib/notificationService";
+import { markMessageLinkedRead } from "@/lib/notificationReadSync";
 import {
   MessageSquare,
   Mail,
@@ -35,7 +37,10 @@ import {
   Phone,
   Search
 } from "lucide-react";
-import { getWhatsAppContactReplyUrl } from "@/lib/whatsappHelper";
+import {
+  getWhatsAppContactReplyUrl,
+  handleWhatsAppLinkClick,
+} from "@/lib/whatsappHelper";
 import { motion, AnimatePresence } from "framer-motion";
 
 function AdminMessagesContent() {
@@ -202,6 +207,15 @@ function AdminMessagesContent() {
     scrollToBottom();
     if (!selectedDoctorId || activeDoctorThread.length === 0) return;
 
+    const unreadDoctorIds = activeDoctorThread
+      .filter((m) => m.sender_type === "doctor" && (m.is_read !== true || m.read !== true))
+      .map((m) => m.id);
+    if (unreadDoctorIds.length) {
+      markMessageLinkedRead(unreadDoctorIds, "admin").catch((err) =>
+        console.warn("Notice marking linked doctor notifications read:", err)
+      );
+    }
+
     activeDoctorThread.forEach(async (m) => {
       if (m.sender_type === "doctor" && (m.is_read !== true || m.read !== true)) {
         try {
@@ -237,13 +251,17 @@ function AdminMessagesContent() {
       createdAt: serverTimestamp(),
     };
 
+    let messageId = "";
     try {
-      // 1. Write to doctor_messages
-      await addDoc(collection(db, "doctor_messages"), replyPayload);
+      // 1. Write to doctor_messages. The messages copy below reuses the
+      // same document ID so the linked notification dedupes with both.
+      const messageRef = doc(collection(db, "doctor_messages"));
+      await setDoc(messageRef, replyPayload);
+      messageId = messageRef.id;
 
       // 2. Dual write to messages collection for fallback security
       try {
-        await addDoc(collection(db, "messages"), replyPayload);
+        await setDoc(doc(db, "messages", messageId), replyPayload);
       } catch (e2) {
         console.warn("Secondary reply write notice:", e2);
       }
@@ -254,16 +272,18 @@ function AdminMessagesContent() {
         doctorName: selectedDoctorObj.name || "Doctor",
         doctorId: selectedDoctorId,
         message: textToSend,
+        messageId,
       });
     } catch (primaryErr) {
       console.warn("Primary admin reply failed, falling back to messages:", primaryErr);
       try {
-        await addDoc(collection(db, "messages"), replyPayload);
+        const fallbackRef = await addDoc(collection(db, "messages"), replyPayload);
         await notifyOnDirectMessage({
           sender_type: "admin",
           doctorName: selectedDoctorObj.name || "Doctor",
           doctorId: selectedDoctorId,
           message: textToSend,
+          messageId: fallbackRef.id,
         });
       } catch (fallbackErr) {
         await siteAlert({
@@ -281,6 +301,11 @@ function AdminMessagesContent() {
   const handleMarkInquiryRead = async (id, currentStatus = false) => {
     try {
       await updateDoc(doc(db, "messages", id), { read: !currentStatus, is_read: !currentStatus });
+      if (!currentStatus) {
+        await markMessageLinkedRead([id], "admin").catch((err) =>
+          console.warn("Notice marking linked inquiry notification read:", err)
+        );
+      }
     } catch (err) {
       console.warn("Error marking inquiry read:", err);
     }
@@ -841,8 +866,12 @@ function AdminMessagesContent() {
                         {msg.phone && (
                           <a
                             href={getWhatsAppContactReplyUrl(msg)}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                            onClick={(event) =>
+                              handleWhatsAppLinkClick(
+                                event,
+                                getWhatsAppContactReplyUrl(msg)
+                              )
+                            }
                             className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition-all flex items-center gap-1.5 border border-emerald-200"
                             title="Reply via WhatsApp"
                           >

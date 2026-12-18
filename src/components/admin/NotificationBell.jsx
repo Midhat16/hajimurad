@@ -8,49 +8,62 @@ import {
   X,
   Stethoscope,
 } from "lucide-react";
-import { collection, onSnapshot, doc, updateDoc, query, where, getDocs } from "firebase/firestore";
+import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
+import { getAdminUnreadKeys } from "@/lib/notificationReadState.mjs";
+import {
+  markAdminNotificationRead,
+  markAppointmentLinkedRead,
+  markReadTargets,
+} from "@/lib/notificationReadSync";
 
 export default function NotificationBell() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [toasts, setToasts] = useState([]);
-  const isInitialRef = useRef(true);
+  const isInitialNotificationsRef = useRef(true);
+  const toastIdRef = useRef(0);
+  const isInitialActivityRef = useRef(true);
+  const collectionsRef = useRef({
+    notifications: [],
+    appointments: [],
+    messages: [],
+    activityLogs: [],
+    internshipApplications: [],
+  });
 
-  // Helper to add toast notification
   const addToast = (type, title, subtitle, href, docInfo = {}) => {
-    const id = Date.now() + Math.random();
+    toastIdRef.current += 1;
+    const id = toastIdRef.current;
     setToasts((prev) => [...prev, { id, type, title, subtitle, href, ...docInfo }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 6000);
   };
 
-  // Helper to mark a specific toast's underlying notification as read permanently in Firestore
   const handleToastClick = async (toast) => {
     setToasts((prev) => prev.filter((item) => item.id !== toast.id));
     try {
-      // 1. Mark primary target document by its real docId
-      if (toast.collectionName && toast.docId) {
-        await updateDoc(doc(db, toast.collectionName, toast.docId), {
-          is_read: true,
-          read: true,
-        });
-      }
-
-      // 2. Query & mark matching docs across notifications and activityLog by appointmentId
       if (toast.appointmentId) {
-        const qNotifs = query(collection(db, "notifications"), where("appointmentId", "==", toast.appointmentId));
-        const snapNotifs = await getDocs(qNotifs);
-        const p1 = snapNotifs.docs.map((d) => updateDoc(doc(db, "notifications", d.id), { is_read: true, read: true }).catch(() => {}));
-
-        const qLogs = query(collection(db, "activityLog"), where("appointmentId", "==", toast.appointmentId));
-        const snapLogs = await getDocs(qLogs);
-        const p2 = snapLogs.docs.map((d) => updateDoc(doc(db, "activityLog", d.id), { is_read: true, read: true }).catch(() => {}));
-
-        await Promise.all([...p1, ...p2]);
-        await updateDoc(doc(db, "appointments", toast.appointmentId), { is_read: true, read: true }).catch(() => {});
+        await markAppointmentLinkedRead(toast.appointmentId, {
+          recipientType: "admin",
+        });
+        if (toast.collectionName && toast.docId) {
+          await markReadTargets([
+            { collectionName: toast.collectionName, id: toast.docId },
+          ]);
+        }
+      } else if (toast.collectionName && toast.docId) {
+        await markAdminNotificationRead(
+          {
+            collectionName: toast.collectionName,
+            id: toast.docId,
+            applicationId: toast.applicationId || "",
+            messageId: toast.messageId || "",
+          },
+          collectionsRef.current
+        );
       }
     } catch (err) {
       console.warn("Notice: handleToastClick error handled:", err);
@@ -58,165 +71,83 @@ export default function NotificationBell() {
   };
 
   useEffect(() => {
-    let unreadNotifsMap = new Map();
-    let unreadApptsMap = new Map();
-    let unreadMsgsMap = new Map();
-    let unreadLogsMap = new Map();
-
     const updateTotalUnread = () => {
-      const allUnreadKeys = new Set();
-
-      unreadNotifsMap.forEach((item, id) => {
-        const key = item.appointmentId ? `appt-${item.appointmentId}` : `notif-${id}`;
-        allUnreadKeys.add(key);
-      });
-
-      unreadApptsMap.forEach((item, id) => {
-        allUnreadKeys.add(`appt-${id}`);
-      });
-
-      unreadMsgsMap.forEach((item, id) => {
-        allUnreadKeys.add(`msg-${id}`);
-      });
-
-      unreadLogsMap.forEach((item, id) => {
-        const key = item.appointmentId ? `appt-${item.appointmentId}` : `log-${id}`;
-        if (!allUnreadKeys.has(key)) {
-          allUnreadKeys.add(key);
-        }
-      });
-
-      setUnreadCount(allUnreadKeys.size);
+      setUnreadCount(getAdminUnreadKeys(collectionsRef.current).size);
     };
+    const subscribe = (collectionName, key, onChanges) =>
+      onSnapshot(
+        collection(db, collectionName),
+        (snap) => {
+          collectionsRef.current = {
+            ...collectionsRef.current,
+            [key]: snap.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() })),
+          };
+          if (onChanges) onChanges(snap);
+          updateTotalUnread();
+        },
+        (err) => console.warn(`Admin ${collectionName} subscription notice:`, err)
+      );
 
-    let activeAppIds = new Set();
-
-    // 0. Subscribe to internshipApplications
-    const unsubInternships = onSnapshot(
-      collection(db, "internshipApplications"),
-      (snap) => {
-        activeAppIds = new Set(snap.docs.map((d) => d.id));
-        updateTotalUnread();
-      },
-      (err) => console.warn("Admin internships subscription notice:", err)
+    const unsubInternships = subscribe(
+      "internshipApplications",
+      "internshipApplications"
     );
-
-    // 1. Subscribe to notifications collection for Admin
-    const unsubNotifs = onSnapshot(
-      collection(db, "notifications"),
-      (snap) => {
-        unreadNotifsMap.clear();
-        snap.docs.forEach((docSnap) => {
-          const n = docSnap.data();
-          const isInternship =
-            n.type === "internship_application" ||
-            n.type === "internship" ||
-            (n.title && /internship/i.test(n.title)) ||
-            (n.message && /internship/i.test(n.message));
-
-          if (isInternship) {
-            const isAppValid = n.applicationId ? activeAppIds.has(n.applicationId) : activeAppIds.size > 0;
-            if (!isAppValid) return;
-          }
-
-          if ((n.recipient_type || "admin") === "admin" && n.sender_type !== "admin" && n.is_read !== true && n.read !== true) {
-            unreadNotifsMap.set(docSnap.id, { id: docSnap.id, appointmentId: n.appointmentId || "" });
-          }
-        });
-
-        if (!isInitialRef.current) {
-          snap.docChanges().forEach((change) => {
-            if (change.type === "added") {
-              const data = change.doc.data();
-              if ((data.recipient_type || "admin") === "admin" && data.sender_type !== "admin") {
-                const targetHref =
-                  data.type === "appointment" || data.type === "appointment_action" || data.type === "doctor_action"
-                    ? "/admin/appointments"
-                    : (data.href || "/admin/notifications");
-
-                addToast(
-                  data.type || "notification",
-                  data.title || "New Notification",
-                  data.message || "",
-                  targetHref,
-                  { docId: change.doc.id, collectionName: "notifications", appointmentId: data.appointmentId || "" }
-                );
-              }
+    const unsubNotifs = subscribe("notifications", "notifications", (snap) => {
+      if (!isInitialNotificationsRef.current) {
+        snap.docChanges().forEach((change) => {
+          if (change.type !== "added") return;
+          const data = change.doc.data();
+          if ((data.recipient_type || "admin") !== "admin" || data.sender_type === "admin") return;
+          const targetHref =
+            data.type === "appointment" ||
+            data.type === "appointment_action" ||
+            data.type === "doctor_action"
+              ? "/admin/appointments"
+              : data.href || "/admin/notifications";
+          addToast(
+            data.type || "notification",
+            data.title || "New Notification",
+            data.message || "",
+            targetHref,
+            {
+              docId: change.doc.id,
+              collectionName: "notifications",
+              appointmentId: data.appointmentId || "",
+              applicationId: data.applicationId || "",
+              messageId: data.messageId || "",
             }
-          });
-        } else {
-          isInitialRef.current = false;
-        }
-
-        updateTotalUnread();
-      },
-      (err) => console.warn("Notifications subscription notice:", err)
-    );
-
-    // 2. Subscribe to appointments collection for Admin
-    const unsubAppts = onSnapshot(
-      collection(db, "appointments"),
-      (snap) => {
-        unreadApptsMap.clear();
-        snap.docs.forEach((docSnap) => {
-          const appt = docSnap.data();
-          if (appt.is_read !== true && appt.read !== true && appt.status === "pending") {
-            unreadApptsMap.set(docSnap.id, { id: docSnap.id });
-          }
+          );
         });
-        updateTotalUnread();
-      },
-      (err) => console.warn("Admin appts subscription notice:", err)
-    );
-
-    // 3. Subscribe to messages collection for Admin
-    const unsubMsgs = onSnapshot(
-      collection(db, "messages"),
-      (snap) => {
-        unreadMsgsMap.clear();
-        snap.docs.forEach((docSnap) => {
-          const msg = docSnap.data();
-          if (msg.sender_type !== "admin" && msg.is_read !== true && msg.read !== true) {
-            unreadMsgsMap.set(docSnap.id, { id: docSnap.id });
+      } else {
+        isInitialNotificationsRef.current = false;
+      }
+    });
+    const unsubAppts = subscribe("appointments", "appointments");
+    const unsubMsgs = subscribe("messages", "messages");
+    const unsubLogs = subscribe("activityLog", "activityLogs", (snap) => {
+      if (isInitialActivityRef.current) {
+        isInitialActivityRef.current = false;
+        return;
+      }
+      snap.docChanges().forEach((change) => {
+        if (change.type !== "added") return;
+        const log = change.doc.data();
+        if (log.sender_type === "admin") return;
+        const act = (log.action || "").toUpperCase();
+        addToast(
+          "doctor_action",
+          `Doctor Action: ${act}`,
+          log.message || `Appointment was ${log.action} by Dr. ${log.doctorName || "Doctor"}`,
+          "/admin/appointments",
+          {
+            docId: change.doc.id,
+            collectionName: "activityLog",
+            appointmentId: log.appointmentId || "",
+            applicationId: log.applicationId || "",
           }
-        });
-        updateTotalUnread();
-      },
-      (err) => console.warn("Admin msgs subscription notice:", err)
-    );
-
-    // 4. Subscribe to activityLog collection for Admin (triggers toast & badge on every doctor action)
-    const unsubLogs = onSnapshot(
-      collection(db, "activityLog"),
-      (snap) => {
-        unreadLogsMap.clear();
-        snap.docs.forEach((docSnap) => {
-          const log = docSnap.data();
-          if (log.read !== true && log.is_read !== true) {
-            unreadLogsMap.set(docSnap.id, { id: docSnap.id, appointmentId: log.appointmentId || "" });
-          }
-        });
-
-        if (!isInitialRef.current) {
-          snap.docChanges().forEach((change) => {
-            if (change.type === "added") {
-              const log = change.doc.data();
-              const act = (log.action || "").toUpperCase();
-              addToast(
-                "doctor_action",
-                `Doctor Action: ${act}`,
-                log.message || `Appointment was ${log.action} by Dr. ${log.doctorName || "Doctor"}`,
-                "/admin/appointments",
-                { docId: change.doc.id, collectionName: "activityLog", appointmentId: log.appointmentId || "" }
-              );
-            }
-          });
-        }
-
-        updateTotalUnread();
-      },
-      (err) => console.warn("Admin activityLog subscription notice:", err)
-    );
+        );
+      });
+    });
 
     return () => {
       unsubInternships();

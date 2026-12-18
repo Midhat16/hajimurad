@@ -2,10 +2,15 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Calendar, MessageSquare, Users, Briefcase, ArrowUpRight } from "lucide-react";
 import { motion } from "framer-motion";
+import {
+  appointmentStatusLabel,
+  countPendingAppointments,
+  normalizeAppointmentStatus,
+} from "@/lib/appointmentStatus.mjs";
 
 export default function AdminDashboardPage() {
   const [mounted, setMounted] = useState(false);
@@ -27,21 +32,16 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     if (!mounted) return;
 
-    // 1. Pending Appointments count
-    const qApptsCount = query(collection(db, "appointments"), where("status", "==", "pending"));
-    const unsubApptsCount = onSnapshot(
-      qApptsCount,
-      (snap) => {
-        setCounts((prev) => ({ ...prev, pendingAppointments: snap.size }));
-      },
-      (err) => console.warn("ApptsCount notice:", err.message)
-    );
-
-    // 2. Recent Appointments list (limit 4)
+    // 1+2. Pending count and recent appointments from one normalized snapshot,
+    // so legacy status spellings agree with the appointments desk.
     const unsubApptsRecent = onSnapshot(
       collection(db, "appointments"),
       (snap) => {
         const list = snap.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }));
+        setCounts((prev) => ({
+          ...prev,
+          pendingAppointments: countPendingAppointments(list),
+        }));
         list.sort((a, b) => (b.createdAt?.toMillis ? b.createdAt.toMillis() : 0) - (a.createdAt?.toMillis ? a.createdAt.toMillis() : 0));
         setRecentAppointments(list.slice(0, 4));
       },
@@ -55,7 +55,7 @@ export default function AdminDashboardPage() {
         const unreadPatients = snap.docs.filter((docSnap) => {
           const data = docSnap.data();
           const isPatient = data.sender_type !== "doctor" && data.sender_type !== "admin" && data.sender !== "doctor" && data.sender !== "admin" && data.name !== "Hospital Admin";
-          return !data.read && isPatient;
+          return data.read !== true && data.is_read !== true && isPatient;
         });
         setCounts((prev) => ({ ...prev, unreadMessages: unreadPatients.length }));
       },
@@ -99,7 +99,6 @@ export default function AdminDashboardPage() {
     );
 
     return () => {
-      unsubApptsCount();
       unsubApptsRecent();
       unsubMsgsCount();
       unsubMsgsRecent();
@@ -233,14 +232,15 @@ export default function AdminDashboardPage() {
                     </div>
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
-                        appt.status === "confirmed"
+                        normalizeAppointmentStatus(appt.status) === "confirmed" ||
+                        normalizeAppointmentStatus(appt.status) === "rescheduled"
                           ? "bg-emerald-100 text-emerald-800"
-                          : appt.status === "cancelled"
+                          : normalizeAppointmentStatus(appt.status) === "cancelled"
                           ? "bg-rose-100 text-rose-800"
                           : "bg-sky-100 text-sky-800"
                       }`}
                     >
-                      {appt.status || "pending"}
+                      {appointmentStatusLabel(appt.status)}
                     </span>
                   </div>
                 ))}

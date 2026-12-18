@@ -27,6 +27,7 @@ import {
 import { motion } from "framer-motion";
 
 import ConfirmModal from "@/components/admin/ConfirmModal";
+import { handleWhatsAppLinkClick } from "@/lib/whatsappHelper";
 
 export default function AdminInternshipApplicationsPage() {
   const [applications, setApplications] = useState([]);
@@ -543,8 +544,9 @@ export default function AdminInternshipApplicationsPage() {
               {selectedApp.phone && (
                 <a
                   href={`https://wa.me/${selectedApp.phone.replace(/\D/g, "").replace(/^0/, "92")}?text=${encodeURIComponent(`Hello ${selectedApp.applicantName}! This is regarding your internship application for ${selectedApp.internshipTitle} at Haji Murad Eye Hospital.`)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  onClick={(event) =>
+                    handleWhatsAppLinkClick(event, event.currentTarget.href)
+                  }
                   className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer"
                 >
                   <MessageSquare className="w-4 h-4" /> WhatsApp Candidate

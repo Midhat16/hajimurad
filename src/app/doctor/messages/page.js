@@ -7,6 +7,7 @@ import {
   collection,
   onSnapshot,
   addDoc,
+  setDoc,
   serverTimestamp,
   doc,
   updateDoc,
@@ -14,6 +15,7 @@ import {
 import { db } from "@/lib/firebase";
 import DoctorNotificationBell from "@/components/doctor/DoctorNotificationBell";
 import { notifyOnDirectMessage } from "@/lib/notificationService";
+import { markMessageLinkedRead } from "@/lib/notificationReadSync";
 import { siteAlert } from "@/components/SiteDialogProvider";
 import {
   Send,
@@ -83,7 +85,15 @@ export default function DoctorDirectChatPage() {
       setMessages(unique);
       setLoadingMsgs(false);
 
-      // Mark unread admin messages as read
+      // Mark unread admin messages (and their linked notifications) as read
+      const unreadAdminIds = unique
+        .filter((m) => m.sender_type === "admin" && (m.is_read !== true || m.read !== true))
+        .map((m) => m.id);
+      if (unreadAdminIds.length) {
+        markMessageLinkedRead(unreadAdminIds, "doctor").catch((err) =>
+          console.warn("Notice marking linked admin notifications read:", err)
+        );
+      }
       unique.forEach(async (m) => {
         if (m.sender_type === "admin" && (m.is_read !== true || m.read !== true)) {
           try {
@@ -161,13 +171,17 @@ export default function DoctorDirectChatPage() {
       createdAt: serverTimestamp(),
     };
 
+    let messageId = "";
     try {
-      // Write to doctor_messages collection
-      await addDoc(collection(db, "doctor_messages"), msgPayload);
+      // Write to doctor_messages. The messages copy below reuses the same
+      // document ID so the linked notification dedupes with both copies.
+      const messageRef = doc(collection(db, "doctor_messages"));
+      await setDoc(messageRef, msgPayload);
+      messageId = messageRef.id;
 
       // Dual write to messages collection for fallback permission security
       try {
-        await addDoc(collection(db, "messages"), msgPayload);
+        await setDoc(doc(db, "messages", messageId), msgPayload);
       } catch (e2) {
         console.warn("Secondary messages write notice:", e2);
       }
@@ -178,16 +192,18 @@ export default function DoctorDirectChatPage() {
         doctorName: doctorProfile?.name || "Doctor",
         doctorId: doctorId || "",
         message: textToSend,
+        messageId,
       });
     } catch (primaryErr) {
       console.warn("Primary doctor_messages write failed, falling back to messages:", primaryErr);
       try {
-        await addDoc(collection(db, "messages"), msgPayload);
+        const fallbackRef = await addDoc(collection(db, "messages"), msgPayload);
         await notifyOnDirectMessage({
           sender_type: "doctor",
           doctorName: doctorProfile?.name || "Doctor",
           doctorId: doctorId || "",
           message: textToSend,
+          messageId: fallbackRef.id,
         });
       } catch (fallbackErr) {
         await siteAlert({

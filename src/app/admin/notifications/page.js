@@ -4,7 +4,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { collection, onSnapshot, doc, updateDoc, deleteDoc } from "firebase/firestore";
+import { collection, onSnapshot, doc, deleteDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import {
   Bell,
@@ -18,6 +18,11 @@ import {
   GraduationCap,
 } from "lucide-react";
 import { motion } from "framer-motion";
+import { getAdminUnreadKeys } from "@/lib/notificationReadState.mjs";
+import {
+  markAdminNotificationRead,
+  markAllAdminNotificationsRead,
+} from "@/lib/notificationReadSync";
 
 export default function AdminNotificationsPage() {
   const router = useRouter();
@@ -28,6 +33,8 @@ export default function AdminNotificationsPage() {
   const [internshipAppsDocs, setInternshipAppsDocs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("all"); // "all" | "appointments" | "internships" | "messages"
+  const [readError, setReadError] = useState("");
+  const [isMarkingRead, setIsMarkingRead] = useState(false);
 
   useEffect(() => {
     // 1. Subscribe to notifications collection
@@ -193,6 +200,8 @@ export default function AdminNotificationsPage() {
       collectionName: "notifications",
       appointmentId: n.appointmentId || "",
       applicationId: n.applicationId || "",
+      messageId: n.messageId || "",
+      patientName: n.patientName || "",
       type: isInternship ? "internship_application" : (n.type || "appointment"),
       sender_type: n.sender_type || "",
       isDoctorMsg,
@@ -231,15 +240,15 @@ export default function AdminNotificationsPage() {
       );
 
       if (existingInternship) {
-        if ((log.read === true || log.is_read === true) && !existingInternship.is_read) {
-          existingInternship.is_read = true;
-        }
+        existingInternship.is_read =
+          existingInternship.is_read && (log.read === true || log.is_read === true);
         return;
       }
 
       allNotificationsMap.set(mapKey, {
         id: log.id,
         collectionName: "activityLog",
+        applicationId: log.applicationId || "",
         type: "internship_application",
         sender_type: "candidate",
         isInternship: true,
@@ -261,9 +270,8 @@ export default function AdminNotificationsPage() {
     );
 
     if (existingEntry) {
-      if ((log.read === true || log.is_read === true) && !existingEntry.is_read) {
-        existingEntry.is_read = true;
-      }
+      existingEntry.is_read =
+        existingEntry.is_read && (log.read === true || log.is_read === true);
       return;
     }
 
@@ -298,9 +306,8 @@ export default function AdminNotificationsPage() {
     );
 
     if (existingInternship) {
-      if ((app.read === true || app.is_read === true) && !existingInternship.is_read) {
-        existingInternship.is_read = true;
-      }
+      existingInternship.is_read =
+        existingInternship.is_read && (app.read === true || app.is_read === true);
       return;
     }
 
@@ -326,7 +333,13 @@ export default function AdminNotificationsPage() {
   appointmentsDocs.forEach((appt) => {
     const rawTime = appt.createdAt?.seconds ? appt.createdAt.seconds * 1000 : Date.now();
     const mapKey = `appt-${appt.id}`;
-    if (!allNotificationsMap.has(mapKey)) {
+    const existingAppointment = Array.from(allNotificationsMap.values()).find(
+      (item) => item.appointmentId === appt.id
+    );
+    if (existingAppointment) {
+      existingAppointment.is_read =
+        existingAppointment.is_read && (appt.read === true || appt.is_read === true);
+    } else if (!allNotificationsMap.has(mapKey)) {
       allNotificationsMap.set(mapKey, {
         id: appt.id,
         collectionName: "appointments",
@@ -347,7 +360,20 @@ export default function AdminNotificationsPage() {
   messagesDocs.forEach((msg) => {
     const rawTime = msg.createdAt?.seconds ? msg.createdAt.seconds * 1000 : Date.now();
     const mapKey = `msg-${msg.id}`;
-    if (!allNotificationsMap.has(mapKey)) {
+    const existingMessage = Array.from(allNotificationsMap.values()).find(
+      (item) =>
+        item.messageId === msg.id ||
+        (item.type === "patient_message" &&
+          item.patientName &&
+          msg.name &&
+          item.patientName.toLowerCase() === msg.name.toLowerCase() &&
+          Math.abs(item.rawTime - rawTime) < 180000)
+    );
+    if (existingMessage) {
+      existingMessage.messageId = msg.id;
+      existingMessage.is_read =
+        existingMessage.is_read && (msg.read === true || msg.is_read === true);
+    } else if (!allNotificationsMap.has(mapKey)) {
       const isDoctorMsg =
         msg.sender_type === "doctor" ||
         msg.category === "doctor_chat" ||
@@ -368,6 +394,7 @@ export default function AdminNotificationsPage() {
         id: msg.id,
         collectionName: "messages",
         appointmentId: "",
+        messageId: msg.id,
         type: isDoctorMsg ? "doctor_message" : "message",
         sender_type: msg.sender_type || (isDoctorMsg ? "doctor" : "patient"),
         isDoctorMsg,
@@ -403,77 +430,47 @@ export default function AdminNotificationsPage() {
     return true;
   });
 
-  const unreadCount = fullStream.filter((n) => !n.is_read).length;
+  const unreadCount = getAdminUnreadKeys({
+    notifications: notificationsDocs,
+    appointments: appointmentsDocs,
+    messages: messagesDocs,
+    activityLogs: activityLogsDocs,
+    internshipApplications: internshipAppsDocs,
+  }).size;
 
-  // Mark single notification as read in Firestore across all matching collections
+  const readCollections = {
+    notifications: notificationsDocs,
+    appointments: appointmentsDocs,
+    messages: messagesDocs,
+    activityLogs: activityLogsDocs,
+    internshipApplications: internshipAppsDocs,
+  };
+
   const handleMarkAsRead = async (item) => {
-    if (!item) return;
+    if (!item || isMarkingRead) return;
+    setIsMarkingRead(true);
+    setReadError("");
     try {
-      await updateDoc(doc(db, item.collectionName, item.id), {
-        is_read: true,
-        read: true,
-      });
-
-      const apptId = item.appointmentId || (item.collectionName === "appointments" ? item.id : "");
-      if (apptId) {
-        const syncPromises = [];
-        notificationsDocs
-          .filter((n) => n.appointmentId === apptId && (n.is_read !== true && n.read !== true))
-          .forEach((n) => syncPromises.push(updateDoc(doc(db, "notifications", n.id), { is_read: true, read: true }).catch(() => {})));
-
-        activityLogsDocs
-          .filter((l) => l.appointmentId === apptId && (l.read !== true && l.is_read !== true))
-          .forEach((l) => syncPromises.push(updateDoc(doc(db, "activityLog", l.id), { is_read: true, read: true }).catch(() => {})));
-
-        appointmentsDocs
-          .filter((a) => a.id === apptId && (a.read !== true && a.is_read !== true))
-          .forEach((a) => syncPromises.push(updateDoc(doc(db, "appointments", a.id), { read: true, is_read: true }).catch(() => {})));
-
-        await Promise.all(syncPromises);
-      }
+      await markAdminNotificationRead(item, readCollections);
     } catch (err) {
       console.warn("Failed to mark read:", err);
+      setReadError("Notification ko read mark nahi kiya ja saka. Dobara try karein.");
+    } finally {
+      setIsMarkingRead(false);
     }
   };
 
-  // Mark all notifications as read across all collections
   const handleMarkAllRead = async () => {
+    if (isMarkingRead) return;
+    setIsMarkingRead(true);
+    setReadError("");
     try {
-      const promises = [];
-
-      notificationsDocs.forEach((n) => {
-        if (n.is_read !== true && n.read !== true) {
-          promises.push(updateDoc(doc(db, "notifications", n.id), { is_read: true, read: true }));
-        }
-      });
-
-      activityLogsDocs.forEach((l) => {
-        if (l.read !== true && l.is_read !== true) {
-          promises.push(updateDoc(doc(db, "activityLog", l.id), { is_read: true, read: true }));
-        }
-      });
-
-      internshipAppsDocs.forEach((i) => {
-        if (i.read !== true && i.is_read !== true) {
-          promises.push(updateDoc(doc(db, "internshipApplications", i.id), { read: true, is_read: true }));
-        }
-      });
-
-      appointmentsDocs.forEach((a) => {
-        if (a.read !== true && a.is_read !== true) {
-          promises.push(updateDoc(doc(db, "appointments", a.id), { read: true, is_read: true }));
-        }
-      });
-
-      messagesDocs.forEach((m) => {
-        if (m.read !== true && m.is_read !== true) {
-          promises.push(updateDoc(doc(db, "messages", m.id), { read: true, is_read: true }));
-        }
-      });
-
-      await Promise.all(promises);
+      await markAllAdminNotificationsRead(readCollections);
     } catch (err) {
       console.warn("Failed to mark all read:", err);
+      setReadError("Tamam notifications ko read mark nahi kiya ja saka. Dobara try karein.");
+    } finally {
+      setIsMarkingRead(false);
     }
   };
 
@@ -518,13 +515,20 @@ export default function AdminNotificationsPage() {
         {unreadCount > 0 && (
           <button
             onClick={handleMarkAllRead}
+            disabled={isMarkingRead}
             className="inline-flex items-center gap-2 bg-[var(--ink)] text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-md hover:bg-[var(--iris-dark)] transition-all cursor-pointer self-start sm:self-auto"
           >
             <CheckCheck className="w-4 h-4 text-[#5EEAD4]" />
-            Mark All as Read
+            {isMarkingRead ? "Marking..." : "Mark All as Read"}
           </button>
         )}
       </div>
+
+      {readError && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700">
+          {readError}
+        </div>
+      )}
 
       {/* 4 Filter Tabs (All, Appointments, Internships, Messages) */}
       <div className="bg-white p-3 rounded-2xl border border-[var(--line)] shadow-xs flex items-center gap-2 max-w-xl overflow-x-auto">
