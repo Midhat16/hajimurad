@@ -7,7 +7,19 @@ import { notifyOnAdminAction, notifyPatientOfStatusChange } from "@/lib/notifica
 import { triggerEmailApi } from "@/lib/clientEmailHelper";
 import { Calendar, Clock, User, Mail, Phone, Stethoscope, CheckCircle2, XCircle, AlertCircle, Filter, X, MessageSquare } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { getWhatsAppAppointmentUrl } from "@/lib/whatsappHelper";
+import {
+  getWhatsAppAppointmentUrl,
+  handleWhatsAppLinkClick,
+} from "@/lib/whatsappHelper";
+import {
+  appointmentStatusLabel,
+  matchesAppointmentStatusFilter,
+  normalizeAppointmentStatus,
+} from "@/lib/appointmentStatus.mjs";
+import {
+  markAppointmentLinkedRead,
+  markReadTargets,
+} from "@/lib/notificationReadSync";
 import { motion, AnimatePresence } from "framer-motion";
 
 import ConfirmModal from "@/components/admin/ConfirmModal";
@@ -40,6 +52,14 @@ function AdminAppointmentsPage() {
         }));
         setAppointments(list);
         setLoading(false);
+        const unreadTargets = list
+          .filter((appt) => appt.read !== true && appt.is_read !== true)
+          .map((appt) => ({ collectionName: "appointments", id: appt.id }));
+        if (unreadTargets.length > 0) {
+          markReadTargets(unreadTargets).catch((err) =>
+            console.warn("Notice: appointment read sync in appointments desk:", err)
+          );
+        }
       },
       (error) => {
         console.warn("Appointments snapshot fallback:", error.message);
@@ -60,20 +80,24 @@ function AdminAppointmentsPage() {
     const unsubNotifs = onSnapshot(
       collection(db, "notifications"),
       (snap) => {
-        snap.docs.forEach((d) => {
-          const data = d.data();
-          const isApptNotif =
-            (data.recipient_type || "admin") === "admin" &&
-            (data.type === "doctor_action" ||
-              data.type === "appointment" ||
-              data.type === "appointment_booked" ||
-              data.type === "appointment_action" ||
-              (data.title && /appointment/i.test(data.title)));
-
-          if (isApptNotif && data.is_read !== true && data.read !== true) {
-            updateDoc(doc(db, "notifications", d.id), { is_read: true, read: true }).catch(() => {});
-          }
-        });
+        const targets = snap.docs
+          .filter((d) => {
+            const data = d.data();
+            const isApptNotif =
+              (data.recipient_type || "admin") === "admin" &&
+              (data.type === "doctor_action" ||
+                data.type === "appointment" ||
+                data.type === "appointment_booked" ||
+                data.type === "appointment_action" ||
+                (data.title && /appointment/i.test(data.title)));
+            return isApptNotif && data.is_read !== true && data.read !== true;
+          })
+          .map((d) => ({ collectionName: "notifications", id: d.id }));
+        if (targets.length > 0) {
+          markReadTargets(targets).catch((err) =>
+            console.warn("Notice: notification read sync in appointments desk:", err)
+          );
+        }
       },
       (err) => console.warn("Notice: notifs auto-read in appointments desk:", err)
     );
@@ -82,22 +106,26 @@ function AdminAppointmentsPage() {
     const unsubLogs = onSnapshot(
       collection(db, "activityLog"),
       (snap) => {
-        snap.docs.forEach((d) => {
-          const data = d.data();
-          const act = (data.action || "").toLowerCase();
-          const isApptLog =
-            Boolean(data.appointmentId) ||
-            act.includes("accept") ||
-            act.includes("reject") ||
-            act.includes("reschedule") ||
-            act.includes("confirm") ||
-            act.includes("cancel") ||
-            (data.message && /appointment/i.test(data.message));
-
-          if (isApptLog && data.read !== true && data.is_read !== true) {
-            updateDoc(doc(db, "activityLog", d.id), { read: true, is_read: true }).catch(() => {});
-          }
-        });
+        const targets = snap.docs
+          .filter((d) => {
+            const data = d.data();
+            const act = (data.action || "").toLowerCase();
+            const isApptLog =
+              Boolean(data.appointmentId) ||
+              act.includes("accept") ||
+              act.includes("reject") ||
+              act.includes("reschedule") ||
+              act.includes("confirm") ||
+              act.includes("cancel") ||
+              (data.message && /appointment/i.test(data.message));
+            return isApptLog && data.read !== true && data.is_read !== true;
+          })
+          .map((d) => ({ collectionName: "activityLog", id: d.id }));
+        if (targets.length > 0) {
+          markReadTargets(targets).catch((err) =>
+            console.warn("Notice: activity read sync in appointments desk:", err)
+          );
+        }
       },
       (err) => console.warn("Notice: activityLog auto-read in appointments desk:", err)
     );
@@ -145,6 +173,9 @@ function AdminAppointmentsPage() {
         read: true,
         confirmedAt: new Date().toISOString(),
       });
+      await markAppointmentLinkedRead(confirmingAppt.id, {
+        recipientType: "admin",
+      }).catch((err) => console.warn("Linked read sync notice:", err));
 
       // Trigger notification for Doctor
       const actionType = isRescheduled ? "rescheduled" : "accepted";
@@ -197,6 +228,9 @@ function AdminAppointmentsPage() {
         read: true,
         cancelledAt: new Date().toISOString(),
       });
+      await markAppointmentLinkedRead(apptId, {
+        recipientType: "admin",
+      }).catch((err) => console.warn("Linked read sync notice:", err));
 
       // Trigger notification for Doctor and Patient
       if (appt) {
@@ -221,10 +255,9 @@ function AdminAppointmentsPage() {
     }
   };
 
-  const filteredAppointments = appointments.filter((a) => {
-    if (filter === "all") return true;
-    return a.status === filter;
-  });
+  const filteredAppointments = appointments.filter((a) =>
+    matchesAppointmentStatusFilter(a, filter)
+  );
 
   return (
     <div className="space-y-6">
@@ -288,14 +321,15 @@ function AdminAppointmentsPage() {
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
                   <span
                     className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wide border ${
-                      appt.status === "confirmed"
+                      normalizeAppointmentStatus(appt.status) === "confirmed" ||
+                      normalizeAppointmentStatus(appt.status) === "rescheduled"
                         ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                        : appt.status === "cancelled"
+                        : normalizeAppointmentStatus(appt.status) === "cancelled"
                         ? "bg-rose-50 text-rose-700 border-rose-200"
                         : "bg-sky-50 text-sky-700 border-sky-200"
                     }`}
                   >
-                    {appt.status || "pending"}
+                    {appointmentStatusLabel(appt.status)}
                   </span>
                   <span className="text-[11px] text-slate-400 font-semibold flex items-center gap-1">
                     <Clock className="w-3 h-3" />
@@ -365,9 +399,13 @@ function AdminAppointmentsPage() {
               <div className="mt-5 border-t border-slate-100 pt-4 flex flex-wrap items-center justify-between gap-2">
                 {appt.phone ? (
                   <a
-                    href={getWhatsAppAppointmentUrl(appt.status || "pending", appt)}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    href={getWhatsAppAppointmentUrl(normalizeAppointmentStatus(appt.status), appt)}
+                    onClick={(event) =>
+                      handleWhatsAppLinkClick(
+                        event,
+                        getWhatsAppAppointmentUrl(normalizeAppointmentStatus(appt.status), appt)
+                      )
+                    }
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs border border-emerald-200 transition-colors"
                     title="Notify patient via WhatsApp"
                   >
@@ -379,7 +417,7 @@ function AdminAppointmentsPage() {
                 )}
 
                 <div className="flex items-center gap-2">
-                  {appt.status !== "confirmed" && (
+                  {normalizeAppointmentStatus(appt.status) !== "confirmed" && (
                     <button
                       type="button"
                       onClick={() => openConfirmModal(appt)}
@@ -390,7 +428,7 @@ function AdminAppointmentsPage() {
                     </button>
                   )}
 
-                  {appt.status !== "cancelled" && (
+                  {normalizeAppointmentStatus(appt.status) !== "cancelled" && (
                     <button
                       type="button"
                       onClick={() => handleCancelStatus(appt.id)}

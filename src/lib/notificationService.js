@@ -1,7 +1,11 @@
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { sendWhatsAppMessage } from "@/lib/whatsappApi";
-import { formatWhatsAppPhone, getWhatsAppAppointmentUrl } from "@/lib/whatsappHelper";
+import {
+  buildWhatsAppTemplateParams,
+  formatServiceWithTreatments,
+  getSelectedTreatments,
+} from "@/lib/whatsappDetails.mjs";
 import { triggerEmailApi } from "@/lib/clientEmailHelper";
 
 /**
@@ -26,7 +30,6 @@ export const notifyPatientOfStatusChange = async (action, apptData, newDate = ""
   // -------------------------------------------------------------
   if (phoneRaw) {
     try {
-      const serviceName = apptData.service || "Ophthalmic Consultation";
       const doctorName = apptData.doctor || apptData.doctorName || "Medical Specialist";
       let statusText = "Confirmed";
 
@@ -38,20 +41,20 @@ export const notifyPatientOfStatusChange = async (action, apptData, newDate = ""
         statusText = "Confirmed";
       }
 
-      await sendWhatsAppMessage(phoneRaw, "appointment_status_update", [
-        patientName,
-        statusText,
-        serviceName,
-        doctorName,
-        finalDate,
-        finalTime,
-      ]).catch((waApiErr) => console.error("WhatsApp status update send failed:", waApiErr));
-
-      // Also trigger browser WhatsApp link fallback if in client browser
-      const waUrl = getWhatsAppAppointmentUrl(act, apptData, finalDate, finalTime);
-      if (waUrl && typeof window !== "undefined") {
-        window.open(waUrl, "_blank");
-      }
+      await sendWhatsAppMessage(
+        phoneRaw,
+        "appointment_status_update",
+        buildWhatsAppTemplateParams("appointment_status_update", apptData, {
+          patientName,
+          statusText,
+          doctorName,
+          date: finalDate,
+          time: finalTime,
+        })
+      ).catch((waApiErr) => console.error("WhatsApp status update send failed:", waApiErr));
+      // No browser wa.me fallback here: status changes must not spawn a
+      // new WhatsApp tab. Staff can use the manual WhatsApp button, which
+      // reuses one named window.
     } catch (waErr) {
       console.error("WhatsApp send failed:", waErr);
     }
@@ -101,6 +104,8 @@ export const createNotification = async ({
   title,
   message,
   appointmentId = "",
+  applicationId = "",
+  messageId = "",
   doctorId = "",
   doctorName = "",
   patientName = "",
@@ -115,11 +120,14 @@ export const createNotification = async ({
       title: title || "Notification",
       message: message || "",
       appointmentId: appointmentId || "",
+      applicationId: applicationId || "",
+      messageId: messageId || "",
       doctorId: doctorId || "",
       doctorName: doctorName || "",
       patientName: patientName || "",
       href: href || "",
       is_read: false,
+      read: false,
       createdAt: serverTimestamp(),
     });
   } catch (err) {
@@ -136,6 +144,8 @@ export const notifyOnAppointmentBooked = async (apptData, appointmentId = "") =>
     const doctorName = apptData.doctor || "";
     const doctorId = apptData.doctorId || "";
     const dateTimeStr = `${apptData.date || "N/A"} (${apptData.time || "N/A"})`;
+    const serviceWithTreatments = formatServiceWithTreatments(apptData);
+    const treatments = getSelectedTreatments(apptData);
 
     // 1. Doctor Notification (ONLY if doctorId is assigned)
     if (doctorId) {
@@ -144,7 +154,7 @@ export const notifyOnAppointmentBooked = async (apptData, appointmentId = "") =>
         recipient_id: doctorId,
         type: "appointment_booked",
         title: "New Appointment Request",
-        message: `New appointment request from ${patientName} for ${dateTimeStr}`,
+        message: `New appointment request from ${patientName} for ${serviceWithTreatments} on ${dateTimeStr}`,
         appointmentId,
         doctorId,
         doctorName: doctorName ? (doctorName.startsWith("Dr") ? doctorName : `Dr. ${doctorName}`) : "Doctor",
@@ -160,7 +170,7 @@ export const notifyOnAppointmentBooked = async (apptData, appointmentId = "") =>
       recipient_id: "admin",
       type: "appointment_booked",
       title: "New Appointment Booked",
-      message: `New appointment booked (${docLabel}) by ${patientName}`,
+      message: `New appointment booked (${docLabel}) by ${patientName} for ${serviceWithTreatments} on ${dateTimeStr}${treatments.length ? `; treatments: ${treatments.join(", ")}` : ""}`,
       appointmentId,
       doctorId,
       doctorName: docLabel,
@@ -262,7 +272,10 @@ export const notifyOnAdminAction = async (action, apptData, newDate = "", newTim
         patientName: apptData.name || "Patient",
         details: title,
         message: message,
-        read: false,
+        sender_type: "admin",
+        read: true,
+        is_read: true,
+        readByDoctor: false,
         timestamp: serverTimestamp(),
       });
     } catch (logErr) {
@@ -283,12 +296,14 @@ export const notifyOnDirectMessage = async (arg1, arg2, arg3, arg4) => {
     let messageText = "";
     let doctorId = "";
     let doctorName = "";
+    let messageId = "";
 
     if (typeof arg1 === "object" && arg1 !== null) {
       sender_type = arg1.sender_type || arg1.senderType || "doctor";
       messageText = arg1.message || arg1.messageText || "";
       doctorId = arg1.doctorId || "";
       doctorName = arg1.doctorName || "Doctor";
+      messageId = arg1.messageId || "";
     } else {
       sender_type = arg1;
       messageText = arg2;
@@ -309,6 +324,7 @@ export const notifyOnDirectMessage = async (arg1, arg2, arg3, arg4) => {
         title: `New Doctor Inquiry: ${cleanDocName}`,
         message: textSnippet,
         doctorId,
+        messageId,
         doctorName: cleanDocName,
         href: `/admin/messages?tab=doctor_chats&doctorId=${doctorId}`,
       });
@@ -323,6 +339,7 @@ export const notifyOnDirectMessage = async (arg1, arg2, arg3, arg4) => {
           title: "Admin replied to your message",
           message: textSnippet,
           doctorId,
+          messageId,
           doctorName,
           href: "/doctor/messages",
         });
@@ -336,7 +353,7 @@ export const notifyOnDirectMessage = async (arg1, arg2, arg3, arg4) => {
 /**
  * Triggered when a patient submits a contact message on the public website.
  */
-export const notifyOnPatientMessage = async (patientName = "Patient", messageText = "") => {
+export const notifyOnPatientMessage = async (patientName = "Patient", messageText = "", messageId = "") => {
   try {
     const textSnippet = messageText.length > 50 ? messageText.slice(0, 50) + "..." : messageText;
     await createNotification({
@@ -345,6 +362,7 @@ export const notifyOnPatientMessage = async (patientName = "Patient", messageTex
       type: "patient_message",
       title: `New Patient Inquiry: ${patientName || "Patient"}`,
       message: textSnippet,
+      messageId,
       patientName: patientName || "",
       href: "/admin/messages?tab=patient_inquiries",
     });

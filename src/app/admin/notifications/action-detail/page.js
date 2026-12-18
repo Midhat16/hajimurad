@@ -7,10 +7,6 @@ import {
   getDoc,
   updateDoc,
   onSnapshot,
-  collection,
-  query,
-  where,
-  getDocs,
   serverTimestamp,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -30,7 +26,19 @@ import {
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
-import { getWhatsAppAppointmentUrl } from "@/lib/whatsappHelper";
+import {
+  getWhatsAppAppointmentUrl,
+  handleWhatsAppLinkClick,
+} from "@/lib/whatsappHelper";
+import {
+  appointmentStatusLabel,
+  normalizeAppointmentStatus,
+} from "@/lib/appointmentStatus.mjs";
+import {
+  markAppointmentLinkedRead,
+  markReadTargets,
+} from "@/lib/notificationReadSync";
+import { MessageSquare } from "lucide-react";
 
 function ActionDetailClient() {
   const searchParams = useSearchParams();
@@ -54,8 +62,7 @@ function ActionDetailClient() {
       return;
     }
 
-    // Auto-mark activityLog doc as read in Firestore
-    updateDoc(doc(db, "activityLog", logId), { read: true, is_read: true }).catch(
+    markReadTargets([{ collectionName: "activityLog", id: logId }]).catch(
       (err) => console.warn("Notice: activityLog read update handled:", err)
     );
 
@@ -66,22 +73,12 @@ function ActionDetailClient() {
           const data = snap.data();
           setLogData({ id: snap.id, ...data });
 
-          // Cross-mark matching notification by appointmentId if available
           if (data.appointmentId) {
-            const qNotifs = query(
-              collection(db, "notifications"),
-              where("appointmentId", "==", data.appointmentId)
+            markAppointmentLinkedRead(data.appointmentId, {
+              recipientType: "admin",
+            }).catch((err) =>
+              console.warn("Notice: linked read sync handled:", err)
             );
-            getDocs(qNotifs)
-              .then((snapNotifs) => {
-                snapNotifs.docs.forEach((d) => {
-                  updateDoc(doc(db, "notifications", d.id), {
-                    is_read: true,
-                    read: true,
-                  }).catch(() => {});
-                });
-              })
-              .catch(() => {});
           }
 
           // Fetch associated appointment data
@@ -113,20 +110,21 @@ function ActionDetailClient() {
     try {
       await updateDoc(doc(db, "appointments", apptData.id), {
         status: "confirmed",
+        read: true,
+        is_read: true,
         updatedAt: serverTimestamp(),
       });
+      await markAppointmentLinkedRead(apptData.id, {
+        recipientType: "admin",
+      }).catch((err) => console.warn("Linked read sync notice:", err));
+      setApptData((prev) => (prev ? { ...prev, status: "confirmed" } : prev));
 
-      const docName = logData?.doctorName || apptData.doctor || "Admin";
       await updateDoc(doc(db, "activityLog", logId), {
         action: "accepted",
         details: "Accepted appointment",
+        read: true,
+        is_read: true,
       }).catch(() => {});
-
-      // WhatsApp trigger
-      const waUrl = getWhatsAppAppointmentUrl("confirmed", apptData);
-      if (waUrl && typeof window !== "undefined") {
-        window.open(waUrl, "_blank");
-      }
     } catch (err) {
       console.warn("Error accepting appointment:", err);
     } finally {
@@ -141,19 +139,21 @@ function ActionDetailClient() {
     try {
       await updateDoc(doc(db, "appointments", apptData.id), {
         status: "cancelled",
+        read: true,
+        is_read: true,
         updatedAt: serverTimestamp(),
       });
+      await markAppointmentLinkedRead(apptData.id, {
+        recipientType: "admin",
+      }).catch((err) => console.warn("Linked read sync notice:", err));
+      setApptData((prev) => (prev ? { ...prev, status: "cancelled" } : prev));
 
       await updateDoc(doc(db, "activityLog", logId), {
         action: "rejected",
         details: "Rejected appointment",
+        read: true,
+        is_read: true,
       }).catch(() => {});
-
-      // WhatsApp trigger
-      const waUrl = getWhatsAppAppointmentUrl("cancelled", apptData);
-      if (waUrl && typeof window !== "undefined") {
-        window.open(waUrl, "_blank");
-      }
     } catch (err) {
       console.warn("Error rejecting appointment:", err);
     } finally {
@@ -177,21 +177,23 @@ function ActionDetailClient() {
         date: rescheduleDate,
         time: rescheduleTime,
         status: "rescheduled",
+        read: true,
+        is_read: true,
         updatedAt: serverTimestamp(),
       });
+      await markAppointmentLinkedRead(apptData.id, {
+        recipientType: "admin",
+      }).catch((err) => console.warn("Linked read sync notice:", err));
+      setApptData({ ...updatedAppt, status: "rescheduled" });
 
       await updateDoc(doc(db, "activityLog", logId), {
         action: "rescheduled",
         details: `Rescheduled to ${rescheduleDate} at ${rescheduleTime}`,
+        read: true,
+        is_read: true,
       }).catch(() => {});
 
       setShowRescheduleModal(false);
-
-      // WhatsApp trigger
-      const waUrl = getWhatsAppAppointmentUrl("rescheduled", updatedAppt);
-      if (waUrl && typeof window !== "undefined") {
-        window.open(waUrl, "_blank");
-      }
     } catch (err) {
       console.warn("Error rescheduling appointment:", err);
     } finally {
@@ -333,16 +335,16 @@ function ActionDetailClient() {
             </h3>
             <span
               className={`text-xs font-black uppercase px-3 py-1 rounded-full border ${
-                apptData.status === "confirmed"
+                normalizeAppointmentStatus(apptData.status) === "confirmed"
                   ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                  : apptData.status === "cancelled"
+                  : normalizeAppointmentStatus(apptData.status) === "cancelled"
                   ? "bg-rose-50 text-rose-700 border-rose-200"
-                  : apptData.status === "rescheduled"
+                  : normalizeAppointmentStatus(apptData.status) === "rescheduled"
                   ? "bg-amber-50 text-amber-700 border-amber-200"
                   : "bg-sky-50 text-sky-700 border-sky-200"
               }`}
             >
-              Current Status: {apptData.status || "pending"}
+              Current Status: {appointmentStatusLabel(apptData.status)}
             </span>
           </div>
 
@@ -415,6 +417,26 @@ function ActionDetailClient() {
 
           {/* Action Buttons */}
           <div className="border-t border-slate-100 pt-6 flex items-center justify-end gap-3 flex-wrap">
+            {apptData.phone && (
+              <a
+                href={getWhatsAppAppointmentUrl(
+                  normalizeAppointmentStatus(apptData.status),
+                  apptData
+                )}
+                onClick={(event) =>
+                  handleWhatsAppLinkClick(
+                    event,
+                    getWhatsAppAppointmentUrl(
+                      normalizeAppointmentStatus(apptData.status),
+                      apptData
+                    )
+                  )
+                }
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold hover:bg-emerald-100 transition-all shadow-xs cursor-pointer"
+              >
+                <MessageSquare className="w-4 h-4" /> WhatsApp Patient
+              </a>
+            )}
             <button
               onClick={handleAccept}
               disabled={isProcessing}

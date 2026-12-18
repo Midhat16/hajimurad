@@ -12,10 +12,27 @@ import {
   updateDoc,
   addDoc,
   serverTimestamp,
+  getDocs,
+  query,
+  where,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import DoctorNotificationBell from "@/components/doctor/DoctorNotificationBell";
 import { notifyOnDoctorAction, notifyPatientOfStatusChange } from "@/lib/notificationService";
+import {
+  appointmentStatusLabel,
+  matchesAppointmentStatusFilter,
+  normalizeAppointmentStatus,
+} from "@/lib/appointmentStatus.mjs";
+import {
+  markAllDoctorNotificationsRead,
+  markAppointmentLinkedRead,
+  markDoctorNotificationRead,
+} from "@/lib/notificationReadSync";
+import {
+  getWhatsAppAppointmentUrl,
+  handleWhatsAppLinkClick,
+} from "@/lib/whatsappHelper";
 import { siteConfirm, siteAlert } from "@/components/SiteDialogProvider";
 import {
   Bell,
@@ -175,10 +192,12 @@ export default function DoctorNotificationsPage() {
       id: n.id,
       collectionName: "notifications",
       type: n.type || "appointment",
+      appointmentId: n.appointmentId || "",
+      messageId: n.messageId || "",
       title: n.title || "Notification",
       message: n.message || "",
       status: n.message?.toLowerCase().includes("accept") ? "confirmed" : n.message?.toLowerCase().includes("reject") ? "cancelled" : "pending",
-      is_read: n.is_read === true,
+      is_read: n.is_read === true || n.read === true || n.readByDoctor === true,
       timestamp: n.createdAt,
       rawTime,
     });
@@ -186,12 +205,22 @@ export default function DoctorNotificationsPage() {
 
   appointmentsDocs.forEach((appt) => {
     const rawTime = appt.createdAt?.seconds ? appt.createdAt.seconds * 1000 : Date.now();
-    const st = (appt.status || "pending").toLowerCase();
+    const st = normalizeAppointmentStatus(appt.status);
     const mapKey = `appt-${appt.id}`;
-    if (!doctorNotifMap.has(mapKey)) {
+    const existingAppointment = Array.from(doctorNotifMap.values()).find(
+      (item) => item.appointmentId === appt.id
+    );
+    if (existingAppointment) {
+      existingAppointment.appt = appt;
+      existingAppointment.status = st;
+      existingAppointment.is_read =
+        existingAppointment.is_read &&
+        (appt.readByDoctor === true || appt.read === true || appt.is_read === true);
+    } else if (!doctorNotifMap.has(mapKey)) {
       doctorNotifMap.set(mapKey, {
         id: appt.id,
         collectionName: "appointments",
+        appointmentId: appt.id,
         type: "appointment",
         appt: appt,
         title: `Appointment Request: ${appt.name || "Patient"}`,
@@ -209,10 +238,20 @@ export default function DoctorNotificationsPage() {
     const rawTime = log.timestamp?.seconds ? log.timestamp.seconds * 1000 : Date.now();
     const act = (log.action || "").toLowerCase();
     const mapKey = `log-${log.id}`;
-    if (!doctorNotifMap.has(mapKey)) {
+    const existingLogAppointment = log.appointmentId
+      ? Array.from(doctorNotifMap.values()).find(
+          (item) => item.appointmentId === log.appointmentId
+        )
+      : null;
+    if (existingLogAppointment) {
+      existingLogAppointment.is_read =
+        existingLogAppointment.is_read &&
+        (log.readByDoctor === true || log.read === true || log.is_read === true);
+    } else if (!doctorNotifMap.has(mapKey)) {
       doctorNotifMap.set(mapKey, {
         id: log.id,
         collectionName: "activityLog",
+        appointmentId: log.appointmentId || "",
         type: "action",
         title: `Action Log: Appointment ${act.toUpperCase()}`,
         message: log.message || `You ${act} appointment for ${log.patientName || "Patient"}`,
@@ -230,22 +269,26 @@ export default function DoctorNotificationsPage() {
 
   const unreadCount = fullDoctorStream.filter((n) => !n.is_read).length;
 
-  const filteredNotifs = fullDoctorStream.filter((item) => {
-    if (activeFilter === "all") return true;
-    return item.status === activeFilter;
-  });
+  const filteredNotifs = fullDoctorStream.filter((item) =>
+    matchesAppointmentStatusFilter({ status: item.status }, activeFilter)
+  );
 
-  // Mark single item read
   const handleMarkRead = async (item) => {
-    if (item.is_read) return;
+    if (!item || item.is_read) return;
     try {
-      await updateDoc(doc(db, item.collectionName, item.id), {
-        is_read: true,
-        read: true,
-        readByDoctor: true,
+      await markDoctorNotificationRead(item, {
+        notifications: notificationsDocs,
+        appointments: appointmentsDocs,
+        activityLogs: activityLogsDocs,
+        doctorMessages: [],
       });
     } catch (err) {
       console.warn("Error marking read:", err);
+      await siteAlert({
+        title: "Could Not Mark Read",
+        message: "Notification ko read mark nahi kiya ja saka. Dobara try karein.",
+        type: "danger",
+      });
     }
   };
 
@@ -274,26 +317,37 @@ export default function DoctorNotificationsPage() {
     });
   };
 
-  // Mark all read
   const handleMarkAllRead = async () => {
     try {
-      const docKey = doctorId || (doctorProfile?.name || "").toLowerCase().trim() || "doc";
+      const doctorNameClean = (doctorProfile?.name || "").toLowerCase().trim();
+      const messageSnap = await getDocs(collection(db, "doctor_messages"));
+      const doctorMessages = messageSnap.docs
+        .map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }))
+        .filter(
+          (msg) =>
+            msg.sender_type === "admin" &&
+            ((msg.doctorId && doctorId && msg.doctorId === doctorId) ||
+              (msg.doctorName &&
+                doctorNameClean &&
+                msg.doctorName.toLowerCase().includes(doctorNameClean)))
+        );
+      await markAllDoctorNotificationsRead({
+        notifications: notificationsDocs,
+        appointments: appointmentsDocs,
+        activityLogs: activityLogsDocs,
+        doctorMessages,
+      });
+      const docKey = doctorId || doctorNameClean || "doc";
       if (typeof window !== "undefined") {
         localStorage.setItem(`doctor_last_seen_notifs_${docKey}`, String(Date.now()));
       }
-
-      const unreadItems = fullDoctorStream.filter((n) => !n.is_read);
-      await Promise.all(
-        unreadItems.map((n) =>
-          updateDoc(doc(db, n.collectionName, n.id), {
-            is_read: true,
-            read: true,
-            readByDoctor: true,
-          })
-        )
-      );
     } catch (err) {
       console.warn("Error marking all read:", err);
+      await siteAlert({
+        title: "Could Not Mark All Read",
+        message: "Tamam notifications ko read mark nahi kiya ja saka. Dobara try karein.",
+        type: "danger",
+      });
     }
   };
 
@@ -313,7 +367,8 @@ export default function DoctorNotificationsPage() {
         service: appt.service || "",
         details: details,
         message: message,
-        read: true,
+        read: false,
+        is_read: false,
         readByDoctor: true,
         timestamp: serverTimestamp(),
       });
@@ -329,10 +384,11 @@ export default function DoctorNotificationsPage() {
       await updateDoc(doc(db, "appointments", item.id), {
         status: "confirmed",
         readByDoctor: true,
-        read: true,
-        is_read: true,
         updatedAt: serverTimestamp(),
       });
+      await markAppointmentLinkedRead(item.id, { recipientType: "doctor" }).catch(
+        (err) => console.warn("Doctor linked read sync notice:", err)
+      );
       const apptData = item.appt || { id: item.id, name: item.patientName, phone: item.phone, email: item.email };
       await logActivity("accepted", apptData);
       await notifyOnDoctorAction("accepted", apptData, doctorProfile?.name || "Doctor");
@@ -358,10 +414,11 @@ export default function DoctorNotificationsPage() {
       await updateDoc(doc(db, "appointments", item.id), {
         status: "cancelled",
         readByDoctor: true,
-        read: true,
-        is_read: true,
         updatedAt: serverTimestamp(),
       });
+      await markAppointmentLinkedRead(item.id, { recipientType: "doctor" }).catch(
+        (err) => console.warn("Doctor linked read sync notice:", err)
+      );
       const apptData = item.appt || { id: item.id, name: item.patientName, phone: item.phone, email: item.email };
       await logActivity("rejected", apptData);
       await notifyOnDoctorAction("rejected", apptData, doctorProfile?.name || "Doctor");
@@ -653,13 +710,13 @@ export default function DoctorNotificationsPage() {
                 <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Requested Treatment</span>
                 <span className="text-sm font-extrabold text-[var(--iris)]">{detailModal.appt.service || "Eye Treatment"}</span>
               </div>
-              <span className={`px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider border ${detailModal.appt.status === "confirmed"
+              <span className={`px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider border ${normalizeAppointmentStatus(detailModal.appt.status) === "confirmed" || normalizeAppointmentStatus(detailModal.appt.status) === "rescheduled"
                 ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                : detailModal.appt.status === "cancelled"
+                : normalizeAppointmentStatus(detailModal.appt.status) === "cancelled"
                   ? "bg-rose-50 text-rose-700 border-rose-200"
                   : "bg-amber-50 text-amber-700 border-amber-200"
                 }`}>
-                {detailModal.appt.status || "pending"}
+                {appointmentStatusLabel(detailModal.appt.status)}
               </span>
             </div>
 
@@ -736,9 +793,19 @@ export default function DoctorNotificationsPage() {
             <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
               {detailModal.appt.phone && (
                 <a
-                  href={`https://wa.me/${detailModal.appt.phone.replace(/\D/g, "").replace(/^0/, "92")}?text=${encodeURIComponent("Hello! This is regarding your appointment at Eye Hospital.")}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href={getWhatsAppAppointmentUrl(
+                    normalizeAppointmentStatus(detailModal.appt.status),
+                    detailModal.appt
+                  )}
+                  onClick={(event) =>
+                    handleWhatsAppLinkClick(
+                      event,
+                      getWhatsAppAppointmentUrl(
+                        normalizeAppointmentStatus(detailModal.appt.status),
+                        detailModal.appt
+                      )
+                    )
+                  }
                   className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer"
                 >
                   <MessageSquare className="w-4 h-4" /> WhatsApp Patient
@@ -746,7 +813,7 @@ export default function DoctorNotificationsPage() {
               )}
 
               <div className="flex items-center gap-2 ml-auto">
-                {detailModal.appt.status === "pending" && (
+                {normalizeAppointmentStatus(detailModal.appt.status) === "pending" && (
                   <>
                     <button
                       onClick={() => {

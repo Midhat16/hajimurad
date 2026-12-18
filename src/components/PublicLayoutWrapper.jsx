@@ -15,6 +15,10 @@ const EveningServicesPopup = dynamic(() => import("@/components/EveningServicesP
 const MobileBottomBar = dynamic(() => import("@/components/MobileBottomBar"), {
   ssr: false,
 });
+const FloatingWhatsAppButton = dynamic(
+  () => import("@/components/FloatingWhatsAppButton"),
+  { ssr: false }
+);
 
 export default function PublicLayoutWrapper({ children }) {
   const pathname = usePathname();
@@ -43,6 +47,7 @@ export default function PublicLayoutWrapper({ children }) {
       {mounted && (
         <>
           <MobileBottomBar />
+          <FloatingWhatsAppButton />
           <AppointmentModal />
           <EveningServicesPopup />
         </>
