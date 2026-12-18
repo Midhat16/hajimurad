@@ -6,11 +6,15 @@ import { motion } from "framer-motion";
 import { Trophy, Users, Award, ShieldCheck, HeartHandshake, Eye } from "lucide-react";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const DEFAULT_WHY_CONTENT = {
   badgeText: "Pioneering Vision Science",
+  badgeTextUr: "بینائی کی سائنس میں پیش پیش",
   heading: "Why Choose Haji Murad Eye Hospital Trust Gujranwala",
+  headingUr: "حاجی مراد آئی ہسپتال ٹرسٹ گوجرانوالہ ہی کیوں منتخب کریں",
   description: "Haji Murad Eye Hospital is not just an eye hospital; it is a specialized center of vision science. We combine decades of experience with advanced diagnostics to resolve vision issues before they disrupt your life.",
+  descriptionUr: "حاجی مراد آئی ہسپتال صرف ایک آنکھوں کا ہسپتال نہیں؛ یہ بینائی کی سائنس کا خصوصی مرکز ہے۔ ہم دہائیوں کے تجربے کو جدید تشخیص کے ساتھ یکجا کر کے بینائی کے مسائل کو آپ کی زندگی متاثر کرنے سے پہلے حل کرتے ہیں۔",
   yearsExperience: "25+",
   successfulSurgeries: "45,000+",
   certifiedSpecialists: "18+",
@@ -18,15 +22,21 @@ const DEFAULT_WHY_CONTENT = {
   points: [
     {
       title: "Proper patient care",
+      titleUr: "مریضوں کی مناسب دیکھ بھال",
       description: "Every laser and scanning machine we utilize is modern, high-precision equipment meeting international safety and clinical standards.",
+      descriptionUr: "ہماری استعمال کردہ ہر لیزر اور اسکیننگ مشین جدید، اعلیٰ درستگی والی ہے اور بین الاقوامی حفاظتی و طبی معیارات پر پوری اترتی ہے۔",
     },
     {
       title: "Early diagnosis & management",
+      titleUr: "جلد تشخیص اور علاج",
       description: "Personalized outpatient care plans and dedicated post-operative follow-up support for all surgical procedures.",
+      descriptionUr: "تمام جراحی طریقوں کے لیے ذاتی نوعیت کے آؤٹ پیشنٹ دیکھ بھال کے منصوبے اور آپریشن کے بعد خصوصی فالو اپ سپورٹ۔",
     },
     {
       title: "Basic to advance treatment",
+      titleUr: "بنیادی سے جدید علاج تک",
       description: "Using high-resolution wavefront imaging to construct highly precise customized profiles for your eyes.",
+      descriptionUr: "آپ کی آنکھوں کے لیے انتہائی درست حسب ضرورت پروفائل بنانے کے لیے اعلیٰ ریزولوشن ویو فرنٹ امیجنگ کا استعمال۔",
     },
   ],
 };
@@ -34,6 +44,7 @@ const DEFAULT_WHY_CONTENT = {
 const POINT_ICONS = [ShieldCheck, HeartHandshake, Eye];
 
 export default function WhyChooseUs() {
+  const { t, pick } = useLanguage();
   const [content, setContent] = useState(DEFAULT_WHY_CONTENT);
   const [loading, setLoading] = useState(true);
 
@@ -46,6 +57,11 @@ export default function WhyChooseUs() {
           setContent({
             ...DEFAULT_WHY_CONTENT,
             ...data,
+            // Urdu fields come only from Firestore here: inheriting the
+            // code-default Urdu would mismatch custom English text.
+            badgeTextUr: data.badgeTextUr || "",
+            headingUr: data.headingUr || "",
+            descriptionUr: data.descriptionUr || "",
             points: data.points && data.points.length > 0 ? data.points : DEFAULT_WHY_CONTENT.points,
           });
         }
@@ -80,13 +96,13 @@ export default function WhyChooseUs() {
               className="space-y-3"
             >
               <span className="inline-block text-[11px] font-bold tracking-widest text-[var(--iris)] uppercase bg-white px-3.5 py-1.5 rounded-full border border-[var(--line)] shadow-xs mb-3">
-                {content.badgeText}
+                {pick(content, "badgeText")}
               </span>
               <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#2B1F1A] tracking-tight leading-tight">
-                {content.heading}
+                {pick(content, "heading")}
               </h2>
               <p className="text-sm sm:text-base text-[var(--slate)] leading-relaxed font-medium max-w-2xl">
-                {content.description}
+                {pick(content, "description")}
               </p>
             </motion.div>
 
@@ -132,10 +148,10 @@ export default function WhyChooseUs() {
                     </div>
                     <div>
                       <h3 className="text-base sm:text-lg font-bold text-[#2B1F1A]">
-                        {point.title}
+                        {pick(point, "title")}
                       </h3>
                       <p className="mt-1 text-xs sm:text-sm text-[var(--slate)] leading-relaxed font-medium">
-                        {point.description}
+                        {pick(point, "description")}
                       </p>
                     </div>
                   </motion.div>
@@ -159,10 +175,10 @@ export default function WhyChooseUs() {
                     <Trophy className="w-4 h-4" />
                   </div>
                   <div className="text-xl sm:text-2xl font-extrabold text-[#2B1F1A] tracking-tight">
-                    {content.yearsExperience || "Coming Soon"}
+                    {content.yearsExperience || t("why.comingSoon")}
                   </div>
                   <p className="text-[9px] sm:text-[10px] font-bold text-[var(--iris)] uppercase tracking-wider leading-none">
-                    Years of Expertise
+                    {t("why.yearsLabel")}
                   </p>
                 </motion.div>
 
@@ -179,10 +195,10 @@ export default function WhyChooseUs() {
                     <Users className="w-4 h-4" />
                   </div>
                   <div className="text-xl sm:text-2xl font-extrabold text-[#2B1F1A] tracking-tight">
-                    {content.successfulSurgeries || "Coming Soon"}
+                    {content.successfulSurgeries || t("why.comingSoon")}
                   </div>
                   <p className="text-[9px] sm:text-[10px] font-bold text-[var(--iris)] uppercase tracking-wider leading-none">
-                    Successful Surgeries
+                    {t("why.surgeriesLabel")}
                   </p>
                 </motion.div>
 
@@ -199,10 +215,10 @@ export default function WhyChooseUs() {
                     <Award className="w-4 h-4" />
                   </div>
                   <div className="text-xl sm:text-2xl font-extrabold text-[#2B1F1A] tracking-tight">
-                    {content.certifiedSpecialists || "Coming Soon"}
+                    {content.certifiedSpecialists || t("why.comingSoon")}
                   </div>
                   <p className="text-[9px] sm:text-[10px] font-bold text-[var(--iris)] uppercase tracking-wider leading-none">
-                    Certified Specialists
+                    {t("why.specialistsLabel")}
                   </p>
                 </motion.div>
 
@@ -219,10 +235,10 @@ export default function WhyChooseUs() {
                     <ShieldCheck className="w-4 h-4" />
                   </div>
                   <div className="text-xl sm:text-2xl font-extrabold text-[#2B1F1A] tracking-tight">
-                    {content.patientSuccessRate || "Coming Soon"}
+                    {content.patientSuccessRate || t("why.comingSoon")}
                   </div>
                   <p className="text-[9px] sm:text-[10px] font-bold text-[var(--iris)] uppercase tracking-wider leading-none">
-                    Patient Success Rate
+                    {t("why.successRateLabel")}
                   </p>
                 </motion.div>
               </div>

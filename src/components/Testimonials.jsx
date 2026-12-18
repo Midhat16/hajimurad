@@ -12,6 +12,7 @@ import {
   isDirectVideoUrl,
   getYoutubeEmbedUrl,
 } from "@/lib/cloudinaryVideoUtil";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const YoutubeSvg = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4 shrink-0">
@@ -33,26 +34,26 @@ const FacebookSvg = () => (
   </svg>
 );
 
-function renderTestimonialVideoButton(url) {
+function renderTestimonialVideoButton(url, t) {
   if (!url || typeof url !== "string") return null;
   const targetUrl = url.trim();
   if (!targetUrl) return null;
 
   const lower = targetUrl.toLowerCase();
-  let label = "Watch Video";
+  let label = t("testimonials.watchVideo");
   let iconElement = <Play className="w-4 h-4 shrink-0 fill-current" />;
   let bgClasses = "bg-[#1E1433] text-white hover:opacity-95 shadow-md border border-white/20";
 
   if (lower.includes("youtube.com") || lower.includes("youtu.be")) {
-    label = "Watch on YouTube";
+    label = t("testimonials.watchYoutube");
     iconElement = <YoutubeSvg />;
     bgClasses = "bg-red-600 hover:bg-red-700 text-white shadow-md shadow-red-600/20 border border-red-500";
   } else if (lower.includes("instagram.com") || lower.includes("instagr.am")) {
-    label = "Watch on Instagram";
+    label = t("testimonials.watchInstagram");
     iconElement = <InstagramSvg />;
     bgClasses = "bg-[#1E1433] hover:opacity-95 text-white shadow-md border border-pink-400";
   } else if (lower.includes("facebook.com") || lower.includes("fb.watch")) {
-    label = "Watch on Facebook";
+    label = t("testimonials.watchFacebook");
     iconElement = <FacebookSvg />;
     bgClasses = "bg-blue-600 hover:bg-blue-700 text-white shadow-md border border-blue-500";
   }
@@ -66,12 +67,13 @@ function renderTestimonialVideoButton(url) {
     >
       {iconElement}
       <span>{label}</span>
-      <ExternalLink className="w-3.5 h-3.5 opacity-80 shrink-0 ml-0.5" />
+      <ExternalLink className="w-3.5 h-3.5 opacity-80 shrink-0 ms-0.5" />
     </a>
   );
 }
 
 function TestimonialVideoDisplay({
+  t,
   videoUrl,
   posterUrl,
   title,
@@ -167,10 +169,10 @@ function TestimonialVideoDisplay({
               )}
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/35 group-hover:bg-black/20 transition-colors p-2">
                 <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#C4232C] hover:bg-[#a81c24] text-white flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform duration-300 border-2 border-white/80">
-                  <Play className="w-7 h-7 sm:w-8 sm:h-8 fill-white text-white ml-1" />
+                  <Play className="w-7 h-7 sm:w-8 sm:h-8 fill-white text-white ms-1" />
                 </div>
                 <span className="text-xs font-extrabold text-white bg-black/60 px-3 py-1 rounded-full backdrop-blur-xs border border-white/20">
-                  Click to Play Video
+                  {t("testimonials.clickPlay")}
                 </span>
               </div>
             </div>
@@ -212,10 +214,10 @@ function TestimonialVideoDisplay({
               )}
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/35 group-hover:bg-black/20 transition-colors p-2">
                 <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#C4232C] hover:bg-[#a81c24] text-white flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform duration-300 border-2 border-white/80">
-                  <Play className="w-7 h-7 sm:w-8 sm:h-8 fill-white text-white ml-1" />
+                  <Play className="w-7 h-7 sm:w-8 sm:h-8 fill-white text-white ms-1" />
                 </div>
                 <span className="text-xs font-extrabold text-white bg-black/60 px-3 py-1 rounded-full backdrop-blur-xs border border-white/20">
-                  Play Video
+                  {t("testimonials.playVideo")}
                 </span>
               </div>
             </div>
@@ -233,6 +235,7 @@ function TestimonialVideoDisplay({
 }
 
 export default function Testimonials() {
+  const { t, pick } = useLanguage();
   const [testimonials, setTestimonials] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -422,9 +425,10 @@ export default function Testimonials() {
     return name.slice(0, 2).toUpperCase();
   };
 
-  const patientName = currentItem?.patientName || currentItem?.name || "Patient";
-  const procedureTitle = currentItem?.title || currentItem?.procedure;
-  const storyText = currentItem?.story || currentItem?.quote;
+  const patientName =
+    pick(currentItem, "patientName") || pick(currentItem, "name") || t("testimonials.patient");
+  const procedureTitle = pick(currentItem, "title") || pick(currentItem, "procedure");
+  const storyText = pick(currentItem, "story") || pick(currentItem, "quote");
   const hasAgeOrDate = Boolean(currentItem?.age || currentItem?.date);
 
   return (
@@ -437,13 +441,13 @@ export default function Testimonials() {
         {/* Section Header */}
         <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
           <span className="inline-block text-[11px] font-bold tracking-widest text-[var(--iris)] uppercase bg-[var(--fog)] px-3.5 py-1.5 rounded-full border border-[var(--line)] shadow-xs mb-3">
-            Patient Stories
+            {t("testimonials.badge")}
           </span>
           <h2 className="mt-3 text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#2B1F1A] tracking-tight leading-tight">
-            Restored Sight, Transformed Lives
+            {t("testimonials.heading")}
           </h2>
           <p className="mt-2.5 text-sm sm:text-base text-[var(--slate)]">
-            Read first-hand accounts from patients who trusted Haji Murad with their most precious sense.
+            {t("testimonials.sub")}
           </p>
         </div>
 
@@ -474,10 +478,10 @@ export default function Testimonials() {
                 className="w-full glass-card bg-white rounded-[28px] p-6 sm:p-8 lg:p-10 border border-[var(--line)] shadow-md relative flex flex-col md:flex-row gap-6 sm:gap-8 items-center cursor-grab active:cursor-grabbing select-none"
               >
                 {/* Floating Quotation Icon */}
-                <Quote className="absolute top-5 right-6 w-12 h-12 text-[var(--fog)] rotate-180 pointer-events-none hidden sm:block" />
+                <Quote className="absolute top-5 end-6 w-12 h-12 text-[var(--fog)] rotate-180 pointer-events-none hidden sm:block" />
 
                 {/* Left side: Profile Initials/Avatar and Details */}
-                <div className="flex flex-col items-center flex-shrink-0 md:border-r md:border-[var(--line)] md:pr-6 md:w-[200px]">
+                <div className="flex flex-col items-center flex-shrink-0 md:border-e md:border-[var(--line)] md:pe-6 md:w-[200px]">
                   <div className="w-16 h-16 rounded-full bg-[#1E1433] flex items-center justify-center text-white text-xl font-bold shadow-sm overflow-hidden flex-shrink-0">
                     {currentItem?.imageUrl ? (
                       <Image
@@ -499,7 +503,7 @@ export default function Testimonials() {
 
                   {hasAgeOrDate && (
                     <p className="text-xs font-semibold text-[var(--slate)] mt-1">
-                      {currentItem?.age ? `Age ${currentItem.age}` : ""}
+                      {currentItem?.age ? t("testimonials.age", { age: currentItem.age }) : ""}
                       {currentItem?.age && currentItem?.date ? " • " : ""}
                       {currentItem?.date || ""}
                     </p>
@@ -514,10 +518,10 @@ export default function Testimonials() {
                 </div>
 
                 {/* Right side: Quote and Procedure Details */}
-                <div className="flex-1 text-center md:text-left space-y-4">
+                <div className="flex-1 text-center md:text-start space-y-4">
                   {procedureTitle && (
                     <div className="inline-block bg-[var(--fog)] px-3 py-1 rounded-full text-xs font-bold text-[var(--iris)] border border-[var(--line)]">
-                      Procedure: {procedureTitle}
+                      {t("testimonials.procedure")}: {procedureTitle}
                     </div>
                   )}
                   {storyText && (
@@ -526,6 +530,7 @@ export default function Testimonials() {
                     </p>
                   )}
                   <TestimonialVideoDisplay
+                    t={t}
                     key={`video-${currentItem?.id || activeIndex}`}
                     videoUrl={currentItem?.videoUrl || currentItem?.videoLink}
                     posterUrl={currentItem?.imageUrl}
@@ -549,9 +554,9 @@ export default function Testimonials() {
                 whileTap={{ scale: 0.9 }}
                 onClick={handleManualPrev}
                 className="p-3 rounded-full border border-[var(--line)] bg-white text-[#2B1F1A] hover:text-[var(--iris)] hover:border-[var(--iris)] shadow-sm transition-colors cursor-pointer"
-                aria-label="Previous testimonial"
+                aria-label={t("testimonials.prev")}
               >
-                <ChevronLeft className="w-5 h-5" />
+                <ChevronLeft className="w-5 h-5 rtl:-scale-x-100" />
               </motion.button>
 
               {/* Pagination Dots */}
@@ -563,7 +568,7 @@ export default function Testimonials() {
                     className={`h-2.5 rounded-full transition-all duration-300 cursor-pointer ${
                       idx === activeIndex ? "w-6 bg-[var(--ink)]" : "w-2.5 bg-[var(--line)] hover:bg-[var(--iris)]"
                     }`}
-                    aria-label={`Go to slide ${idx + 1}`}
+                    aria-label={t("testimonials.goSlide", { n: idx + 1 })}
                   />
                 ))}
               </div>
@@ -574,9 +579,9 @@ export default function Testimonials() {
                 whileTap={{ scale: 0.9 }}
                 onClick={handleManualNext}
                 className="p-3 rounded-full border border-slate-200 bg-white text-slate-600 hover:text-medical-blue hover:border-medical-blue/30 shadow-sm transition-colors cursor-pointer"
-                aria-label="Next testimonial"
+                aria-label={t("testimonials.next")}
               >
-                <ChevronRight className="w-5 h-5" />
+                <ChevronRight className="w-5 h-5 rtl:-scale-x-100" />
               </motion.button>
 
             </div>

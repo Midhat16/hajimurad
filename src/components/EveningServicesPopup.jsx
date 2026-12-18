@@ -3,8 +3,10 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Clock, Moon, Sparkles, ArrowRight } from "lucide-react";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function EveningServicesPopup() {
+  const { t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
@@ -72,9 +74,9 @@ export default function EveningServicesPopup() {
             <button
               type="button"
               onClick={handleClose}
-              className="absolute top-2.5 right-2.5 sm:top-4 sm:right-4 p-1.5 sm:p-2 rounded-full bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 transition-all cursor-pointer shadow-xs z-50 hover:scale-110 active:scale-95"
-              aria-label="Close Announcement"
-              title="Close (Esc)"
+              className="absolute top-2.5 end-2.5 sm:top-4 sm:end-4 p-1.5 sm:p-2 rounded-full bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 transition-all cursor-pointer shadow-xs z-50 hover:scale-110 active:scale-95"
+              aria-label={t("popup.close")}
+              title={t("popup.closeEsc")}
             >
               <X className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
@@ -91,20 +93,20 @@ export default function EveningServicesPopup() {
               {/* Announcement Badge */}
               <div className="flex justify-center mb-2">
                 <span className="inline-flex items-center gap-1.5 bg-purple-50 border border-purple-200 text-purple-900 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full shadow-xs">
-                  <Clock className="w-3 h-3 text-purple-600" /> Special Announcement
+                  <Clock className="w-3 h-3 text-purple-600" /> {t("popup.specialAnnouncement")}
                 </span>
               </div>
 
               {/* Title & Announcement Body */}
               <h3 className="text-lg sm:text-2xl font-black text-[#0A192F] tracking-tight leading-snug mb-2 break-words max-w-full px-1">
-                Evening Services <br />
+                {t("popup.titleLine1")} <br />
                 <span className="text-purple-600">
-                  Coming Soon!
+                  {t("popup.titleLine2")}
                 </span>
               </h3>
 
               <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed mb-4 sm:mb-5 w-full px-1 break-words">
-                We are expanding our consultation hours for your convenience. Specialized evening OPD hospital services and diagnostic services will be launching soon at Haji Murad Eye Hospital Trust Gujranwala.
+                {t("popup.body")}
               </p>
             </div>
 
@@ -115,8 +117,8 @@ export default function EveningServicesPopup() {
                 onClick={handleClose}
                 className="w-full bg-[#1E1433] hover:bg-[#2A1C47] text-white font-extrabold text-xs sm:text-sm py-3 px-5 rounded-xl shadow-md transition-all transform hover:scale-[1.01] active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
               >
-                <span>Got It, Thank You</span>
-                <ArrowRight className="w-4 h-4 text-[#5EEAD4]" />
+                <span>{t("popup.gotIt")}</span>
+                <ArrowRight className="w-4 h-4 text-[#5EEAD4] rtl:-scale-x-100" />
               </button>
             </div>
           </motion.div>

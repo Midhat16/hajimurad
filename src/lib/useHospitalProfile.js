@@ -6,8 +6,38 @@ import { db } from "@/lib/firebase";
 
 export const DEFAULT_HOSPITAL_PROFILE = {
   hospitalName: "Haji Murad Eye Hospital Trust Gujranwala",
+  hospitalNameUr: "",
   logoUrl: "/images/logo.png",
 };
+
+// Brand lines for header/footer. English mode keeps the existing
+// formatBrandName split. Urdu mode uses the admin-filled hospitalNameUr
+// when present, otherwise the dictionary default Urdu name; Firestore
+// data itself is never overwritten.
+export function getLocalizedBrand(profile, lang, t) {
+  if (lang === "ur") {
+    const urduName = (profile?.hospitalNameUr || "").trim();
+    if (urduName) {
+      return { mainFirst: urduName, mainHighlight: "", sub: "", subLine1: "", subLine2: "" };
+    }
+    return {
+      mainFirst: t("brand.main"),
+      mainHighlight: "",
+      sub: t("brand.sub"),
+      subLine1: t("brand.sub"),
+      subLine2: "",
+    };
+  }
+  return formatBrandName(profile?.hospitalName);
+}
+
+// Full display name (copyright line, hero badge, alt text).
+export function getLocalizedHospitalName(profile, lang, t) {
+  if (lang === "ur") {
+    return (profile?.hospitalNameUr || "").trim() || t("brand.full");
+  }
+  return profile?.hospitalName || DEFAULT_HOSPITAL_PROFILE.hospitalName;
+}
 
 export function formatBrandName(fullName) {
   const defaultRes = {
@@ -96,6 +126,7 @@ export function useHospitalProfile() {
           const data = snap.data();
           setProfile({
             hospitalName: data.hospitalName || DEFAULT_HOSPITAL_PROFILE.hospitalName,
+            hospitalNameUr: data.hospitalNameUr || "",
             logoUrl: data.logoUrl || DEFAULT_HOSPITAL_PROFILE.logoUrl,
           });
         } else {

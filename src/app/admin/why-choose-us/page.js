@@ -6,9 +6,13 @@ import { db } from "@/lib/firebase";
 import { Save, Sparkles, AlertCircle, CheckCircle2, Award, Trophy, Users, ShieldCheck, Plus, Trash2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import ImagePicker from "@/components/admin/ImagePicker";
+import UrduField from "@/components/admin/UrduField";
 
 const DEFAULT_WHY_CONTENT = {
   badgeText: "Pioneering Vision Science",
+  badgeTextUr: "",
+  headingUr: "",
+  descriptionUr: "",
   heading: "Setting New Milestones in Ophthalmic Excellence",
   description: "Haji Murad Eye Hospital is not just an eye clinic; it is a specialized center of vision science. We combine decades of experience with advanced diagnostics to resolve vision issues before they disrupt your life.",
   yearsExperience: "25+",
@@ -18,14 +22,20 @@ const DEFAULT_WHY_CONTENT = {
   points: [
     {
       title: "FDA-Approved Surgical Tech",
+      titleUr: "",
+      descriptionUr: "",
       description: "Every laser and scanning machine we utilize is modern, high-precision equipment meeting international safety and clinical standards.",
     },
     {
       title: "Patient-First Care Structure",
+      titleUr: "",
+      descriptionUr: "",
       description: "Personalized outpatient care plans and dedicated post-operative follow-up support for all surgical procedures.",
     },
     {
       title: "Advanced Cornea Topography",
+      titleUr: "",
+      descriptionUr: "",
       description: "Using high-resolution wavefront imaging to construct highly precise customized profiles for your eyes.",
     },
   ],
@@ -51,10 +61,15 @@ export default function AdminWhyChooseUsPage() {
             successfulSurgeries: data.successfulSurgeries !== undefined && data.successfulSurgeries !== null ? String(data.successfulSurgeries) : DEFAULT_WHY_CONTENT.successfulSurgeries,
             certifiedSpecialists: data.certifiedSpecialists !== undefined && data.certifiedSpecialists !== null ? String(data.certifiedSpecialists) : DEFAULT_WHY_CONTENT.certifiedSpecialists,
             patientSuccessRate: data.patientSuccessRate !== undefined && data.patientSuccessRate !== null ? String(data.patientSuccessRate) : DEFAULT_WHY_CONTENT.patientSuccessRate,
+            badgeTextUr: data.badgeTextUr || "",
+            headingUr: data.headingUr || "",
+            descriptionUr: data.descriptionUr || "",
             points: Array.isArray(data.points) && data.points.length > 0
               ? data.points.map((p) => ({
                 title: p.title || "",
+                titleUr: p.titleUr || "",
                 description: p.description || "",
+                descriptionUr: p.descriptionUr || "",
                 iconUrl: p.iconUrl || p.icon || "",
               }))
               : DEFAULT_WHY_CONTENT.points,
@@ -88,7 +103,7 @@ export default function AdminWhyChooseUsPage() {
   const handleAddPoint = () => {
     setFormData((prev) => ({
       ...prev,
-      points: [...prev.points, { title: "", description: "", iconUrl: "" }],
+      points: [...prev.points, { title: "", titleUr: "", description: "", descriptionUr: "", iconUrl: "" }],
     }));
   };
 
@@ -116,7 +131,9 @@ export default function AdminWhyChooseUsPage() {
     const validPoints = formData.points
       .map((p) => ({
         title: p.title.trim(),
+        titleUr: (p.titleUr || "").trim(),
         description: p.description.trim(),
+        descriptionUr: (p.descriptionUr || "").trim(),
         iconUrl: (p.iconUrl || p.icon || "").trim(),
       }))
       .filter((p) => p.title || p.description);
@@ -130,8 +147,11 @@ export default function AdminWhyChooseUsPage() {
     try {
       await setDoc(doc(db, "siteContent", "whyChooseUs"), {
         badgeText: formData.badgeText.trim(),
+        badgeTextUr: (formData.badgeTextUr || "").trim(),
         heading: formData.heading.trim(),
+        headingUr: (formData.headingUr || "").trim(),
         description: formData.description.trim(),
+        descriptionUr: (formData.descriptionUr || "").trim(),
         yearsExperience: String(formData.yearsExperience || "").trim(),
         successfulSurgeries: String(formData.successfulSurgeries || "").trim(),
         certifiedSpecialists: String(formData.certifiedSpecialists || "").trim(),
@@ -239,6 +259,35 @@ export default function AdminWhyChooseUsPage() {
               />
             </div>
           </div>
+        </div>
+
+        {/* Urdu versions of headline fields (optional; English shows until filled) */}
+        <div className="space-y-4 border-b border-slate-100 pb-6">
+          <h3 className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider">
+            Urdu Versions (Home Page, Urdu Mode)
+          </h3>
+          <UrduField
+            label="Top Pill Badge Text (Urdu)"
+            name="badgeTextUr"
+            value={formData.badgeTextUr}
+            onChange={handleChange}
+            englishValue={formData.badgeText}
+          />
+          <UrduField
+            label="Main Section Heading (Urdu)"
+            name="headingUr"
+            value={formData.headingUr}
+            onChange={handleChange}
+            englishValue={formData.heading}
+          />
+          <UrduField
+            label="Detailed Section Overview Paragraph (Urdu)"
+            name="descriptionUr"
+            value={formData.descriptionUr}
+            onChange={handleChange}
+            englishValue={formData.description}
+            rows={3}
+          />
         </div>
 
         {/* 4 Track Record Metrics */}
@@ -384,6 +433,20 @@ export default function AdminWhyChooseUsPage() {
                     className="w-full bg-white border border-[var(--line)] focus:border-[var(--iris)] rounded-xl px-4 py-2 text-xs text-[#2B1F1A] font-semibold focus:outline-none focus:ring-2"
                   />
                 </div>
+
+                <UrduField
+                  label="Highlight Title (Urdu)"
+                  value={pt.titleUr}
+                  onChange={(e) => handlePointChange(idx, "titleUr", e.target.value)}
+                  englishValue={pt.title}
+                />
+
+                <UrduField
+                  label="Highlight Description (Urdu)"
+                  value={pt.descriptionUr}
+                  onChange={(e) => handlePointChange(idx, "descriptionUr", e.target.value)}
+                  englishValue={pt.description}
+                />
 
                 {/* Highlight Icon Image Upload Input */}
                 <div className="space-y-1.5 pt-1">

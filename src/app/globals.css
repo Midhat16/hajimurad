@@ -423,3 +423,12 @@ html[lang="ur"] input[type="url"] {
   direction: ltr;
   text-align: left;
 }
+/* Phase 2: compact chrome (mobile bar, marquee pills, badges) uses
+   leading-none for Latin; Nastaliq glyphs clip at that height, so Urdu
+   mode gets a taller but still compact line-height. */
+html[lang="ur"] .leading-none {
+  line-height: 1.7;
+}
+html[lang="ur"] h1.leading-\[1\.15\] {
+  line-height: 1.9;
+}

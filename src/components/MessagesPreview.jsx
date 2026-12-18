@@ -8,6 +8,7 @@ import { Award, UserCheck, Building2, ArrowRight, Quote } from "lucide-react";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Noto_Nastaliq_Urdu } from "next/font/google";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const notoNastaliq = Noto_Nastaliq_Urdu({
   subsets: ["arabic"],
@@ -26,8 +27,8 @@ const TABS_CONFIG = [
   {
     id: "late-chairman",
     docId: "lateChairmanMessage",
-    label: "Late Chairman's Message",
-    badge: "Founding Vision",
+    labelKey: "messages.lateChairman",
+    badgeKey: "messages.foundingVision",
     icon: Award,
     targetAnchor: "late-chairman-message",
     defaultName: "Haji Murad Ali (Late)",
@@ -38,8 +39,8 @@ const TABS_CONFIG = [
   {
     id: "chairman",
     docId: "chairmanMessage",
-    label: "Chairman's Message",
-    badge: "Leadership Vision",
+    labelKey: "messages.chairman",
+    badgeKey: "messages.leadershipVision",
     icon: UserCheck,
     targetAnchor: "chairman-message",
     defaultName: "Dr. Zafar Iqbal",
@@ -50,8 +51,8 @@ const TABS_CONFIG = [
   {
     id: "admin",
     docId: "adminsMessage",
-    label: "Admin's Message",
-    badge: "Management Vision",
+    labelKey: "messages.admin",
+    badgeKey: "messages.managementVision",
     icon: Building2,
     targetAnchor: "admin-message",
     defaultName: "Hospital Administrator",
@@ -78,6 +79,7 @@ function createExcerpt(text = "", maxSentences = 2) {
 }
 
 export default function MessagesPreview() {
+  const { t, pick } = useLanguage();
   const [activeTabId, setActiveTabId] = useState("late-chairman");
   const [messagesData, setMessagesData] = useState({});
   const [loading, setLoading] = useState(true);
@@ -94,9 +96,11 @@ export default function MessagesPreview() {
               ...prev,
               [tab.id]: {
                 name: data.name || tab.defaultName,
+                nameUr: data.nameUr || "",
                 title: data.designation
                   ? data.designation.replace(/Haji Murad Trust Eye Hospital/g, "Haji Murad Eye Hospital Trust Gujranwala")
                   : tab.defaultTitle,
+                titleUr: data.designationUr || "",
                 imageUrl: data.imageUrl || tab.defaultImage,
                 message: data.message || tab.defaultText,
                 shortExcerpt: data.shortExcerpt || createExcerpt(data.message || tab.defaultText),
@@ -167,14 +171,14 @@ export default function MessagesPreview() {
           >
             <div className="mb-2">
               <span className="inline-block text-[11px] font-bold tracking-widest text-[var(--iris)] uppercase bg-white px-4 py-1.5 rounded-full border border-[var(--line)] shadow-xs">
-                Leadership Vision
+                {t("messages.badge")}
               </span>
             </div>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#2B1F1A] tracking-tight leading-tight my-2">
-              Messages from Our Leadership
+              {t("messages.heading")}
             </h2>
             <p className="text-sm sm:text-base text-[var(--slate)] font-medium leading-relaxed max-w-2xl mx-auto mt-2">
-              Read the guiding vision and administrative commitment driving our high-precision ophthalmic care and humanitarian service.
+              {t("messages.sub")}
             </p>
           </motion.div>
         </div>
@@ -216,7 +220,7 @@ export default function MessagesPreview() {
                       className={`relative z-10 text-xs sm:text-sm font-extrabold tracking-tight leading-snug transition-colors duration-500 ease-in-out ${isActive ? "text-white" : "text-[#2B1F1A] group-hover:text-white"
                         }`}
                     >
-                      {tab.label}
+                      {t(tab.labelKey)}
                     </span>
                   </button>
 
@@ -260,10 +264,10 @@ export default function MessagesPreview() {
                 </div>
                 <div className="space-y-1">
                   <h3 className="text-lg sm:text-xl font-extrabold text-[#2B1F1A] tracking-tight">
-                    {activeMessage.name}
+                    {pick(activeMessage, "name")}
                   </h3>
                   <p className="text-xs font-bold text-[var(--iris)] uppercase tracking-wide">
-                    {activeMessage.title}
+                    {pick(activeMessage, "title")}
                   </p>
                 </div>
               </div>
@@ -273,7 +277,7 @@ export default function MessagesPreview() {
                 <div className="flex items-center gap-2 text-[var(--iris)] flex-row-reverse">
                   <Quote className="w-6 h-6 rotate-180 opacity-70" />
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    {activeTabConfig.badge}
+                    {t(activeTabConfig.badgeKey)}
                   </span>
                 </div>
 
@@ -285,15 +289,15 @@ export default function MessagesPreview() {
 
                 <div className="pt-3 text-left border-t border-slate-100 flex items-center justify-between gap-4 flex-wrap" dir="ltr">
                   <span className="text-xs font-semibold text-slate-400 italic">
-                    — {activeMessage.name}
+                    — {pick(activeMessage, "name")}
                   </span>
 
                   <Link
                     href={`/about/hospital-message#${activeTabConfig.targetAnchor}`}
                     className="inline-flex items-center gap-2 text-sm sm:text-base font-extrabold text-[var(--iris)] hover:text-[#E63946] transition-colors cursor-pointer group"
                   >
-                    <span>View More</span>
-                    <ArrowRight className="w-4.5 h-4.5 group-hover:translate-x-1.5 transition-transform" />
+                    <span>{t("messages.viewMore")}</span>
+                    <ArrowRight className="w-4.5 h-4.5 group-hover:translate-x-1.5 rtl:group-hover:-translate-x-1.5 rtl:-scale-x-100 transition-transform" />
                   </Link>
                 </div>
               </div>
