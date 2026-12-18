@@ -10,6 +10,7 @@ import { db } from "@/lib/firebase";
 import { sortDoctors } from "@/lib/doctorUtils";
 
 import DoctorPhotoFrame from "@/components/DoctorPhotoFrame";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 function toTitleCase(str) {
   if (!str) return "";
@@ -21,13 +22,14 @@ function toTitleCase(str) {
 }
 
 const ALL_WORKING_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const SHORT_DAY_NAMES = {
-  Monday: "Mon",
-  Tuesday: "Tue",
-  Wednesday: "Wed",
-  Thursday: "Thu",
-  Friday: "Fri",
-  Saturday: "Sat",
+// Display labels only: workingDays values themselves stay English keys.
+const SHORT_DAY_NAME_KEYS = {
+  Monday: "doctors.day.mon",
+  Tuesday: "doctors.day.tue",
+  Wednesday: "doctors.day.wed",
+  Thursday: "doctors.day.thu",
+  Friday: "doctors.day.fri",
+  Saturday: "doctors.day.sat",
 };
 
 function formatTime12H(timeStr) {
@@ -40,7 +42,7 @@ function formatTime12H(timeStr) {
   return `${displayH.toString().padStart(2, "0")}:${mStr || "00"} ${period}`;
 }
 
-function formatWorkingDaysRange(workingDaysArray) {
+function formatWorkingDaysRange(workingDaysArray, dayLabel) {
   const indices = ALL_WORKING_DAYS
     .map((day, idx) => (workingDaysArray.includes(day) ? idx : -1))
     .filter((idx) => idx !== -1);
@@ -62,22 +64,24 @@ function formatWorkingDaysRange(workingDaysArray) {
 
   const formattedGroups = groups.map((grp) => {
     if (grp.length === 1) {
-      return SHORT_DAY_NAMES[ALL_WORKING_DAYS[grp[0]]];
+      return dayLabel(ALL_WORKING_DAYS[grp[0]]);
     } else if (grp.length === 2) {
       if (groups.length === 1) {
-        return `${SHORT_DAY_NAMES[ALL_WORKING_DAYS[grp[0]]]}, ${SHORT_DAY_NAMES[ALL_WORKING_DAYS[grp[1]]]}`;
+        return `${dayLabel(ALL_WORKING_DAYS[grp[0]])}, ${dayLabel(ALL_WORKING_DAYS[grp[1]])}`;
       } else {
-        return `${SHORT_DAY_NAMES[ALL_WORKING_DAYS[grp[0]]]} - ${SHORT_DAY_NAMES[ALL_WORKING_DAYS[grp[1]]]}`;
+        return `${dayLabel(ALL_WORKING_DAYS[grp[0]])} - ${dayLabel(ALL_WORKING_DAYS[grp[1]])}`;
       }
     } else {
-      return `${SHORT_DAY_NAMES[ALL_WORKING_DAYS[grp[0]]]} - ${SHORT_DAY_NAMES[ALL_WORKING_DAYS[grp[grp.length - 1]]]}`;
+      return `${dayLabel(ALL_WORKING_DAYS[grp[0]])} - ${dayLabel(ALL_WORKING_DAYS[grp[grp.length - 1]])}`;
     }
   });
 
   return formattedGroups.join(", ");
 }
 
-function formatDoctorSchedule(doctor) {
+// Returns { daysText, hoursText } or null when no schedule is set.
+// Hours values are never translated; callers wrap them in dir="ltr".
+function formatDoctorSchedule(doctor, t) {
   if (
     !doctor ||
     !doctor.workingDays ||
@@ -86,22 +90,41 @@ function formatDoctorSchedule(doctor) {
     !doctor.workingHours?.start ||
     !doctor.workingHours?.end
   ) {
-    return "Schedule not set";
+    return null;
   }
 
-  const daysText = formatWorkingDaysRange(doctor.workingDays);
-  if (!daysText) return "Schedule not set";
+  const daysText = formatWorkingDaysRange(doctor.workingDays, (day) =>
+    t(SHORT_DAY_NAME_KEYS[day])
+  );
+  if (!daysText) return null;
 
   const start12 = formatTime12H(doctor.workingHours.start);
   const end12 = formatTime12H(doctor.workingHours.end);
   const hoursText = `${start12} - ${end12}`;
 
-  return `${daysText} • ${hoursText}`;
+  return { daysText, hoursText };
 }
 
 function DoctorCard({ doctor, index, handleBookConsult, contactInfo }) {
+  const { t, lang, pick } = useLanguage();
   const [isFlipped, setIsFlipped] = useState(false);
-  const scheduleDisplay = formatDoctorSchedule(doctor);
+  const schedule = formatDoctorSchedule(doctor, t);
+  // Display-only localization; doctor.name (booking key) stays English.
+  // Urdu values are shown as entered; English fallbacks keep title case.
+  const localizedTitle = (field) => {
+    const value = pick(doctor, field);
+    const urduValue = doctor?.[`${field}Ur`];
+    return lang === "ur" && typeof urduValue === "string" && urduValue.trim()
+      ? value
+      : toTitleCase(value);
+  };
+  const scheduleNode = schedule ? (
+    <>
+      {schedule.daysText} {"•"} <span dir="ltr">{schedule.hoursText}</span>
+    </>
+  ) : (
+    t("doctors.scheduleNotSet")
+  );
 
   return (
     <motion.div
@@ -137,19 +160,19 @@ function DoctorCard({ doctor, index, handleBookConsult, contactInfo }) {
             </div>
 
             <h3 className="text-lg sm:text-xl font-bold text-[#2B1F1A] text-center leading-tight">
-              {doctor.name}
+              {pick(doctor, "name")}
             </h3>
             <p className="text-xs sm:text-[13px] font-extrabold text-[var(--iris)] tracking-wide mt-0.5 text-center">
-              {toTitleCase(doctor.role)}
+              {localizedTitle("role")}
             </p>
             <p className="text-xs sm:text-sm text-[var(--slate)] font-semibold mt-1 text-center line-clamp-2">
-              {doctor.specialty}
+              {pick(doctor, "specialty")}
             </p>
 
             {doctor.experienceYears && (
               <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-teal-800 bg-teal-50 px-2.5 py-0.5 rounded-full border border-teal-200 mt-1.5 shadow-2xs">
                 <Award className="w-3 h-3 text-teal-600" />
-                {doctor.experienceYears}+ Yrs Experience
+                {t("doctors.yearsExperienceShort", { n: doctor.experienceYears })}
               </span>
             )}
           </div>
@@ -160,11 +183,11 @@ function DoctorCard({ doctor, index, handleBookConsult, contactInfo }) {
             <div className="h-5 flex items-center justify-center w-full min-w-0">
               <div
                 className={`flex items-center gap-1.5 text-[11px] font-bold justify-center w-full min-w-0 ${
-                  scheduleDisplay === "Schedule not set" ? "text-slate-400 font-semibold italic" : "text-slate-700"
+                  !schedule ? "text-slate-400 font-semibold italic" : "text-slate-700"
                 }`}
               >
                 <Calendar className="w-3.5 h-3.5 text-[var(--iris)] flex-shrink-0" />
-                <span className="truncate block">{scheduleDisplay}</span>
+                <span className="truncate block">{scheduleNode}</span>
               </div>
             </div>
 
@@ -172,17 +195,18 @@ function DoctorCard({ doctor, index, handleBookConsult, contactInfo }) {
             <div className="h-6 flex items-center justify-center w-full min-w-0">
               {doctor.pmdcNo && (
                 <div className="w-full text-[10px] font-bold text-[#2B1F1A] bg-[var(--fog)] py-0.5 px-2 rounded-md text-center border border-[var(--line)]">
-                  PMDC Reg #: <span className="text-[var(--iris)] font-extrabold">{doctor.pmdcNo}</span>
+                  {t("doctors.pmdcReg")}{" "}
+                  <span dir="ltr" className="text-[var(--iris)] font-extrabold">{doctor.pmdcNo}</span>
                 </div>
               )}
             </div>
 
             {/* 3. Full Education Qualifications */}
             <div className="h-[46px] flex items-center justify-center w-full min-w-0 pt-0.5">
-              {doctor.education && (
+              {pick(doctor, "education") && (
                 <div className="flex items-start gap-1.5 text-[10px] sm:text-[11px] font-semibold text-[var(--slate)] justify-center w-full leading-snug text-center">
                   <GraduationCap className="w-3.5 h-3.5 text-[var(--iris)] flex-shrink-0 mt-0.5" />
-                  <span className="break-words font-medium">{doctor.education}</span>
+                  <span className="break-words font-medium">{pick(doctor, "education")}</span>
                 </div>
               )}
             </div>
@@ -201,31 +225,35 @@ function DoctorCard({ doctor, index, handleBookConsult, contactInfo }) {
           <div className="space-y-3">
             {/* Header: Doctor Name & Specialty */}
             <div>
-              <h4 className="text-lg sm:text-xl font-extrabold leading-tight text-white">{doctor.name}</h4>
+              <h4 className="text-lg sm:text-xl font-extrabold leading-tight text-white">{pick(doctor, "name")}</h4>
               <p className="text-xs font-extrabold text-slate-200 tracking-wide mt-0.5">
-                {toTitleCase(doctor.specialty || doctor.role)}
+                {localizedTitle(doctor.specialty ? "specialty" : "role")}
               </p>
               {doctor.pmdcNo && (
-                <p className="text-[11px] text-slate-300 font-bold mt-0.5">PMDC #: {doctor.pmdcNo}</p>
+                <p className="text-[11px] text-slate-300 font-bold mt-0.5">
+                  {t("doctors.pmdcNo")} <span dir="ltr">{doctor.pmdcNo}</span>
+                </p>
               )}
             </div>
 
             {/* Green Availability Block */}
             <div
               className={`p-2.5 rounded-xl border text-xs font-extrabold flex items-center gap-1.5 ${
-                scheduleDisplay === "Schedule not set"
+                !schedule
                   ? "bg-white/10 border-white/10 text-slate-300 italic"
                   : "bg-emerald-500/30 border-emerald-400/40 text-white shadow-xs"
               }`}
             >
               <Calendar className="w-4 h-4 flex-shrink-0 text-white" />
-              <span className="text-white">Availability: {scheduleDisplay}</span>
+              <span className="text-white">
+                {t("doctors.availability")} {scheduleNode}
+              </span>
             </div>
 
             {/* Short Bio / Description Text */}
-            {doctor.bio && (
+            {pick(doctor, "bio") && (
               <p className="text-xs sm:text-[13px] text-white leading-relaxed font-semibold">
-                {doctor.bio}
+                {pick(doctor, "bio")}
               </p>
             )}
           </div>
@@ -243,7 +271,7 @@ function DoctorCard({ doctor, index, handleBookConsult, contactInfo }) {
                 className="w-full flex items-center justify-center gap-2 bg-[#C4232C] hover:bg-[#a81c24] text-white py-2 rounded-xl text-xs font-bold shadow-md transition-all cursor-pointer border border-white/20"
               >
                 <Calendar className="w-3.5 h-3.5 text-[#5EEAD4]" />
-                <span>Book Consult</span>
+                <span>{t("doctors.bookConsult")}</span>
               </button>
             )}
 
@@ -253,8 +281,8 @@ function DoctorCard({ doctor, index, handleBookConsult, contactInfo }) {
               onClick={(e) => e.stopPropagation()}
               className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl bg-[#1E1433] hover:bg-[#2A1C47] text-white font-extrabold text-xs transition-all border border-white/20 shadow-xs group cursor-pointer"
             >
-              <span>View More</span>
-              <ChevronRight className="w-3.5 h-3.5 text-[#5EEAD4] group-hover:translate-x-0.5 transition-transform" />
+              <span>{t("doctors.viewMore")}</span>
+              <ChevronRight className="w-3.5 h-3.5 text-[#5EEAD4] rtl:-scale-x-100 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 transition-transform" />
             </Link>
           </div>
         </div>
@@ -264,6 +292,7 @@ function DoctorCard({ doctor, index, handleBookConsult, contactInfo }) {
 }
 
 export default function Doctors() {
+  const { t } = useLanguage();
   const [doctors, setDoctors] = useState([]);
   const [contactInfo, setContactInfo] = useState({
     callNumber: "0324-1111691",
@@ -320,7 +349,7 @@ export default function Doctors() {
   return (
     <section id="doctors" className="py-10 sm:py-12 lg:py-16 bg-[var(--fog)] relative overflow-hidden">
       {/* Background radial soft blur */}
-      <div className="absolute bottom-0 right-0 w-[450px] h-[450px] bg-slate-100/40 rounded-full blur-3xl pointer-events-none translate-x-1/3 translate-y-1/3" />
+      <div className="absolute bottom-0 end-0 w-[450px] h-[450px] bg-slate-100/40 rounded-full blur-3xl pointer-events-none translate-x-1/3 rtl:-translate-x-1/3 translate-y-1/3" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
 
@@ -333,13 +362,13 @@ export default function Doctors() {
             transition={{ duration: 0.6 }}
           >
             <span className="inline-block text-[11px] font-bold tracking-widest text-[var(--iris)] uppercase bg-white px-3.5 py-1.5 rounded-full border border-[var(--line)] shadow-xs mb-3">
-              Expert Medical Board
+              {t("doctors.eyebrow")}
             </span>
             <h2 className="mt-3 text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#2B1F1A] tracking-tight leading-tight">
-              Meet Our Doctors
+              {t("doctors.heading")}
             </h2>
             <p className="mt-3 text-base sm:text-lg text-[var(--slate)] leading-relaxed">
-              Our specialists hold advanced clinical fellowships, recognized professional training, and extensive experience in sight restoration surgeries.
+              {t("doctors.sub")}
             </p>
           </motion.div>
         </div>

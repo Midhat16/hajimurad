@@ -81,7 +81,7 @@ const CustomImage = ImageExtension.extend({
   },
 });
 
-export default function ArticleEditor({ value, onChange }) {
+export default function ArticleEditor({ value, onChange, dir }) {
   const fileInputRef = useRef(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [attrTick, setAttrTick] = useState(0);
@@ -128,6 +128,7 @@ export default function ArticleEditor({ value, onChange }) {
       attributes: {
         class:
           "tiptap-content min-h-[350px] p-5 sm:p-6 focus:outline-none bg-white text-slate-800 text-base leading-relaxed font-sans",
+        ...(dir === "rtl" ? { dir: "rtl", lang: "ur" } : {}),
       },
     },
   });
@@ -257,6 +258,14 @@ export default function ArticleEditor({ value, onChange }) {
           padding-left: 1.5rem !important;
           margin-top: 0.75rem !important;
           margin-bottom: 0.75rem !important;
+        }
+        .tiptap-content[dir="rtl"] {
+          text-align: right;
+        }
+        .tiptap-content[dir="rtl"] ul,
+        .tiptap-content[dir="rtl"] ol {
+          padding-left: 0 !important;
+          padding-right: 1.5rem !important;
         }
         .tiptap-content li {
           margin-top: 0.35rem !important;

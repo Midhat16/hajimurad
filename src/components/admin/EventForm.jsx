@@ -8,6 +8,7 @@ import { db } from "@/lib/firebase";
 import { Save, ArrowLeft, CalendarDays, AlertCircle, Layers, UserCheck, CheckCircle2, Star } from "lucide-react";
 import ImagePicker from "./ImagePicker";
 import MultiImagePicker from "./MultiImagePicker";
+import UrduField from "./UrduField";
 import { sortDoctors } from "@/lib/doctorUtils";
 
 const PRESET_CATEGORIES = [
@@ -44,15 +45,23 @@ export default function EventForm({ initialData = null, isEdit = false }) {
 
   const [formData, setFormData] = useState({
     title: initialData?.title || "",
+    titleUr: initialData?.titleUr || "",
     category: initialCat,
+    categoryUr: initialData?.categoryUr || "",
     date: initialData?.date || "",
+    dateUr: initialData?.dateUr || "",
     time: initialData?.time || "",
+    timeUr: initialData?.timeUr || "",
     location: initialData?.location || "",
+    locationUr: initialData?.locationUr || "",
     organizer: initialData?.organizer || "",
+    organizerUr: initialData?.organizerUr || "",
     description: initialData?.description || "",
+    descriptionUr: initialData?.descriptionUr || "",
     imageUrl: initialData?.imageUrl || initialImagesList[0] || "",
     images: initialImagesList,
     status: rawInitialStatus,
+    statusUr: initialData?.statusUr || "",
     order: initialData?.order !== undefined ? initialData.order : 1,
     assignedDoctors: initialData?.assignedDoctors || [],
     isStarred: initialData?.isStarred || false,
@@ -271,6 +280,14 @@ export default function EventForm({ initialData = null, isEdit = false }) {
           />
         </div>
 
+        <UrduField
+          label="Event Title (Urdu)"
+          name="titleUr"
+          value={formData.titleUr}
+          onChange={handleChange}
+          englishValue={formData.title}
+        />
+
         {/* 3. Category & Status */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* Category Selector */}
@@ -322,6 +339,13 @@ export default function EventForm({ initialData = null, isEdit = false }) {
             )}
           </div>
 
+          <UrduField
+            label="Event Category (Urdu)"
+            name="categoryUr"
+            value={formData.categoryUr}
+            onChange={handleChange}
+            englishValue={formData.category}
+          />
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">
@@ -364,6 +388,14 @@ export default function EventForm({ initialData = null, isEdit = false }) {
               </select>
             )}
           </div>
+
+          <UrduField
+            label="Event Status (Urdu, Display Only)"
+            name="statusUr"
+            value={formData.statusUr}
+            onChange={handleChange}
+            englishValue={formData.status}
+          />
         </div>
 
         {/* 4. DOCTOR ASSIGNMENT SECTION (ADMIN CHOOSES WHICH DOCTORS BELONG TO THIS EVENT) */}
@@ -434,6 +466,13 @@ export default function EventForm({ initialData = null, isEdit = false }) {
             />
           </div>
 
+          <UrduField
+            label="Event Date (Urdu)"
+            name="dateUr"
+            value={formData.dateUr}
+            onChange={handleChange}
+            englishValue={formData.date}
+          />
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">
               Event Time *
@@ -447,6 +486,14 @@ export default function EventForm({ initialData = null, isEdit = false }) {
               className="w-full bg-[var(--fog)] border border-[var(--line)] focus:border-[var(--iris)] focus:ring-[var(--iris)]/20 rounded-xl px-4 py-3 text-sm text-[#2B1F1A] font-semibold focus:outline-none focus:ring-4 transition-all"
             />
           </div>
+
+          <UrduField
+            label="Event Time (Urdu)"
+            name="timeUr"
+            value={formData.timeUr}
+            onChange={handleChange}
+            englishValue={formData.time}
+          />
         </div>
 
         {/* 6. Location & Organizer */}
@@ -465,6 +512,13 @@ export default function EventForm({ initialData = null, isEdit = false }) {
             />
           </div>
 
+          <UrduField
+            label="Venue / Location (Urdu)"
+            name="locationUr"
+            value={formData.locationUr}
+            onChange={handleChange}
+            englishValue={formData.location}
+          />
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">
               Organizer / Speaker
@@ -477,6 +531,14 @@ export default function EventForm({ initialData = null, isEdit = false }) {
               className="w-full bg-[var(--fog)] border border-[var(--line)] focus:border-[var(--iris)] focus:ring-[var(--iris)]/20 rounded-xl px-4 py-3 text-sm text-[#2B1F1A] font-semibold focus:outline-none focus:ring-4 transition-all"
             />
           </div>
+
+          <UrduField
+            label="Organizer / Speaker (Urdu)"
+            name="organizerUr"
+            value={formData.organizerUr}
+            onChange={handleChange}
+            englishValue={formData.organizer}
+          />
         </div>
 
         {/* 7. Description */}
@@ -493,6 +555,15 @@ export default function EventForm({ initialData = null, isEdit = false }) {
             className="w-full bg-[var(--fog)] border border-[var(--line)] focus:border-[var(--iris)] focus:ring-[var(--iris)]/20 rounded-xl px-4 py-3 text-sm text-[#2B1F1A] font-semibold focus:outline-none focus:ring-4 transition-all resize-none"
           />
         </div>
+
+        <UrduField
+          label="Event Description (Urdu)"
+          name="descriptionUr"
+          value={formData.descriptionUr}
+          onChange={handleChange}
+          englishValue={formData.description}
+          rows={4}
+        />
 
         {/* 8. Starred / Permanent Event Toggle */}
         <div className="bg-amber-50/80 border border-amber-200 rounded-2xl p-4 flex items-center justify-between">

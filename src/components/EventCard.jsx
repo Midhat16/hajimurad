@@ -18,8 +18,10 @@ import {
   User,
   Sparkles,
 } from "lucide-react";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function EventCard({ event, index = 0 }) {
+  const { t, lang, pick } = useLanguage();
   // Extract images array (fallback to imageUrl if images array missing)
   const rawList = Array.isArray(event?.images) && event.images.length > 0
     ? event.images
@@ -44,6 +46,30 @@ export default function EventCard({ event, index = 0 }) {
 
   const currentMainImage = imagesList[activeImgIndex] || imagesList[0] || null;
 
+  // Status logic above stays on the English value; only the badge text is
+  // localized. Computed Upcoming/Past use the dictionary (statusUr may
+  // describe the pre-computation status); custom statuses use statusUr.
+  const statusLabel = isUpcoming
+    ? t("events.status.upcoming")
+    : isPast
+      ? t("events.status.past")
+      : pick(event, "status") || eventStatus;
+  const title = pick(event, "title");
+  const dateDisplay = pick(event, "date");
+  const timeDisplay = pick(event, "time");
+  const locationDisplay = pick(event, "location");
+  const organizerDisplay = pick(event, "organizer");
+  // English date/time fallbacks stay LTR in Urdu mode; an admin-entered
+  // Urdu date/time renders in its natural RTL order.
+  const dateDir =
+    lang === "ur" && typeof event?.dateUr === "string" && event.dateUr.trim()
+      ? undefined
+      : "ltr";
+  const timeDir =
+    lang === "ur" && typeof event?.timeUr === "string" && event.timeUr.trim()
+      ? undefined
+      : "ltr";
+
   return (
     <>
       <motion.div
@@ -60,7 +86,7 @@ export default function EventCard({ event, index = 0 }) {
           {currentMainImage ? (
             <Image
               src={currentMainImage}
-              alt={event.title || "Hospital Event Banner - Haji Murad Eye Hospital Trust Gujranwala"}
+              alt={title || t("events.bannerAlt")}
               width={800}
               height={420}
               loading="lazy"
@@ -77,22 +103,22 @@ export default function EventCard({ event, index = 0 }) {
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/40 pointer-events-none" />
 
           {/* Top-Left & Top-Right Badges */}
-          <div className="absolute top-4 left-4 right-4 flex items-center justify-between z-10">
+          <div className="absolute top-4 start-4 end-4 flex items-center justify-between z-10">
             {/* Category Tag */}
             <span className="bg-white/95 backdrop-blur-md px-3.5 py-1.5 rounded-full text-xs font-black uppercase tracking-wider text-[var(--ink)] border border-black/10 shadow-md flex items-center gap-1.5">
               <Tag className="w-3.5 h-3.5 text-[var(--iris)]" />
-              {event.category || "Hospital Event"}
+              {pick(event, "category") || t("events.hospitalEvent")}
             </span>
 
             {/* Status & Star Badges */}
             <div className="flex items-center gap-2">
               {event.isStarred && (
                 <span className="bg-amber-400 text-slate-950 px-3 py-1.5 rounded-full text-xs font-black uppercase tracking-wider shadow-md flex items-center gap-1">
-                  <Star className="w-3.5 h-3.5 fill-slate-950" /> Featured
+                  <Star className="w-3.5 h-3.5 fill-slate-950" /> {t("events.featured")}
                 </span>
               )}
               <span className={`px-3.5 py-1.5 rounded-full text-xs font-black uppercase tracking-wider text-white shadow-md ${getStatusBadgeStyle()}`}>
-                {eventStatus}
+                {statusLabel}
               </span>
             </div>
           </div>
@@ -105,10 +131,10 @@ export default function EventCard({ event, index = 0 }) {
                 e.stopPropagation();
                 setLightboxOpen(true);
               }}
-              className="absolute bottom-4 right-4 bg-black/60 hover:bg-black/80 backdrop-blur-md text-white p-2.5 rounded-xl border border-white/20 opacity-90 group-hover/img:opacity-100 transition-all shadow-lg cursor-pointer flex items-center gap-1.5 text-xs font-bold"
+              className="absolute bottom-4 end-4 bg-black/60 hover:bg-black/80 backdrop-blur-md text-white p-2.5 rounded-xl border border-white/20 opacity-90 group-hover/img:opacity-100 transition-all shadow-lg cursor-pointer flex items-center gap-1.5 text-xs font-bold"
             >
               <Maximize2 className="w-4 h-4" />
-              <span className="hidden sm:inline">Expand Photo</span>
+              <span className="hidden sm:inline">{t("events.expandPhoto")}</span>
             </button>
           )}
         </div>
@@ -116,8 +142,8 @@ export default function EventCard({ event, index = 0 }) {
         {/* Gallery Thumbnails Bar (If multiple images exist) */}
         {imagesList.length > 1 && (
           <div className="bg-slate-900 p-3.5 border-t border-slate-800 flex items-center gap-3 overflow-x-auto scrollbar-none">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-300 pl-1 flex items-center gap-1.5 flex-shrink-0">
-              <Sparkles className="w-3.5 h-3.5 text-[var(--iris)]" /> Event Photos ({imagesList.length}):
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-300 ps-1 flex items-center gap-1.5 flex-shrink-0">
+              <Sparkles className="w-3.5 h-3.5 text-[var(--iris)]" /> {t("events.eventPhotos", { n: imagesList.length })}
             </span>
             <div className="flex items-center gap-2 overflow-x-auto">
               {imagesList.map((img, idx) => (
@@ -132,7 +158,10 @@ export default function EventCard({ event, index = 0 }) {
                 >
                   <Image
                     src={img}
-                    alt={`${event.title || "Hospital Event"} Photo ${idx + 1} - Haji Murad Eye Hospital Trust Gujranwala`}
+                    alt={t("events.photoAlt", {
+                      title: title || t("events.hospitalEvent"),
+                      n: idx + 1,
+                    })}
                     width={64}
                     height={48}
                     loading="lazy"
@@ -150,60 +179,60 @@ export default function EventCard({ event, index = 0 }) {
           <div className="space-y-4">
             {/* Title */}
             <h3 className="text-2xl sm:text-3xl font-extrabold text-[#2B1F1A] leading-tight tracking-tight group-hover:text-[var(--ink)] transition-colors">
-              {event.title}
+              {title}
             </h3>
 
             {/* Description */}
             <p className="text-sm sm:text-base text-slate-600 font-medium leading-relaxed">
-              {event.description}
+              {pick(event, "description")}
             </p>
 
             {/* Key Event Details Grid (Date, Time, Venue, Speaker) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 bg-[var(--fog)] border border-[var(--line)] rounded-2xl p-4 sm:p-5 text-xs font-bold text-[#2B1F1A]">
-              {event.date && (
+              {dateDisplay && (
                 <div className="flex items-center gap-3 text-[#0F172A]">
                   <div className="w-9 h-9 rounded-xl bg-white border border-[var(--line)] flex items-center justify-center text-[var(--iris)] shadow-xs flex-shrink-0">
                     <Calendar className="w-4.5 h-4.5" />
                   </div>
                   <div>
-                    <span className="text-[10px] text-[#334155] font-black uppercase tracking-wider block">Event Date</span>
-                    <span className="text-xs sm:text-sm font-black text-[#0F172A]">{event.date}</span>
+                    <span className="text-[10px] text-[#334155] font-black uppercase tracking-wider block">{t("events.eventDate")}</span>
+                    <span dir={dateDir} className="text-xs sm:text-sm font-black text-[#0F172A]">{dateDisplay}</span>
                   </div>
                 </div>
               )}
 
-              {event.time && (
+              {timeDisplay && (
                 <div className="flex items-center gap-3 text-[#0F172A]">
                   <div className="w-9 h-9 rounded-xl bg-white border border-[var(--line)] flex items-center justify-center text-[var(--iris)] shadow-xs flex-shrink-0">
                     <Clock className="w-4.5 h-4.5" />
                   </div>
                   <div>
-                    <span className="text-[10px] text-[#334155] font-black uppercase tracking-wider block">Timings</span>
-                    <span className="text-xs sm:text-sm font-black text-[#0F172A]">{event.time}</span>
+                    <span className="text-[10px] text-[#334155] font-black uppercase tracking-wider block">{t("events.timings")}</span>
+                    <span dir={timeDir} className="text-xs sm:text-sm font-black text-[#0F172A]">{timeDisplay}</span>
                   </div>
                 </div>
               )}
 
-              {event.location && (
+              {locationDisplay && (
                 <div className="flex items-center gap-3 text-[#0F172A]">
                   <div className="w-9 h-9 rounded-xl bg-white border border-[var(--line)] flex items-center justify-center text-[var(--iris)] shadow-xs flex-shrink-0">
                     <MapPin className="w-4.5 h-4.5" />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-[10px] text-[#334155] font-black uppercase tracking-wider block">Venue / Location</span>
-                    <span className="text-xs sm:text-sm font-black text-[#0F172A] truncate block">{event.location}</span>
+                    <span className="text-[10px] text-[#334155] font-black uppercase tracking-wider block">{t("events.venue")}</span>
+                    <span className="text-xs sm:text-sm font-black text-[#0F172A] truncate block">{locationDisplay}</span>
                   </div>
                 </div>
               )}
 
-              {event.organizer && (
+              {organizerDisplay && (
                 <div className="flex items-center gap-3 text-[#0F172A]">
                   <div className="w-9 h-9 rounded-xl bg-white border border-[var(--line)] flex items-center justify-center text-[var(--iris)] shadow-xs flex-shrink-0">
                     <User className="w-4.5 h-4.5" />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-[10px] text-[#334155] font-black uppercase tracking-wider block">Featured Guest / Organizer</span>
-                    <span className="text-xs sm:text-sm font-black text-[#0F172A] truncate block">{event.organizer}</span>
+                    <span className="text-[10px] text-[#334155] font-black uppercase tracking-wider block">{t("events.organizer")}</span>
+                    <span className="text-xs sm:text-sm font-black text-[#0F172A] truncate block">{organizerDisplay}</span>
                   </div>
                 </div>
               )}
@@ -225,8 +254,9 @@ export default function EventCard({ event, index = 0 }) {
             {/* Close Button */}
             <button
               type="button"
+              aria-label={t("events.closePhoto")}
               onClick={() => setLightboxOpen(false)}
-              className="absolute top-6 right-6 text-white/80 hover:text-white bg-white/10 hover:bg-white/20 p-2.5 rounded-full border border-white/20 transition-all cursor-pointer z-50"
+              className="absolute top-6 end-6 text-white/80 hover:text-white bg-white/10 hover:bg-white/20 p-2.5 rounded-full border border-white/20 transition-all cursor-pointer z-50"
             >
               <X className="w-6 h-6" />
             </button>
@@ -238,7 +268,9 @@ export default function EventCard({ event, index = 0 }) {
             >
               <Image
                 src={imagesList[activeImgIndex] || currentMainImage}
-                alt={`${event.title || "Hospital Event"} Full View Photo - Haji Murad Eye Hospital Trust Gujranwala`}
+                alt={t("events.fullViewAlt", {
+                  title: title || t("events.hospitalEvent"),
+                })}
                 width={1200}
                 height={800}
                 loading="lazy"
@@ -255,14 +287,19 @@ export default function EventCard({ event, index = 0 }) {
                     onClick={() => setActiveImgIndex((prev) => (prev > 0 ? prev - 1 : imagesList.length - 1))}
                     className="flex items-center gap-1 bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-xl border border-white/20 cursor-pointer"
                   >
-                    <ChevronLeft className="w-4 h-4" /> Previous
+                    <ChevronLeft className="w-4 h-4 rtl:-scale-x-100" /> {t("events.previous")}
                   </button>
                 ) : (
                   <div />
                 )}
 
                 <span className="text-slate-300">
-                  {imagesList.length > 1 ? `Photo ${activeImgIndex + 1} of ${imagesList.length}` : event.title}
+                  {imagesList.length > 1
+                    ? t("events.photoOf", {
+                        n: activeImgIndex + 1,
+                        total: imagesList.length,
+                      })
+                    : title}
                 </span>
 
                 {imagesList.length > 1 ? (
@@ -271,7 +308,7 @@ export default function EventCard({ event, index = 0 }) {
                     onClick={() => setActiveImgIndex((prev) => (prev < imagesList.length - 1 ? prev + 1 : 0))}
                     className="flex items-center gap-1 bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-xl border border-white/20 cursor-pointer"
                   >
-                    Next <ChevronRight className="w-4 h-4" />
+                    {t("events.next")} <ChevronRight className="w-4 h-4 rtl:-scale-x-100" />
                   </button>
                 ) : (
                   <div />

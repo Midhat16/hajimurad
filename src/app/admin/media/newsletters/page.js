@@ -125,6 +125,11 @@ export default function AdminNewslettersPage() {
                     <td className="py-4 px-6 font-extrabold text-[#2B1F1A]">
                       <div>
                         <span>{nl.title}</span>
+                        {!(nl.titleUr || nl.dateUr)?.trim() && (
+                          <span className="ml-2 inline-flex px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold">
+                            Urdu missing
+                          </span>
+                        )}
                         {nl.description && (
                           <p className="text-[11px] font-normal text-slate-500 line-clamp-1 mt-0.5">
                             {nl.description}

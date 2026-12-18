@@ -8,6 +8,7 @@ import {
   onSnapshot,
   doc,
   getDoc,
+  getDocs,
   setDoc,
   deleteDoc,
   serverTimestamp
@@ -17,6 +18,7 @@ import { db, storage } from "@/lib/firebase";
 import { siteConfirm, siteAlert } from "@/components/SiteDialogProvider";
 import { uploadMediaToCloudinary } from "@/lib/cloudinary";
 import VideoPicker from "@/components/admin/VideoPicker";
+import UrduField from "@/components/admin/UrduField";
 import {
   getOptimizedCloudinaryVideoUrl,
   getCloudinaryVideoPosterUrl,
@@ -84,6 +86,7 @@ export default function AdminGalleryPage() {
 
   // Category Creation state
   const [newCatName, setNewCatName] = useState("");
+  const [newCatNameUr, setNewCatNameUr] = useState("");
   const [isCreatingCategory, setIsCreatingCategory] = useState(false);
 
   // Category Rename Modal state
@@ -94,6 +97,13 @@ export default function AdminGalleryPage() {
   const [selectedSubCategory, setSelectedSubCategory] = useState("All"); // "All", "Direct", or sub-category name
   const [selectedUploadSubCat, setSelectedUploadSubCat] = useState("");
   const [newSubCatName, setNewSubCatName] = useState("");
+  const [newSubCatNameUr, setNewSubCatNameUr] = useState("");
+  // Sub-category Urdu-name edit modal state: { name, nameUr }
+  const [editingSubCategory, setEditingSubCategory] = useState(null);
+  const [isSavingSubCatUr, setIsSavingSubCatUr] = useState(false);
+  // Per-image caption edit modal state: { photo, caption, captionUr }
+  const [editingCaption, setEditingCaption] = useState(null);
+  const [isSavingCaption, setIsSavingCaption] = useState(false);
   const [isCreatingSubCat, setIsCreatingSubCat] = useState(false);
 
   // Move Media State
@@ -107,6 +117,7 @@ export default function AdminGalleryPage() {
   const [batchFiles, setBatchFiles] = useState([]); // [{ id, file, previewUrl, caption }]
   const [videoUrl, setVideoUrl] = useState("");
   const [videoCaption, setVideoCaption] = useState("");
+  const [videoCaptionUr, setVideoCaptionUr] = useState("");
   const [order, setOrder] = useState(1);
   const [isUploadingBatch, setIsUploadingBatch] = useState(false);
   const [uploadProgress, setUploadProgress] = useState({ current: 0, total: 0 });
@@ -136,6 +147,7 @@ export default function AdminGalleryPage() {
         const catMap = new Map();
         const allImagesMap = new Map();
         const catSubCatsMap = new Map();
+        const catSubCatUrMap = new Map();
 
         // Active category doc IDs
         const activeCatDocIds = new Set(snap.docs.map((d) => d.id));
@@ -163,7 +175,9 @@ export default function AdminGalleryPage() {
             catList.push({
               id: d.id,
               name: catName,
+              nameUr: data.categoryNameUr || "",
               subcategories: Array.from(subSet),
+              subcategoryUr: catSubCatUrMap.get(d.id) || {},
             });
           });
 
@@ -198,6 +212,7 @@ export default function AdminGalleryPage() {
                 videoUrl: rawVideoUrl,
                 mediaType: mediaType,
                 caption: img.caption || "",
+                captionUr: img.captionUr || "",
                 category: catName,
                 subCategory: subCat,
                 order: Number(img.order) || 1,
@@ -213,10 +228,12 @@ export default function AdminGalleryPage() {
               subColRef,
               (subSnap) => {
                 const currentSubSet = new Set();
+                const currentSubUr = {};
                 subSnap.docs.forEach((subDoc) => {
                   const subData = subDoc.data();
                   const subCatName = subData.subCategoryName || subDoc.id;
                   currentSubSet.add(subCatName);
+                  currentSubUr[subCatName] = subData.subCategoryNameUr || "";
 
                   const subImgArr = Array.isArray(subData.images) ? subData.images : [];
                   subImgArr.forEach((img, idx) => {
@@ -236,6 +253,7 @@ export default function AdminGalleryPage() {
                         videoUrl: rawVideoUrl,
                         mediaType: mediaType,
                         caption: img.caption || "",
+                captionUr: img.captionUr || "",
                         category: catName,
                         subCategory: subCatName,
                         order: Number(img.order) || 1,
@@ -246,6 +264,7 @@ export default function AdminGalleryPage() {
                 });
 
                 catSubCatsMap.set(d.id, currentSubSet);
+                catSubCatUrMap.set(d.id, currentSubUr);
                 syncAllState();
               },
               (err) => console.warn(`Sub-collection error for ${d.id}:`, err)
@@ -272,12 +291,17 @@ export default function AdminGalleryPage() {
   const categoryMap = new Map();
   dbCategories.forEach((cat) => {
     if (cat.name) {
-      categoryMap.set(cat.name, { id: cat.id, name: cat.name });
+      categoryMap.set(cat.name, {
+        id: cat.id,
+        name: cat.name,
+        nameUr: cat.nameUr || "",
+        subcategoryUr: cat.subcategoryUr || {},
+      });
     }
   });
   images.forEach((img) => {
     if (img.category && !categoryMap.has(img.category)) {
-      categoryMap.set(img.category, { id: img.category, name: img.category });
+      categoryMap.set(img.category, { id: img.category, name: img.category, nameUr: "", subcategoryUr: {} });
     }
   });
   const allCategories = Array.from(categoryMap.values());
@@ -306,10 +330,12 @@ export default function AdminGalleryPage() {
     try {
       await setDoc(doc(db, "galleryImages", trimmed), {
         categoryName: trimmed,
+        categoryNameUr: newCatNameUr.trim(),
         images: [],
         updatedAt: serverTimestamp(),
       });
       setNewCatName("");
+      setNewCatNameUr("");
       triggerSuccess(`Category "${trimmed}" created successfully!`);
     } catch (err) {
       console.error("Error creating category:", err);
@@ -334,7 +360,25 @@ export default function AdminGalleryPage() {
     }
 
     if (newName === oldName) {
-      setEditingCategory(null);
+      // Urdu-only edit: category doc ID / name unchanged, merge the Urdu name.
+      setIsRenaming(true);
+      try {
+        await setDoc(
+          doc(db, "galleryImages", oldName),
+          {
+            categoryNameUr: (editingCategory.nameUr || "").trim(),
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        );
+        setEditingCategory(null);
+        triggerSuccess(`Urdu name for category "${oldName}" saved!`);
+      } catch (err) {
+        console.error("Error saving category Urdu name:", err);
+        setError(err?.message || "Failed to save category Urdu name.");
+      } finally {
+        setIsRenaming(false);
+      }
       return;
     }
 
@@ -367,9 +411,17 @@ export default function AdminGalleryPage() {
         await deleteDoc(doc(db, "galleryImages", oldName, "subcategories", subDoc.id)).catch(() => {});
       }
 
-      // 2. Create new main category doc with merged subcategories array and images
+      // 2. Create new main category doc with merged subcategories array and
+      // images. Spread oldData first so no existing field (incl.
+      // categoryNameUr) is dropped by the recreate; the modal's Urdu value
+      // wins when provided.
       await setDoc(doc(db, "galleryImages", newName), {
+        ...oldData,
         categoryName: newName,
+        categoryNameUr:
+          editingCategory.nameUr !== undefined && editingCategory.nameUr !== null
+            ? editingCategory.nameUr.trim()
+            : oldData.categoryNameUr || "",
         images: existingImages,
         subcategories: Array.from(subCatSet),
         updatedAt: serverTimestamp(),
@@ -437,6 +489,7 @@ export default function AdminGalleryPage() {
       file,
       previewUrl: URL.createObjectURL(file),
       caption: "",
+      captionUr: "",
     }));
 
     setBatchFiles((prev) => [...prev, ...newItems]);
@@ -481,11 +534,23 @@ export default function AdminGalleryPage() {
     setIsCreatingSubCat(true);
     try {
       const subRef = doc(db, "galleryImages", selectedCategory, "subcategories", trimmed);
-      await setDoc(subRef, {
-        subCategoryName: trimmed,
-        images: [],
-        updatedAt: serverTimestamp(),
-      }, { merge: true });
+      const existingSubSnap = await getDoc(subRef);
+      if (existingSubSnap.exists()) {
+        // Already exists: merge only names so existing images (incl.
+        // captionUr) are never wiped by re-creating the sub-category.
+        await setDoc(subRef, {
+          subCategoryName: trimmed,
+          subCategoryNameUr: newSubCatNameUr.trim(),
+          updatedAt: serverTimestamp(),
+        }, { merge: true });
+      } else {
+        await setDoc(subRef, {
+          subCategoryName: trimmed,
+          subCategoryNameUr: newSubCatNameUr.trim(),
+          images: [],
+          updatedAt: serverTimestamp(),
+        }, { merge: true });
+      }
 
       const mainCatRef = doc(db, "galleryImages", selectedCategory);
       const mainSnap = await getDoc(mainCatRef);
@@ -495,6 +560,7 @@ export default function AdminGalleryPage() {
       }
 
       setNewSubCatName("");
+      setNewSubCatNameUr("");
       triggerSuccess(`Sub-category "${trimmed}" created in "${selectedCategory}"!`);
     } catch (err) {
       console.error("Error creating sub-category:", err);
@@ -536,6 +602,86 @@ export default function AdminGalleryPage() {
     }
   };
 
+  // Save sub-category Urdu name (doc ID / subCategory key unchanged, merge only)
+  const handleSaveSubCategoryUr = async (e) => {
+    e.preventDefault();
+    if (!selectedCategory || !editingSubCategory) return;
+    setIsSavingSubCatUr(true);
+    try {
+      const subRef = doc(
+        db,
+        "galleryImages",
+        selectedCategory,
+        "subcategories",
+        editingSubCategory.name
+      );
+      await setDoc(
+        subRef,
+        {
+          subCategoryName: editingSubCategory.name,
+          subCategoryNameUr: (editingSubCategory.nameUr || "").trim(),
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+      setEditingSubCategory(null);
+      triggerSuccess(`Urdu name for sub-category "${editingSubCategory.name}" saved!`);
+    } catch (err) {
+      console.error("Error saving sub-category Urdu name:", err);
+      setError(err?.message || "Failed to save sub-category Urdu name.");
+    } finally {
+      setIsSavingSubCatUr(false);
+    }
+  };
+
+  // Save per-image caption + captionUr. Rebuilds the images array by mapping
+  // over the stored objects and spreading each one, so every other field
+  // (incl. captionUr on untouched images) is preserved.
+  const handleSaveCaption = async (e) => {
+    e.preventDefault();
+    if (!selectedCategory || !editingCaption) return;
+    const photo = editingCaption.photo;
+    setIsSavingCaption(true);
+    try {
+      const targetRef = photo.subCategory
+        ? doc(db, "galleryImages", selectedCategory, "subcategories", photo.subCategory)
+        : doc(db, "galleryImages", selectedCategory);
+      const targetSnap = await getDoc(targetRef);
+      const currentImages =
+        targetSnap.exists() && Array.isArray(targetSnap.data().images)
+          ? targetSnap.data().images
+          : [];
+      let matched = false;
+      const updatedImages = currentImages.map((img) => {
+        if (img && img.id !== undefined && String(img.id) === String(photo.id)) {
+          matched = true;
+          return {
+            ...img,
+            caption: editingCaption.caption.trim(),
+            captionUr: editingCaption.captionUr.trim(),
+          };
+        }
+        return img;
+      });
+      if (!matched) {
+        setError("Could not find this media item in the database to update its caption.");
+        return;
+      }
+      await setDoc(
+        targetRef,
+        { images: updatedImages, updatedAt: serverTimestamp() },
+        { merge: true }
+      );
+      setEditingCaption(null);
+      triggerSuccess("Caption saved!");
+    } catch (err) {
+      console.error("Error saving caption:", err);
+      setError(err?.message || "Failed to save caption.");
+    } finally {
+      setIsSavingCaption(false);
+    }
+  };
+
   // Media Upload & Save Handler (Supports Image batch, Video & Sub-Categories)
   const handleSaveBatchPhotos = async (e) => {
     e.preventDefault();
@@ -567,6 +713,7 @@ export default function AdminGalleryPage() {
           videoUrl: optVideoUrl,
           mediaType: "video",
           caption: videoCaption.trim(),
+          captionUr: videoCaptionUr.trim(),
           subCategory: subCatName,
           order: Number(order) || (currentImages.length + 1),
           createdAt: new Date().toISOString(),
@@ -590,6 +737,7 @@ export default function AdminGalleryPage() {
 
         setVideoUrl("");
         setVideoCaption("");
+        setVideoCaptionUr("");
         setIsPhotoModalOpen(false);
       } catch (err) {
         console.error("Error saving video:", err);
@@ -625,6 +773,7 @@ export default function AdminGalleryPage() {
             url: finalImageUrl,
             mediaType: "image",
             caption: item.caption.trim(),
+            captionUr: (item.captionUr || "").trim(),
             subCategory: subCatName,
             order: baseOrder + i,
             createdAt: new Date().toISOString(),
@@ -836,6 +985,7 @@ export default function AdminGalleryPage() {
           videoUrl: photo.videoUrl || "",
           mediaType: photo.mediaType || "image",
           caption: photo.caption || "",
+          captionUr: photo.captionUr || "",
           subCategory: destSubCat,
           order: photo.order || 1,
           createdAt: photo.createdAt || new Date().toISOString(),
@@ -947,12 +1097,21 @@ export default function AdminGalleryPage() {
           </div>
         ) : (
           <div className="flex items-center gap-3">
-            <form onSubmit={handleCreateCategory} className="flex items-center gap-2">
+            <form onSubmit={handleCreateCategory} className="flex flex-wrap items-center gap-2">
               <input
                 type="text"
                 value={newCatName}
                 onChange={(e) => setNewCatName(e.target.value)}
                 placeholder="New Category Name..."
+                className="px-4 py-2.5 rounded-2xl border border-[var(--line)] text-xs font-medium focus:ring-2 focus:ring-[var(--iris)] focus:outline-none bg-slate-50 w-48 sm:w-64"
+              />
+              <input
+                type="text"
+                value={newCatNameUr}
+                onChange={(e) => setNewCatNameUr(e.target.value)}
+                dir="rtl"
+                lang="ur"
+                placeholder="زمرے کا اردو نام (اختیاری)"
                 className="px-4 py-2.5 rounded-2xl border border-[var(--line)] text-xs font-medium focus:ring-2 focus:ring-[var(--iris)] focus:outline-none bg-slate-50 w-48 sm:w-64"
               />
               <button
@@ -1045,7 +1204,7 @@ export default function AdminGalleryPage() {
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              setEditingCategory({ id: cat.id, oldName: cat.name, newName: cat.name });
+                              setEditingCategory({ id: cat.id, oldName: cat.name, newName: cat.name, nameUr: cat.nameUr || "" });
                             }}
                             className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
                             title="Rename Category"
@@ -1066,6 +1225,11 @@ export default function AdminGalleryPage() {
                       <div>
                         <h3 className="text-base font-black text-slate-900 leading-snug group-hover:text-[var(--iris)] transition-colors">
                           {cat.name}
+                          {!cat.nameUr?.trim() && (
+                            <span className="ml-2 inline-flex px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold align-middle">
+                              Urdu missing
+                            </span>
+                          )}
                         </h3>
                         <p className="text-xs font-bold text-slate-400 mt-1">
                           {count} {count === 1 ? "Item" : "Items"}
@@ -1237,6 +1401,19 @@ export default function AdminGalleryPage() {
                       </button>
                       <button
                         type="button"
+                        onClick={() =>
+                          setEditingSubCategory({
+                            name: subCat,
+                            nameUr: activeCategoryObj?.subcategoryUr?.[subCat] || "",
+                          })
+                        }
+                        className="p-1 text-slate-400 hover:text-[var(--iris)] transition-colors"
+                        title="Edit Sub-Category Urdu Name"
+                      >
+                        <Edit3 className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => handleDeleteSubCategory(subCat)}
                         className="p-1 text-slate-400 hover:text-rose-600 transition-colors"
                         title="Delete Sub-Category"
@@ -1249,12 +1426,21 @@ export default function AdminGalleryPage() {
               </div>
 
               {/* Inline Create Sub-Category Form */}
-              <form onSubmit={handleCreateSubCategory} className="flex items-center gap-2">
+              <form onSubmit={handleCreateSubCategory} className="flex flex-wrap items-center gap-2">
                 <input
                   type="text"
                   value={newSubCatName}
                   onChange={(e) => setNewSubCatName(e.target.value)}
                   placeholder="New Sub-Category..."
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[var(--iris)] bg-slate-50 w-36 sm:w-48"
+                />
+                <input
+                  type="text"
+                  value={newSubCatNameUr}
+                  onChange={(e) => setNewSubCatNameUr(e.target.value)}
+                  dir="rtl"
+                  lang="ur"
+                  placeholder="اردو نام (اختیاری)"
                   className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[var(--iris)] bg-slate-50 w-36 sm:w-48"
                 />
                 <button
@@ -1352,6 +1538,20 @@ export default function AdminGalleryPage() {
                         <div className="flex justify-end gap-1.5">
                           <button
                             type="button"
+                            onClick={() =>
+                              setEditingCaption({
+                                photo,
+                                caption: photo.caption || "",
+                                captionUr: photo.captionUr || "",
+                              })
+                            }
+                            className="p-2 rounded-xl bg-slate-900/90 hover:bg-slate-900 text-white transition-colors cursor-pointer shadow-md"
+                            title="Edit Caption / Urdu Caption"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => openMoveModalForItems([photo])}
                             className="p-2 rounded-xl bg-slate-900/90 hover:bg-slate-900 text-[#5EEAD4] transition-colors cursor-pointer shadow-md"
                             title="Move to Sub-Category"
@@ -1371,6 +1571,11 @@ export default function AdminGalleryPage() {
                         {photo.caption && (
                           <p className="text-white text-xs font-semibold line-clamp-2 leading-snug drop-shadow-xs">
                             {photo.caption}
+                            {!photo.captionUr?.trim() && (
+                              <span className="ml-2 inline-flex px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold">
+                                Urdu missing
+                              </span>
+                            )}
                           </p>
                         )}
                       </div>
@@ -1492,18 +1697,34 @@ export default function AdminGalleryPage() {
                       {batchFiles.map((item) => (
                         <div key={item.id} className="flex items-center gap-3 p-2.5 rounded-2xl bg-slate-50 border border-slate-200/80">
                           <img src={item.previewUrl} alt={item.caption || "Batch upload image preview"} className="w-12 h-12 rounded-xl object-cover shrink-0" />
-                          <input
-                            type="text"
-                            value={item.caption}
-                            onChange={(e) => {
-                              const text = e.target.value;
-                              setBatchFiles((prev) =>
-                                prev.map((i) => (i.id === item.id ? { ...i, caption: text } : i))
-                              );
-                            }}
-                            placeholder="Photo caption (optional)..."
-                            className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-[var(--iris)]"
-                          />
+                          <div className="flex-1 space-y-1.5">
+                            <input
+                              type="text"
+                              value={item.caption}
+                              onChange={(e) => {
+                                const text = e.target.value;
+                                setBatchFiles((prev) =>
+                                  prev.map((i) => (i.id === item.id ? { ...i, caption: text } : i))
+                                );
+                              }}
+                              placeholder="Photo caption (optional)..."
+                              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-[var(--iris)]"
+                            />
+                            <input
+                              type="text"
+                              value={item.captionUr || ""}
+                              onChange={(e) => {
+                                const text = e.target.value;
+                                setBatchFiles((prev) =>
+                                  prev.map((i) => (i.id === item.id ? { ...i, captionUr: text } : i))
+                                );
+                              }}
+                              dir="rtl"
+                              lang="ur"
+                              placeholder="اردو کیپشن (اختیاری)"
+                              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-[var(--iris)]"
+                            />
+                          </div>
                           <button
                             type="button"
                             onClick={() => handleRemoveFileFromBatch(item.id)}
@@ -1537,6 +1758,13 @@ export default function AdminGalleryPage() {
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[var(--iris)] bg-white"
                   />
                 </div>
+                <UrduField
+                  label="Video Caption (Urdu)"
+                  name="videoCaptionUr"
+                  value={videoCaptionUr}
+                  onChange={(e) => setVideoCaptionUr(e.target.value)}
+                  englishValue={videoCaption}
+                />
               </div>
             )}
 
@@ -1580,12 +1808,19 @@ export default function AdminGalleryPage() {
       {editingCategory && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <form onSubmit={handleRenameCategory} className="bg-white rounded-3xl border border-[var(--line)] max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <h3 className="text-lg font-black text-slate-900">Rename Category</h3>
+            <h3 className="text-lg font-black text-slate-900">Rename Category / Urdu Name</h3>
             <input
               type="text"
               value={editingCategory.newName}
               onChange={(e) => setEditingCategory({ ...editingCategory, newName: e.target.value })}
               className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-medium bg-slate-50 focus:ring-2 focus:ring-[var(--iris)] focus:outline-none"
+            />
+            <UrduField
+              label="Category Name (Urdu)"
+              name="categoryNameUr"
+              value={editingCategory.nameUr || ""}
+              onChange={(e) => setEditingCategory({ ...editingCategory, nameUr: e.target.value })}
+              englishValue={editingCategory.newName}
             />
             <div className="flex justify-end gap-2 pt-2">
               <button
@@ -1671,6 +1906,93 @@ export default function AdminGalleryPage() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Sub-Category Urdu Name Modal */}
+      {editingSubCategory && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <form onSubmit={handleSaveSubCategoryUr} className="bg-white rounded-3xl border border-[var(--line)] max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <h3 className="text-lg font-black text-slate-900">
+              Sub-Category Urdu Name
+            </h3>
+            <p className="text-xs font-semibold text-slate-500">
+              {editingSubCategory.name}
+            </p>
+            <UrduField
+              label="Sub-Category Name (Urdu)"
+              name="subCategoryNameUr"
+              value={editingSubCategory.nameUr || ""}
+              onChange={(e) =>
+                setEditingSubCategory({ ...editingSubCategory, nameUr: e.target.value })
+              }
+              englishValue={editingSubCategory.name}
+            />
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditingSubCategory(null)}
+                className="px-4 py-2 rounded-xl text-xs font-bold border border-slate-200 text-slate-600 hover:bg-slate-100"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSavingSubCatUr}
+                className="px-5 py-2 rounded-xl bg-[var(--iris)] text-white text-xs font-extrabold hover:bg-[var(--iris-dark)] disabled:opacity-50 cursor-pointer"
+              >
+                {isSavingSubCatUr ? "Saving..." : "Save Urdu Name"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Per-Image Caption / Urdu Caption Modal */}
+      {editingCaption && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <form onSubmit={handleSaveCaption} className="bg-white rounded-3xl border border-[var(--line)] max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <h3 className="text-lg font-black text-slate-900">Edit Caption</h3>
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">
+                Caption
+              </label>
+              <input
+                type="text"
+                value={editingCaption.caption}
+                onChange={(e) =>
+                  setEditingCaption({ ...editingCaption, caption: e.target.value })
+                }
+                placeholder="Photo caption (optional)..."
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-medium bg-slate-50 focus:ring-2 focus:ring-[var(--iris)] focus:outline-none"
+              />
+            </div>
+            <UrduField
+              label="Caption (Urdu)"
+              name="captionUr"
+              value={editingCaption.captionUr}
+              onChange={(e) =>
+                setEditingCaption({ ...editingCaption, captionUr: e.target.value })
+              }
+              englishValue={editingCaption.caption}
+            />
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditingCaption(null)}
+                className="px-4 py-2 rounded-xl text-xs font-bold border border-slate-200 text-slate-600 hover:bg-slate-100"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSavingCaption}
+                className="px-5 py-2 rounded-xl bg-[var(--iris)] text-white text-xs font-extrabold hover:bg-[var(--iris-dark)] disabled:opacity-50 cursor-pointer"
+              >
+                {isSavingCaption ? "Saving..." : "Save Caption"}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

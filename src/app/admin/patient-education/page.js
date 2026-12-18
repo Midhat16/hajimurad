@@ -279,6 +279,11 @@ export default function AdminPatientEducationPage() {
                   </span>
                   <h3 className="text-base font-extrabold text-[#2B1F1A] line-clamp-2 leading-snug">
                     {art.title}
+                    {!art.titleUr?.trim() && (
+                      <span className="ml-2 inline-flex px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold">
+                        Urdu missing
+                      </span>
+                    )}
                   </h3>
                   <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed font-medium">
                     {art.excerpt || "No summary excerpt added."}

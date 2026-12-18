@@ -14,9 +14,11 @@ import {
   getYoutubeEmbedUrl,
   isDirectVideoUrl,
 } from "@/lib/cloudinaryVideoUtil";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 
 export default function GalleryClient() {
+  const { t, pick } = useLanguage();
   const [images, setImages] = useState([]);
   const [photoDimensions, setPhotoDimensions] = useState({});
   const [loading, setLoading] = useState(true);
@@ -81,8 +83,14 @@ export default function GalleryClient() {
                 videoUrl: rawVideoUrl,
                 mediaType: mediaType,
                 title: img.caption || img.title || "",
+                caption: img.caption || "",
+                captionUr: img.captionUr || "",
+                titleUr: img.titleUr || "",
                 category: catName,
+                categoryName: catName,
+                categoryNameUr: data.categoryNameUr || "",
                 subCategory: subCat,
+                subCategoryUr: img.subCategoryUr || "",
                 order: Number(img.order) || (idx + 1),
               });
             }
@@ -115,8 +123,14 @@ export default function GalleryClient() {
                         videoUrl: rawVideoUrl,
                         mediaType: mediaType,
                         title: img.caption || img.title || "",
+                        caption: img.caption || "",
+                        captionUr: img.captionUr || "",
+                        titleUr: img.titleUr || "",
                         category: catName,
+                        categoryName: catName,
+                        categoryNameUr: data.categoryNameUr || "",
                         subCategory: subCatName,
+                        subCategoryUr: subData.subCategoryNameUr || img.subCategoryUr || "",
                         order: Number(img.order) || (idx + 1),
                       });
                     }
@@ -173,6 +187,16 @@ export default function GalleryClient() {
       }
     });
   }, [images]);
+
+  // Display labels only: category/subCategory values remain the English
+  // filter keys; pick() swaps in categoryNameUr/subCategoryUr/captionUr.
+  const categoryLabel = (cat) =>
+    cat === "All"
+      ? t("common.all")
+      : pick((images || []).find((img) => img.category === cat) || {}, "categoryName") || cat;
+  const subCategoryLabel = (sub) =>
+    pick((images || []).find((img) => img.subCategory === sub) || {}, "subCategory") || sub;
+  const photoTitle = (photo) => pick(photo, "caption") || pick(photo, "title") || "";
 
   const categories = React.useMemo(() => {
     return ["All", ...Array.from(new Set((images || []).map((img) => img.category).filter(Boolean)))];
@@ -266,16 +290,16 @@ export default function GalleryClient() {
     <main className="min-h-screen bg-[var(--fog)] pb-0 font-sans">
       {/* Top Banner */}
       <section className="bg-[#1E1433] text-white py-6 sm:py-8 px-4 sm:px-6 lg:px-8 relative overflow-hidden mb-3 shadow-md">
-        <div className="absolute right-0 top-0 w-96 h-96 bg-white/5 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute end-0 top-0 w-96 h-96 bg-white/5 rounded-full blur-3xl pointer-events-none" />
         <div className="max-w-7xl mx-auto relative z-10 text-center space-y-4">
           <span className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-widest text-[#5EEAD4] bg-white/10 px-4 py-1.5 rounded-full border border-white/10">
-            <Camera className="w-4 h-4" /> Photo & Video Gallery
+            <Camera className="w-4 h-4" /> {t("gallery.pageEyebrow")}
           </span>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-tight max-w-3xl mx-auto">
-            Hospital Media Gallery
+            {t("gallery.pageHeading")}
           </h1>
           <p className="text-xs sm:text-base text-slate-200 max-w-2xl mx-auto font-medium leading-relaxed">
-            A visual showcase of our state-of-the-art facilities, surgical suites, community eye camps, and hospital events.
+            {t("gallery.pageSubtext")}
           </p>
 
           {/* Category Filter Tabs */}
@@ -294,7 +318,7 @@ export default function GalleryClient() {
                       : "bg-white/10 hover:bg-white/20 text-white border border-white/20"
                     }`}
                 >
-                  {cat}
+                  {categoryLabel(cat)}
                 </button>
               );
             })}
@@ -320,7 +344,7 @@ export default function GalleryClient() {
                         : "bg-white/90 backdrop-blur-md text-slate-700 border-slate-200/90 hover:bg-[#C4232C] hover:text-white hover:border-[#C4232C] hover:shadow-md"
                     }`}
                   >
-                    <span>{subCat}</span>
+                    <span>{subCategoryLabel(subCat)}</span>
                   </button>
                 );
               })}
@@ -334,7 +358,7 @@ export default function GalleryClient() {
                       : "bg-white/90 backdrop-blur-md text-slate-700 border-slate-200/90 hover:bg-[#C4232C] hover:text-white hover:border-[#C4232C] hover:shadow-md"
                   }`}
                 >
-                  <span>General</span>
+                  <span>{t("gallery.general")}</span>
                 </button>
               )}
             </div>
@@ -343,12 +367,12 @@ export default function GalleryClient() {
         {loading ? (
           <div className="py-24 text-center text-slate-700 font-bold flex items-center justify-center gap-3">
             <div className="w-6 h-6 border-3 border-[#4A1521] border-t-transparent rounded-full animate-spin" />
-            <span>Loading Hospital Gallery...</span>
+            <span>{t("gallery.loading")}</span>
           </div>
         ) : measuredPhotos.length === 0 ? (
           <div className="py-24 text-center bg-white/60 backdrop-blur-md rounded-3xl border border-white/40 shadow-sm max-w-md mx-auto p-8 mb-[10px]">
             <ImageIcon className="w-12 h-12 text-slate-400 mx-auto mb-3" />
-            <p className="text-slate-800 font-bold text-base">No media found in this category.</p>
+            <p className="text-slate-800 font-bold text-base">{t("gallery.empty")}</p>
           </div>
         ) : (
           <div className="w-full mb-[10px]">
@@ -392,14 +416,14 @@ export default function GalleryClient() {
                     {photo.mediaType === "video" && (
                       <div className="absolute inset-0 flex items-center justify-center">
                         <div className="w-14 h-14 rounded-full bg-slate-900/80 text-[#5EEAD4] border border-[#5EEAD4]/40 flex items-center justify-center shadow-xl group-hover:scale-110 group-hover:bg-[#5EEAD4] group-hover:text-slate-950 transition-all duration-300">
-                          <Play className="w-7 h-7 fill-current translate-x-0.5" />
+                          <Play className="w-7 h-7 fill-current translate-x-0.5 rtl:-scale-x-100" />
                         </div>
                       </div>
                     )}
 
-                    {photo.title && (
-                      <h3 className="text-white text-xs sm:text-sm font-bold font-serif drop-shadow-md line-clamp-2 px-2 pb-1 relative z-10">
-                        {photo.title}
+                    {photoTitle(photo) && (
+                      <h3 dir="auto" className="text-white text-xs sm:text-sm font-bold font-serif drop-shadow-md line-clamp-2 px-2 pb-1 relative z-10">
+                        {photoTitle(photo)}
                       </h3>
                     )}
                   </div>
@@ -417,16 +441,16 @@ export default function GalleryClient() {
             {/* Close Button */}
             <button
               onClick={() => setSelectedImage(null)}
-              className="absolute top-6 right-6 p-3 rounded-full bg-white/15 text-white hover:bg-white/30 transition-colors z-50 cursor-pointer shadow-lg border border-white/10"
-              title="Close Preview (Esc)"
+              className="absolute top-6 end-6 p-3 rounded-full bg-white/15 text-white hover:bg-white/30 transition-colors z-50 cursor-pointer shadow-lg border border-white/10"
+              title={t("gallery.closePreview")} aria-label={t("gallery.closePreview")}
             >
               <X className="w-6 h-6" />
             </button>
 
             {/* Media Counter Indicator */}
             {measuredPhotos.length > 1 && selectedIndex >= 0 && (
-              <div className="absolute top-6 left-6 text-xs font-mono font-black text-[#5EEAD4] bg-[#1E1433]/80 px-4 py-2 rounded-full border border-[#5EEAD4]/30 backdrop-blur-md shadow-lg z-50">
-                {selectedIndex + 1} / {measuredPhotos.length}
+              <div className="absolute top-6 start-6 text-xs font-mono font-black text-[#5EEAD4] bg-[#1E1433]/80 px-4 py-2 rounded-full border border-[#5EEAD4]/30 backdrop-blur-md shadow-lg z-50">
+                <span dir="ltr">{selectedIndex + 1} / {measuredPhotos.length}</span>
               </div>
             )}
 
@@ -434,10 +458,10 @@ export default function GalleryClient() {
             {measuredPhotos.length > 1 && (
               <button
                 onClick={handlePrev}
-                aria-label="Previous Media"
-                className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 p-3.5 sm:p-4 rounded-full bg-slate-950/70 text-white hover:bg-white hover:text-slate-950 transition-all z-50 cursor-pointer border border-white/20 backdrop-blur-md shadow-2xl group hover:scale-110 active:scale-95"
+                aria-label={t("gallery.previousMedia")}
+                className="absolute start-3 sm:start-6 top-1/2 -translate-y-1/2 p-3.5 sm:p-4 rounded-full bg-slate-950/70 text-white hover:bg-white hover:text-slate-950 transition-all z-50 cursor-pointer border border-white/20 backdrop-blur-md shadow-2xl group hover:scale-110 active:scale-95"
               >
-                <ChevronLeft className="w-6 h-6 group-hover:-translate-x-0.5 transition-transform" />
+                <ChevronLeft className="w-6 h-6 group-hover:-translate-x-0.5 transition-transform rtl:-scale-x-100" />
               </button>
             )}
 
@@ -445,10 +469,10 @@ export default function GalleryClient() {
             {measuredPhotos.length > 1 && (
               <button
                 onClick={handleNext}
-                aria-label="Next Media"
-                className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 p-3.5 sm:p-4 rounded-full bg-slate-950/70 text-white hover:bg-white hover:text-slate-950 transition-all z-50 cursor-pointer border border-white/20 backdrop-blur-md shadow-2xl group hover:scale-110 active:scale-95"
+                aria-label={t("gallery.nextMedia")}
+                className="absolute end-3 sm:end-6 top-1/2 -translate-y-1/2 p-3.5 sm:p-4 rounded-full bg-slate-950/70 text-white hover:bg-white hover:text-slate-950 transition-all z-50 cursor-pointer border border-white/20 backdrop-blur-md shadow-2xl group hover:scale-110 active:scale-95"
               >
-                <ChevronRight className="w-6 h-6 group-hover:translate-x-0.5 transition-transform" />
+                <ChevronRight className="w-6 h-6 group-hover:translate-x-0.5 transition-transform rtl:-scale-x-100" />
               </button>
             )}
 
@@ -470,7 +494,7 @@ export default function GalleryClient() {
                     <iframe
                       key={selectedImage.key || selectedImage.id}
                       src={getYoutubeEmbedUrl(selectedImage.videoUrl || selectedImage.src)}
-                      title={selectedImage.title || "Gallery Video"}
+                      title={photoTitle(selectedImage) || t("gallery.videoTitle")}
                       className="w-full h-full border-0"
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                       allowFullScreen
@@ -491,7 +515,7 @@ export default function GalleryClient() {
                   <NextImage
                     key={selectedImage.key || selectedImage.id}
                     src={selectedImage.src || selectedImage.imageUrl}
-                    alt={selectedImage.title || selectedImage.caption || `${selectedImage.category || "Hospital Gallery"} Photo - Haji Murad Eye Hospital Trust Gujranwala`}
+                    alt={photoTitle(selectedImage) || t("gallery.photoAlt", { category: categoryLabel(selectedImage.category || t("gallery.hospitalGallery")) })}
                     width={1200}
                     height={800}
                     loading="lazy"
@@ -504,11 +528,11 @@ export default function GalleryClient() {
               <div className="space-y-1">
                 <span className="text-xs font-black uppercase tracking-widest text-emerald-400 bg-emerald-950/60 px-3 py-1 rounded-full border border-emerald-500/30 inline-flex items-center gap-1.5">
                   {selectedImage.mediaType === "video" && <Video className="w-3.5 h-3.5 text-emerald-400" />}
-                  {selectedImage.category}
+                  {categoryLabel(selectedImage.category)}
                 </span>
-                {selectedImage.title && (
-                  <h3 className="text-lg sm:text-xl font-bold font-serif text-white max-w-2xl mx-auto pt-1">
-                    {selectedImage.title}
+                {photoTitle(selectedImage) && (
+                  <h3 dir="auto" className="text-lg sm:text-xl font-bold font-serif text-white max-w-2xl mx-auto pt-1">
+                    {photoTitle(selectedImage)}
                   </h3>
                 )}
               </div>

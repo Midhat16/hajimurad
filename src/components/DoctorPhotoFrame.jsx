@@ -3,8 +3,10 @@
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import { Stethoscope } from "lucide-react";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export function DoctorPhotoAvatar({ doctor }) {
+  const { t, pick } = useLanguage();
   const [imgFailed, setImgFailed] = useState(false);
   const [objectPosition, setObjectPosition] = useState("center 20%");
   const photo = doctor?.photoUrl || doctor?.photo || doctor?.imageUrl;
@@ -32,7 +34,13 @@ export function DoctorPhotoAvatar({ doctor }) {
     return (
       <Image
         src={photo}
-        alt={`${doctor?.name || "Eye Specialist"} - ${doctor?.specialty || doctor?.specialization || "Ophthalmologist"} at Haji Murad Eye Hospital Gujranwala`}
+        alt={t("doctors.photoAlt", {
+          name: pick(doctor, "name") || t("doctors.details.eyeSpecialist"),
+          specialty:
+            pick(doctor, "specialty") ||
+            pick(doctor, "specialization") ||
+            t("doctors.ophthalmologist"),
+        })}
         width={256}
         height={256}
         loading="lazy"
