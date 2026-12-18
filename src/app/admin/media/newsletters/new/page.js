@@ -7,10 +7,16 @@ import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { ArrowLeft, Save, AlertCircle } from "lucide-react";
 import PdfPicker from "@/components/admin/PdfPicker";
+import UrduField from "@/components/admin/UrduField";
 
 export default function AdminNewNewsletterPage() {
   const router = useRouter();
   const [date, setDate] = useState("");
+  // English title is saved as the same string as date, so one Urdu input
+  // feeds both titleUr and dateUr.
+  const [dateUr, setDateUr] = useState("");
+  const [description, setDescription] = useState("");
+  const [descriptionUr, setDescriptionUr] = useState("");
   const [fileUrl, setFileUrl] = useState("");
   const [order, setOrder] = useState(1);
 
@@ -26,8 +32,11 @@ export default function AdminNewNewsletterPage() {
     try {
       await addDoc(collection(db, "newsletters"), {
         title: date.trim(),
+        titleUr: dateUr.trim(),
         date: date.trim() || "Latest Bulletin",
-        description: "",
+        dateUr: dateUr.trim(),
+        description: description.trim(),
+        descriptionUr: descriptionUr.trim(),
         fileUrl: fileUrl.trim(),
         order: Number(order) || 1,
         createdAt: serverTimestamp(),
@@ -108,6 +117,36 @@ export default function AdminNewNewsletterPage() {
               />
             </div>
           </div>
+
+          <UrduField
+            label="Publication Date / Period (Urdu)"
+            name="dateUr"
+            value={dateUr}
+            onChange={(e) => setDateUr(e.target.value)}
+            englishValue={date}
+          />
+
+          {/* Description (Optional) */}
+          <div>
+            <label className="text-xs font-bold text-[#2B1F1A] block mb-1">
+              Description (Optional)
+            </label>
+            <textarea
+              rows={2}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="w-full px-4 py-3 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[var(--iris)] bg-[var(--fog)] resize-none"
+            />
+          </div>
+
+          <UrduField
+            label="Description (Urdu)"
+            name="descriptionUr"
+            value={descriptionUr}
+            onChange={(e) => setDescriptionUr(e.target.value)}
+            englishValue={description}
+            rows={2}
+          />
 
           {/* PDF File Picker */}
           <PdfPicker

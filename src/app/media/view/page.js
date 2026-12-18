@@ -11,6 +11,7 @@ import {
   RotateCcw,
   ShieldCheck,
 } from "lucide-react";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 function getGoogleDrivePreviewUrl(url) {
   if (!url) return "";
@@ -84,6 +85,7 @@ function PdfPageCanvas({
   onRegisterEl,
   onVisible,
 }) {
+  const { t } = useLanguage();
   const wrapperRef = useRef(null);
   const canvasRef = useRef(null);
   const renderTaskRef = useRef(null);
@@ -222,7 +224,7 @@ function PdfPageCanvas({
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-100 text-slate-500 gap-2">
           <div className="w-6 h-6 border-2 border-[#1E1433] border-t-transparent rounded-full animate-spin" />
           <span className="text-[11px] font-bold uppercase tracking-wider">
-            Page {pageNumber}
+            {t("mediaView.page", { n: pageNumber })}
           </span>
         </div>
       )}
@@ -231,6 +233,7 @@ function PdfPageCanvas({
 }
 
 function PdfViewerClient() {
+  const { t } = useLanguage();
   const searchParams = useSearchParams();
   const rawUrl = searchParams.get("url");
 
@@ -377,9 +380,9 @@ function PdfViewerClient() {
     return (
       <div className="w-screen h-screen bg-slate-950 flex flex-col items-center justify-center p-6 text-center font-sans text-white">
         <FileText className="w-12 h-12 text-slate-400 mb-3" />
-        <h2 className="text-lg font-extrabold text-white">Invalid Document Link</h2>
+        <h2 className="text-lg font-extrabold text-white">{t("mediaView.invalidTitle")}</h2>
         <p className="text-xs text-slate-400 mt-1">
-          The requested document URL is missing or corrupted.
+          {t("mediaView.invalidText")}
         </p>
       </div>
     );
@@ -398,11 +401,11 @@ function PdfViewerClient() {
         <div className="flex items-center gap-2 min-w-0">
           <FileText className="w-4 h-4 text-[#5EEAD4] shrink-0" />
           <span className="text-white text-xs font-extrabold uppercase tracking-wider truncate">
-            PDF Document
+            {t("mediaView.pdfDocument")}
           </span>
           {status === "pdfjs" && numPages > 0 && (
             <span className="text-[11px] font-bold text-slate-300 bg-slate-800 px-2 py-0.5 rounded-md whitespace-nowrap">
-              {currentPage} / {numPages}
+              <span dir="ltr">{currentPage} / {numPages}</span>
             </span>
           )}
         </div>
@@ -414,7 +417,7 @@ function PdfViewerClient() {
               type="button"
               onClick={() => jumpToPage(currentPage - 1)}
               disabled={currentPage <= 1}
-              aria-label="Previous page"
+              aria-label={t("mediaView.previousPage")}
               className="p-1 text-slate-200 hover:text-white disabled:opacity-35 cursor-pointer"
             >
               <ChevronUp className="w-4 h-4" />
@@ -423,7 +426,7 @@ function PdfViewerClient() {
               type="button"
               onClick={() => jumpToPage(currentPage + 1)}
               disabled={currentPage >= numPages}
-              aria-label="Next page"
+              aria-label={t("mediaView.nextPage")}
               className="p-1 text-slate-200 hover:text-white disabled:opacity-35 cursor-pointer"
             >
               <ChevronDown className="w-4 h-4" />
@@ -433,19 +436,19 @@ function PdfViewerClient() {
               type="button"
               onClick={() => setZoom((z) => Math.max(0.75, +(z - 0.25).toFixed(2)))}
               disabled={zoom <= 0.75}
-              aria-label="Zoom out"
+              aria-label={t("mediaView.zoomOut")}
               className="p-1 text-slate-200 hover:text-white disabled:opacity-35 cursor-pointer"
             >
               <ZoomOut className="w-4 h-4" />
             </button>
             <span className="text-[11px] font-bold text-slate-200 px-1 min-w-[40px] text-center">
-              {Math.round(zoom * 100)}%
+              <span dir="ltr">{Math.round(zoom * 100)}%</span>
             </span>
             <button
               type="button"
               onClick={() => setZoom((z) => Math.min(2.25, +(z + 0.25).toFixed(2)))}
               disabled={zoom >= 2.25}
-              aria-label="Zoom in"
+              aria-label={t("mediaView.zoomIn")}
               className="p-1 text-slate-200 hover:text-white disabled:opacity-35 cursor-pointer"
             >
               <ZoomIn className="w-4 h-4" />
@@ -454,7 +457,7 @@ function PdfViewerClient() {
               <button
                 type="button"
                 onClick={() => setZoom(1)}
-                aria-label="Reset zoom"
+                aria-label={t("mediaView.resetZoom")}
                 className="p-1 text-slate-300 hover:text-white cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -466,7 +469,7 @@ function PdfViewerClient() {
         {/* View-only Indicator (no direct download or raw PDF link exposed) */}
         <div className="flex items-center gap-1.5 shrink-0 text-[11px] font-bold uppercase tracking-wider text-slate-300 bg-slate-800/80 border border-slate-700 px-2.5 py-1 rounded-lg">
           <ShieldCheck className="w-3.5 h-3.5 text-[#5EEAD4]" />
-          <span className="hidden sm:inline">View Only</span>
+          <span className="hidden sm:inline">{t("mediaView.viewOnly")}</span>
         </div>
       </div>
 
@@ -479,7 +482,7 @@ function PdfViewerClient() {
           <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center">
             <div className="w-10 h-10 border-4 border-[#5EEAD4] border-t-transparent rounded-full animate-spin mb-3" />
             <p className="text-xs font-extrabold text-white uppercase tracking-wider">
-              Loading PDF Pages...
+              {t("mediaView.loadingPages")}
             </p>
           </div>
         )}
@@ -511,12 +514,12 @@ function PdfViewerClient() {
           <div className="w-full h-full flex flex-col" onContextMenu={(e) => e.preventDefault()}>
             {errorMsg && (
               <div className="px-4 py-2 bg-slate-800 text-[11px] text-slate-300 text-center border-b border-slate-700">
-                Showing read-only document preview.
+                {t("mediaView.previewNotice")}
               </div>
             )}
             <iframe
               src={fallbackSrc}
-              title="Haji Murad Hospital Medical Publication"
+              title={t("mediaView.iframeTitle")}
               className="w-full flex-1 border-0 block bg-white"
             />
           </div>
@@ -527,13 +530,14 @@ function PdfViewerClient() {
 }
 
 export default function PdfViewerPage() {
+  const { t } = useLanguage();
   return (
     <Suspense
       fallback={
         <div className="w-screen h-[100dvh] bg-slate-950 flex flex-col items-center justify-center font-sans">
           <div className="w-10 h-10 border-4 border-[#5EEAD4] border-t-transparent rounded-full animate-spin mb-3" />
           <p className="text-xs font-extrabold text-white uppercase tracking-wider">
-            Loading Document Viewer...
+            {t("mediaView.loadingViewer")}
           </p>
         </div>
       }

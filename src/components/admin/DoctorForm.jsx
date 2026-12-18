@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import ImagePicker from "./ImagePicker";
+import UrduField from "./UrduField";
 import DoctorPhotoFrame from "@/components/DoctorPhotoFrame";
 import { Save, ArrowLeft, Calendar, Lock } from "lucide-react";
 import Link from "next/link";
@@ -24,12 +25,18 @@ export default function DoctorForm({ initialData = null, onSave, isSaving = fals
 
   const [formData, setFormData] = useState({
     name: initialData?.name || "",
+    nameUr: initialData?.nameUr || "",
     role: initialData?.role || "",
+    roleUr: initialData?.roleUr || "",
     specialty: initialData?.specialty || "",
+    specialtyUr: initialData?.specialtyUr || "",
     education: initialData?.education || "",
+    educationUr: initialData?.educationUr || "",
     fellowship: initialData?.fellowship || "",
+    fellowshipUr: initialData?.fellowshipUr || "",
     pmdcNo: initialData?.pmdcNo || "",
     bio: initialData?.bio || "",
+    bioUr: initialData?.bioUr || "",
     metrics: initialData?.metrics || "",
     gradient: initialData?.gradient || "from-sky-400 to-blue-500",
     frameColor: initialData?.frameColor || "black",
@@ -45,18 +52,25 @@ export default function DoctorForm({ initialData = null, onSave, isSaving = fals
     workingHours: initialData?.workingHours || { start: "09:00", end: "15:00" },
     experienceYears: initialData?.experienceYears || "",
     languagesSpoken: initialData?.languagesSpoken || "",
+    languagesSpokenUr: initialData?.languagesSpokenUr || "",
   });
 
   useEffect(() => {
     if (initialData) {
       setFormData({
         name: initialData.name || "",
+        nameUr: initialData.nameUr || "",
         role: initialData.role || "",
+        roleUr: initialData.roleUr || "",
         specialty: initialData.specialty || "",
+        specialtyUr: initialData.specialtyUr || "",
         education: initialData.education || "",
+        educationUr: initialData.educationUr || "",
         fellowship: initialData.fellowship || "",
+        fellowshipUr: initialData.fellowshipUr || "",
         pmdcNo: initialData.pmdcNo || "",
         bio: initialData.bio || "",
+        bioUr: initialData.bioUr || "",
         metrics: initialData.metrics || "",
         gradient: initialData.gradient || "from-sky-400 to-blue-500",
         frameColor: initialData.frameColor || "black",
@@ -72,6 +86,7 @@ export default function DoctorForm({ initialData = null, onSave, isSaving = fals
         workingHours: initialData.workingHours || { start: "09:00", end: "15:00" },
         experienceYears: initialData.experienceYears || "",
         languagesSpoken: initialData.languagesSpoken || "",
+        languagesSpokenUr: initialData.languagesSpokenUr || "",
       });
     }
   }, [initialData]);
@@ -306,6 +321,14 @@ export default function DoctorForm({ initialData = null, onSave, isSaving = fals
             />
           </div>
 
+          <UrduField
+            label="Doctor Full Name (Urdu)"
+            name="nameUr"
+            value={formData.nameUr}
+            onChange={handleChange}
+            englishValue={formData.name}
+          />
+
           {/* Role */}
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">
@@ -320,6 +343,14 @@ export default function DoctorForm({ initialData = null, onSave, isSaving = fals
               className="w-full bg-[var(--fog)] border border-[var(--line)] focus:border-[var(--iris)] focus:ring-[var(--iris)]/20 rounded-xl px-4 py-3 text-sm text-[#2B1F1A] font-semibold focus:outline-none focus:ring-4 transition-all"
             />
           </div>
+
+          <UrduField
+            label="Hospital Role / Designation (Urdu)"
+            name="roleUr"
+            value={formData.roleUr}
+            onChange={handleChange}
+            englishValue={formData.role}
+          />
 
           {/* Specialty */}
           <div className="space-y-1.5">
@@ -336,6 +367,14 @@ export default function DoctorForm({ initialData = null, onSave, isSaving = fals
             />
           </div>
 
+          <UrduField
+            label="Specialty Sub-Field (Urdu)"
+            name="specialtyUr"
+            value={formData.specialtyUr}
+            onChange={handleChange}
+            englishValue={formData.specialty}
+          />
+
           {/* Education */}
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">
@@ -351,6 +390,14 @@ export default function DoctorForm({ initialData = null, onSave, isSaving = fals
             />
           </div>
 
+          <UrduField
+            label="Medical Education / Degree (Urdu)"
+            name="educationUr"
+            value={formData.educationUr}
+            onChange={handleChange}
+            englishValue={formData.education}
+          />
+
           {/* Fellowship */}
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">
@@ -365,6 +412,14 @@ export default function DoctorForm({ initialData = null, onSave, isSaving = fals
               className="w-full bg-[var(--fog)] border border-[var(--line)] focus:border-[var(--iris)] focus:ring-[var(--iris)]/20 rounded-xl px-4 py-3 text-sm text-[#2B1F1A] font-semibold focus:outline-none focus:ring-4 transition-all"
             />
           </div>
+
+          <UrduField
+            label="Fellowship Training (Urdu)"
+            name="fellowshipUr"
+            value={formData.fellowshipUr}
+            onChange={handleChange}
+            englishValue={formData.fellowship}
+          />
 
           {/* PMDC Number */}
           <div className="space-y-1.5">
@@ -451,6 +506,15 @@ export default function DoctorForm({ initialData = null, onSave, isSaving = fals
             </div>
           </div>
 
+
+          <UrduField
+            label="Languages Spoken (Urdu, Comma-Separated)"
+            name="languagesSpokenUr"
+            value={formData.languagesSpokenUr}
+            onChange={handleChange}
+            englishValue={formData.languagesSpoken}
+            className="md:col-span-2"
+          />
 
           {/* Structured Schedule Configuration Section */}
           <div className="md:col-span-2 p-5 rounded-2xl bg-[var(--fog)]/80 border border-[var(--line)] space-y-4">
@@ -634,6 +698,15 @@ export default function DoctorForm({ initialData = null, onSave, isSaving = fals
             className="w-full bg-[var(--fog)] border border-[var(--line)] focus:border-[var(--iris)] focus:ring-[var(--iris)]/20 rounded-xl px-4 py-3 text-sm text-[#2B1F1A] font-semibold focus:outline-none focus:ring-4 transition-all resize-none"
           />
         </div>
+
+        <UrduField
+          label="Doctor Bio & Overview (Urdu)"
+          name="bioUr"
+          value={formData.bioUr}
+          onChange={handleChange}
+          englishValue={formData.bio}
+          rows={4}
+        />
 
         {/* Form Footer Action */}
         <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">

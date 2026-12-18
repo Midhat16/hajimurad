@@ -7,6 +7,7 @@ import { doc, getDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import ImagePicker from "@/components/admin/ImagePicker";
 import VideoPicker from "@/components/admin/VideoPicker";
+import UrduField from "@/components/admin/UrduField";
 import { uploadMediaToCloudinary } from "@/lib/cloudinary";
 import { ArrowLeft, Save, AlertCircle } from "lucide-react";
 
@@ -16,8 +17,11 @@ function EditSuccessStoryForm() {
   const id = searchParams.get("id");
 
   const [patientName, setPatientName] = useState("");
+  const [patientNameUr, setPatientNameUr] = useState("");
   const [title, setTitle] = useState("");
+  const [titleUr, setTitleUr] = useState("");
   const [story, setStory] = useState("");
+  const [storyUr, setStoryUr] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [videoUrl, setVideoUrl] = useState("");
   const [order, setOrder] = useState(1);
@@ -38,8 +42,11 @@ function EditSuccessStoryForm() {
         if (snap.exists()) {
           const data = snap.data();
           setPatientName(data.patientName || "");
+          setPatientNameUr(data.patientNameUr || "");
           setTitle(data.title || "");
+          setTitleUr(data.titleUr || "");
           setStory(data.story || "");
+          setStoryUr(data.storyUr || "");
           setImageUrl(data.imageUrl || "");
           setVideoUrl(data.videoUrl || data.videoLink || "");
           setOrder(data.order || 1);
@@ -77,8 +84,11 @@ function EditSuccessStoryForm() {
 
       await updateDoc(doc(db, "successStories", id), {
         patientName: patientName.trim() || "Patient",
+        patientNameUr: patientNameUr.trim(),
         title: title.trim(),
+        titleUr: titleUr.trim(),
         story: story.trim(),
+        storyUr: storyUr.trim(),
         imageUrl: finalImageUrl,
         videoUrl: finalVideoUrl,
         order: Number(order) || 1,
@@ -162,6 +172,14 @@ function EditSuccessStoryForm() {
             </div>
           </div>
 
+          <UrduField
+            label="Patient Name (Urdu)"
+            name="patientNameUr"
+            value={patientNameUr}
+            onChange={(e) => setPatientNameUr(e.target.value)}
+            englishValue={patientName}
+          />
+
           {/* Story Title */}
           <div>
             <label className="text-xs font-bold text-[#2B1F1A] block mb-1">
@@ -175,6 +193,14 @@ function EditSuccessStoryForm() {
               className="w-full px-4 py-3 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[var(--iris)] bg-[var(--fog)]"
             />
           </div>
+
+          <UrduField
+            label="Story Headline Title (Urdu)"
+            name="titleUr"
+            value={titleUr}
+            onChange={(e) => setTitleUr(e.target.value)}
+            englishValue={title}
+          />
 
           {/* Patient Photo */}
           <ImagePicker
@@ -203,6 +229,15 @@ function EditSuccessStoryForm() {
               className="w-full px-4 py-3 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[var(--iris)] bg-[var(--fog)] resize-y leading-relaxed"
             />
           </div>
+
+          <UrduField
+            label="Full Patient Testimonial Story (Urdu)"
+            name="storyUr"
+            value={storyUr}
+            onChange={(e) => setStoryUr(e.target.value)}
+            englishValue={story}
+            rows={6}
+          />
 
           <div className="pt-3 flex justify-end">
             <button

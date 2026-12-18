@@ -8,6 +8,7 @@ import { Calendar, MapPin, Clock, Tag, UserCheck, ArrowRight, CalendarDays, Star
 import { motion } from "framer-motion";
 
 import EventCard from "@/components/EventCard";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 function checkIsEventPassed(dateStr) {
   if (!dateStr) return false;
@@ -31,6 +32,7 @@ function checkIsEventPassed(dateStr) {
 }
 
 export default function UpcomingEventsClient() {
+  const { t, pick } = useLanguage();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState("All");
@@ -89,6 +91,13 @@ export default function UpcomingEventsClient() {
 
   const categories = ["All", ...Array.from(new Set(processedEvents.map((e) => e.category).filter(Boolean)))];
 
+  // Filter keys stay English; only the button label is localized.
+  const categoryLabel = (cat) => {
+    if (cat === "All") return t("common.all");
+    const representative = processedEvents.find((e) => e.category === cat);
+    return (representative && pick(representative, "category")) || cat;
+  };
+
   const categoryFiltered = activeFilter === "All"
     ? processedEvents
     : processedEvents.filter((e) => e.category === activeFilter);
@@ -109,16 +118,16 @@ export default function UpcomingEventsClient() {
     <main className="min-h-screen bg-[var(--fog)] pb-0 font-sans">
       {/* Hero Banner */}
       <section className="bg-[#1E1433] text-white py-6 sm:py-8 px-4 sm:px-6 lg:px-8 relative overflow-hidden mb-6 shadow-md">
-        <div className="absolute right-0 top-0 w-96 h-96 bg-white/5 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute end-0 top-0 w-96 h-96 bg-white/5 rounded-full blur-3xl pointer-events-none" />
         <div className="max-w-7xl mx-auto relative z-10 text-center space-y-4">
           <span className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-widest text-[#5EEAD4] bg-white/10 px-4 py-1.5 rounded-full border border-white/10">
-            <CalendarDays className="w-4 h-4" /> Hospital Media & Outreach
+            <CalendarDays className="w-4 h-4" /> {t("events.eyebrow")}
           </span>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-tight max-w-3xl mx-auto">
-            Upcoming Events & Medical Camps
+            {t("events.heading")}
           </h1>
           <p className="text-xs sm:text-base text-slate-200 max-w-2xl mx-auto font-medium leading-relaxed">
-            Stay updated with our community eye screening camps, scientific seminars, awareness drives, and free surgical workshops.
+            {t("events.sub")}
           </p>
         </div>
       </section>
@@ -138,7 +147,7 @@ export default function UpcomingEventsClient() {
                     : "bg-white text-[#2B1F1A] border-[var(--line)] hover:bg-[#F7F3EA]"
                 }`}
               >
-                {cat}
+                {categoryLabel(cat)}
               </button>
             ))}
           </div>
@@ -149,13 +158,13 @@ export default function UpcomingEventsClient() {
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20">
             <div className="w-10 h-10 border-4 border-[var(--iris)] border-t-transparent rounded-full animate-spin mb-3" />
-            <p className="text-xs font-bold text-[#2B1F1A]">Loading Hospital Events...</p>
+            <p className="text-xs font-bold text-[#2B1F1A]">{t("events.loading")}</p>
           </div>
         ) : hasNoEvents ? (
           <div className="bg-white rounded-3xl p-12 text-center border border-[var(--line)] shadow-sm max-w-md mx-auto space-y-3">
             <CalendarDays className="w-12 h-12 text-slate-300 mx-auto" />
-            <h3 className="text-base font-extrabold text-[#2B1F1A]">No Events Found</h3>
-            <p className="text-xs text-slate-500 font-medium">There are currently no events matching your filter at the moment.</p>
+            <h3 className="text-base font-extrabold text-[#2B1F1A]">{t("events.emptyTitle")}</h3>
+            <p className="text-xs text-slate-500 font-medium">{t("events.emptyText")}</p>
           </div>
         ) : (
           <>
@@ -166,10 +175,10 @@ export default function UpcomingEventsClient() {
                   <div className="w-3 h-8 rounded-full bg-[var(--iris)]" />
                   <div>
                     <h2 className="text-2xl font-extrabold text-[#2B1F1A] tracking-tight">
-                      Upcoming Events ({upcomingList.length})
+                      {t("events.upcomingHeading", { n: upcomingList.length })}
                     </h2>
                     <p className="text-xs text-slate-500 font-medium">
-                      Stay informed about our upcoming medical camps, community awareness drives, and hospital seminars.
+                      {t("events.upcomingSub")}
                     </p>
                   </div>
                 </div>
@@ -189,10 +198,10 @@ export default function UpcomingEventsClient() {
                   <div className="w-3 h-8 rounded-full bg-slate-400" />
                   <div>
                     <h2 className="text-2xl font-extrabold text-[#2B1F1A] tracking-tight">
-                      Past Events & Outreach Archives ({displayCompleted.length})
+                      {t("events.pastHeading", { n: displayCompleted.length })}
                     </h2>
                     <p className="text-xs text-slate-500 font-medium">
-                      Explore photos and highlights from our successfully conducted eye camps and seminars.
+                      {t("events.pastSub")}
                     </p>
                   </div>
                 </div>

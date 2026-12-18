@@ -152,3 +152,48 @@ test("pickField/pickList cover Phase 3 admin Urdu fields with fallback", () => {
   assert.equal(pickField(about, "values", "ur"), "حفاظت، دیکھ بھال");
   assert.equal(isUrduMissing({ title: "Annual Report 2025" }, "title"), true);
 });
+
+test("Phase 4 doctors/media/articles/faqs/events/stories keys exist in both dictionaries", () => {
+  const prefixes = ["doctors.", "events.", "gallery.", "newsletters.", "stories.", "mediaView.", "articles.", "faqs."];
+  const phase4 = Object.keys(en).filter((k) => prefixes.some((p) => k.startsWith(p)));
+  assert.ok(phase4.length >= 150, `expected 150+ Phase 4 keys, got ${phase4.length}`);
+  for (const key of phase4) {
+    assert.ok(ur[key], `ur missing ${key}`);
+    assert.notEqual(ur[key], en[key], `${key} not translated`);
+  }
+  assert.equal(translate("en", "doctors.heading"), "Meet Our Doctors");
+  assert.equal(translate("ur", "events.heading"), "آنے والے پروگرام اور طبی کیمپ");
+  assert.equal(translate("ur", "mediaView.page", { n: 3 }), "صفحہ 3");
+  assert.equal(translate("en", "faqs.headingHighlight"), "Questions");
+});
+
+test("pickField covers Phase 4 admin Urdu fields with fallback; logic keys untouched", () => {
+  const doctor = { name: "Dr. A", nameUr: "ڈاکٹر اے", specialty: "Retina", specialtyUr: "ریٹینا", pmdcNo: "123" };
+  assert.equal(pickField(doctor, "name", "ur"), "ڈاکٹر اے");
+  assert.equal(pickField(doctor, "name", "en"), "Dr. A");
+  assert.equal(doctor.name, "Dr. A"); // booking key stays English
+  const event = { title: "Eye Camp", titleUr: "آئی کیمپ", status: "Upcoming", statusUr: "آنے والا", assignedDoctors: ["Dr. A"] };
+  assert.equal(pickField(event, "status", "ur"), "آنے والا");
+  assert.equal(event.status, "Upcoming"); // logic value unchanged
+  assert.deepEqual(event.assignedDoctors, ["Dr. A"]);
+  const article = { title: "Cataract", contentHtml: "<p>EN</p>", contentHtmlUr: "<p>UR</p>" };
+  assert.equal(pickField(article, "contentHtml", "ur"), "<p>UR</p>");
+  assert.equal(pickField(article, "title", "ur"), "Cataract"); // fallback
+  const faq = { question: "Where is Haji Murad?", questionUr: "حاجی مراد کہاں ہے؟", answer: "Gujranwala", answerUr: "گوجرانوالہ" };
+  assert.equal(pickField(faq, "question", "ur"), "حاجی مراد کہاں ہے؟");
+  assert.ok(faq.question.toLowerCase().includes("where is haji murad")); // string-match trap intact
+  const img = { caption: "Camp", captionUr: "کیمپ" };
+  assert.equal(pickField(img, "caption", "ur"), "کیمپ");
+  const story = { patientName: "Ali", patientNameUr: "علی", title: "Sight", story: "..." };
+  assert.equal(pickField(story, "patientName", "ur"), "علی");
+  assert.equal(isUrduMissing(story, "title"), true);
+});
+
+test("defaultFaqs carry complete Urdu fields", async () => {
+  const { DEFAULT_FAQS: defaultFaqs } = await import("../src/lib/defaultFaqs.js");
+  assert.ok(defaultFaqs.length >= 10);
+  for (const faq of defaultFaqs) {
+    assert.ok(faq.question && faq.answer && faq.category, "English FAQ intact");
+    assert.ok(faq.questionUr && faq.answerUr && faq.categoryUr, `Urdu missing for ${faq.question}`);
+  }
+});

@@ -35,6 +35,7 @@ import {
 import { db } from "@/lib/firebase";
 import { DEFAULT_FAQS } from "@/lib/defaultFaqs";
 import { siteConfirm } from "@/components/SiteDialogProvider";
+import UrduField from "@/components/admin/UrduField";
 
 export default function AdminFaqsPage() {
   const [faqs, setFaqs] = useState([]);
@@ -47,8 +48,11 @@ export default function AdminFaqsPage() {
   const [editingFaq, setEditingFaq] = useState(null);
   const [formData, setFormData] = useState({
     question: "",
+    questionUr: "",
     answer: "",
+    answerUr: "",
     category: "General",
+    categoryUr: "",
     order: 1,
     isActive: true,
   });
@@ -140,8 +144,11 @@ export default function AdminFaqsPage() {
     setEditingFaq(null);
     setFormData({
       question: "",
+      questionUr: "",
       answer: "",
+      answerUr: "",
       category: "General",
+      categoryUr: "",
       order: faqs.length + 1,
       isActive: true,
     });
@@ -153,8 +160,11 @@ export default function AdminFaqsPage() {
     setEditingFaq(faq);
     setFormData({
       question: faq.question || "",
+      questionUr: faq.questionUr || "",
       answer: faq.answer || "",
+      answerUr: faq.answerUr || "",
       category: faq.category || "General",
+      categoryUr: faq.categoryUr || "",
       order: faq.order || 1,
       isActive: faq.isActive !== false,
     });
@@ -174,8 +184,11 @@ export default function AdminFaqsPage() {
 
     const payload = {
       question: formData.question.trim(),
+      questionUr: (formData.questionUr || "").trim(),
       answer: formData.answer.trim(),
+      answerUr: (formData.answerUr || "").trim(),
       category: formData.category.trim() || "General",
+      categoryUr: (formData.categoryUr || "").trim(),
       order: Number(formData.order) || (faqs.length + 1),
       isActive: formData.isActive,
       updatedAt: serverTimestamp(),
@@ -213,8 +226,11 @@ export default function AdminFaqsPage() {
       try {
         const payload = {
           question: faq.question,
+          questionUr: faq.questionUr || "",
           answer: faq.answer,
+          answerUr: faq.answerUr || "",
           category: faq.category,
+          categoryUr: faq.categoryUr || "",
           order: faq.order,
           isActive: newStatus,
           createdAt: serverTimestamp(),
@@ -286,8 +302,11 @@ export default function AdminFaqsPage() {
       for (const item of DEFAULT_FAQS) {
         const payload = {
           question: item.question,
+          questionUr: item.questionUr || "",
           answer: item.answer,
+          answerUr: item.answerUr || "",
           category: item.category,
+          categoryUr: item.categoryUr || "",
           order: item.order,
           isActive: item.isActive,
           createdAt: serverTimestamp(),
@@ -493,6 +512,11 @@ export default function AdminFaqsPage() {
                   <span className="bg-slate-100 text-slate-700 text-[10px] font-bold px-2.5 py-1 rounded-md uppercase tracking-wider">
                     {faq.category || "General"}
                   </span>
+                  {!faq.questionUr?.trim() && (
+                    <span className="bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold px-2.5 py-1 rounded-md">
+                      Urdu missing
+                    </span>
+                  )}
                   {faq.isDefaultTemplate && (
                     <span className="bg-amber-100 text-amber-800 text-[10px] font-extrabold px-2.5 py-1 rounded-md">
                       Default Hospital System FAQ
@@ -561,7 +585,7 @@ export default function AdminFaqsPage() {
       {/* Edit / Add Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl border border-slate-200">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-lg font-black text-slate-900">
                 {editingFaq ? "Edit FAQ" : "Add New Custom FAQ"}
@@ -589,6 +613,14 @@ export default function AdminFaqsPage() {
                 />
               </div>
 
+              <UrduField
+                label="Question Title (Urdu)"
+                name="questionUr"
+                value={formData.questionUr}
+                onChange={(e) => setFormData({ ...formData, questionUr: e.target.value })}
+                englishValue={formData.question}
+              />
+
               {/* Category & Order */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
@@ -614,6 +646,14 @@ export default function AdminFaqsPage() {
                 </div>
               </div>
 
+              <UrduField
+                label="Category (Urdu)"
+                name="categoryUr"
+                value={formData.categoryUr}
+                onChange={(e) => setFormData({ ...formData, categoryUr: e.target.value })}
+                englishValue={formData.category}
+              />
+
               {/* Answer */}
               <div className="space-y-1">
                 <label className="text-xs font-extrabold text-slate-700">Answer *</label>
@@ -626,6 +666,15 @@ export default function AdminFaqsPage() {
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-medium text-slate-800 leading-relaxed focus:outline-none focus:border-[var(--iris)]"
                 />
               </div>
+
+              <UrduField
+                label="Answer (Urdu)"
+                name="answerUr"
+                value={formData.answerUr}
+                onChange={(e) => setFormData({ ...formData, answerUr: e.target.value })}
+                englishValue={formData.answer}
+                rows={4}
+              />
 
               {/* Status Toggle */}
               <div className="flex items-center gap-2 pt-1">

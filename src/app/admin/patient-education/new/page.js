@@ -7,6 +7,7 @@ import { collection, addDoc, doc, setDoc, serverTimestamp } from "firebase/fires
 import { db } from "@/lib/firebase";
 import { ArrowLeft, Save, Sparkles, CheckCircle2, AlertCircle, BookOpen, Loader2 } from "lucide-react";
 import ImagePicker from "@/components/admin/ImagePicker";
+import UrduField from "@/components/admin/UrduField";
 import dynamic from "next/dynamic";
 
 const ArticleEditor = dynamic(() => import("@/components/admin/ArticleEditor"), {
@@ -43,12 +44,16 @@ export default function AdminNewArticlePage() {
   const router = useRouter();
 
   const [title, setTitle] = useState("");
+  const [titleUr, setTitleUr] = useState("");
   const [slug, setSlug] = useState("");
   const [category, setCategory] = useState("General Eye Health");
   const [customCategory, setCustomCategory] = useState("");
   const [excerpt, setExcerpt] = useState("");
+  const [excerptUr, setExcerptUr] = useState("");
+  const [categoryUr, setCategoryUr] = useState("");
   const [featuredImage, setFeaturedImage] = useState("");
   const [contentHtml, setContentHtml] = useState("");
+  const [contentHtmlUr, setContentHtmlUr] = useState("");
   const [status, setStatus] = useState("Published");
   const [publishedAt, setPublishedAt] = useState(new Date().toISOString().split("T")[0]);
 
@@ -83,11 +88,15 @@ export default function AdminNewArticlePage() {
 
       const articleData = {
         title: title.trim(),
+        titleUr: titleUr.trim(),
         slug: finalSlug,
         category: finalCategory,
+        categoryUr: categoryUr.trim(),
         excerpt: excerpt.trim(),
+        excerptUr: excerptUr.trim(),
         featuredImage: featuredImage || "",
         contentHtml: contentHtml,
+        contentHtmlUr: contentHtmlUr === "<p></p>" ? "" : contentHtmlUr,
         status: status,
         publishedAt: publishedAt || new Date().toISOString().split("T")[0],
         createdAt: serverTimestamp(),
@@ -165,6 +174,13 @@ export default function AdminNewArticlePage() {
             />
           </div>
 
+          <UrduField
+            label="Article Title (Urdu)"
+            name="titleUr"
+            value={titleUr}
+            onChange={(e) => setTitleUr(e.target.value)}
+            englishValue={title}
+          />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
               <label className="text-xs font-extrabold text-slate-700">URL Slug *</label>
@@ -215,6 +231,23 @@ export default function AdminNewArticlePage() {
               className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-medium text-slate-700 focus:outline-none focus:border-[var(--iris)]"
             />
           </div>
+
+          <UrduField
+            label="Category (Urdu)"
+            name="categoryUr"
+            value={categoryUr}
+            onChange={(e) => setCategoryUr(e.target.value)}
+            englishValue={category === "Custom" ? customCategory : category}
+          />
+
+          <UrduField
+            label="Short Excerpt / Summary (Urdu)"
+            name="excerptUr"
+            value={excerptUr}
+            onChange={(e) => setExcerptUr(e.target.value)}
+            englishValue={excerpt}
+            rows={2}
+          />
         </div>
 
         {/* Featured Banner Image */}
@@ -227,6 +260,20 @@ export default function AdminNewArticlePage() {
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-3">
           <label className="text-xs font-extrabold text-slate-700">Article Body Content *</label>
           <ArticleEditor value={contentHtml} onChange={setContentHtml} />
+        </div>
+
+        {/* Urdu Rich Text Editor Body */}
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+          <label className="text-xs font-extrabold text-slate-700 flex items-center gap-2">
+            <span>Article Body Content (Urdu)</span>
+            <span className="text-[9px] font-black bg-slate-100 border border-slate-200 text-[var(--iris)] px-1.5 py-0.5 rounded-md">UR</span>
+            {contentHtml.trim() && contentHtml !== "<p></p>" && (!contentHtmlUr.trim() || contentHtmlUr === "<p></p>") && (
+              <span className="text-[9px] font-black bg-amber-50 border border-amber-200 text-amber-700 px-1.5 py-0.5 rounded-md">
+                Urdu missing — English will show
+              </span>
+            )}
+          </label>
+          <ArticleEditor value={contentHtmlUr} onChange={setContentHtmlUr} dir="rtl" />
         </div>
 
         {/* Action Buttons */}

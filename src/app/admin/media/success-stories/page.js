@@ -137,6 +137,11 @@ export default function AdminSuccessStoriesPage() {
                     <div>
                       <h3 className="text-base font-extrabold text-[#2B1F1A] truncate">
                         {item.title}
+                        {!item.titleUr?.trim() && (
+                          <span className="ml-2 inline-flex px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold">
+                            Urdu missing
+                          </span>
+                        )}
                       </h3>
                       <p className="text-xs text-slate-500 font-bold">
                         {item.patientName || "Anonymous Patient"}
