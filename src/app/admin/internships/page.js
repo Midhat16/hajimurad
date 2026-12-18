@@ -15,6 +15,7 @@ import {
 import { db } from "@/lib/firebase";
 import { siteConfirm, siteAlert } from "@/components/SiteDialogProvider";
 import { uploadMediaToCloudinary } from "@/lib/cloudinary";
+import UrduField from "@/components/admin/UrduField";
 import {
   GraduationCap,
   Plus,
@@ -49,6 +50,7 @@ export default function AdminInternshipsPage() {
   const [slideModalOpen, setSlideModalOpen] = useState(false);
   const [editingSlide, setEditingSlide] = useState(null);
   const [slideCaption, setSlideCaption] = useState("");
+  const [slideCaptionUr, setSlideCaptionUr] = useState("");
   const [slideMediaType, setSlideMediaType] = useState("image"); // "image" | "video"
   const [slideMediaUrl, setSlideMediaUrl] = useState("");
   const [slideFitMode, setSlideFitMode] = useState("cover"); // "cover" | "contain"
@@ -147,6 +149,9 @@ export default function AdminInternshipsPage() {
       try {
         await setDoc(doc(db, "internships", item.id), { isActive: !item.isActive }, { merge: true });
       } catch (e1) {}
+      try {
+        await setDoc(doc(db, "internships", "internshipdetail", "programs", item.id), { isActive: !item.isActive }, { merge: true });
+      } catch (e1b) {}
     } catch (err) {
       await siteAlert({ title: "Update Failed", message: "Failed to update status.", type: "danger" });
     }
@@ -171,6 +176,9 @@ export default function AdminInternshipsPage() {
       try {
         await deleteDoc(doc(db, "internships", item.id));
       } catch (e2) {}
+      try {
+        await deleteDoc(doc(db, "internships", "internshipdetail", "programs", item.id));
+      } catch (e2b) {}
     } catch (err) {
       await siteAlert({ title: "Delete Failed", message: "Failed to delete internship program.", type: "danger" });
     }
@@ -181,6 +189,7 @@ export default function AdminInternshipsPage() {
     if (slide) {
       setEditingSlide(slide);
       setSlideCaption(slide.caption || "");
+      setSlideCaptionUr(slide.captionUr || "");
       setSlideMediaType(slide.mediaType || "image");
       setSlideMediaUrl(slide.mediaUrl || slide.imageUrl || "");
       setSlideFitMode(slide.fitMode || "cover");
@@ -188,6 +197,7 @@ export default function AdminInternshipsPage() {
     } else {
       setEditingSlide(null);
       setSlideCaption("");
+      setSlideCaptionUr("");
       setSlideMediaType("image");
       setSlideMediaUrl("");
       setSlideFitMode("cover");
@@ -235,9 +245,12 @@ export default function AdminInternshipsPage() {
       const currentSlides = sliderSnap.exists() && Array.isArray(sliderSnap.data().slides) ? [...sliderSnap.data().slides] : [];
 
       const slideId = editingSlide?.id || Date.now().toString() + "_" + Math.random().toString(36).substring(2, 6);
+      const existingSlide = currentSlides.find((s) => s.id === slideId) || editingSlide || {};
       const newSlideObj = {
+        ...existingSlide,
         id: slideId,
         caption: slideCaption.trim() || "Clinical Training Demonstration",
+        captionUr: slideCaptionUr.trim(),
         mediaType: slideMediaType,
         mediaUrl: slideMediaUrl.trim(),
         fitMode: slideFitMode,
@@ -256,6 +269,13 @@ export default function AdminInternshipsPage() {
         slides: updatedSlides,
         updatedAt: serverTimestamp(),
       });
+
+      // Slides subcollection copy (public slider merges it last) — keep captionUr in sync.
+      try {
+        await setDoc(doc(db, "internships", "internshipSlider", "slides", slideId), newSlideObj);
+      } catch (slideCopyErr) {
+        console.warn("Notice saving slide subcollection copy:", slideCopyErr);
+      }
 
       setSlideModalOpen(false);
     } catch (err) {
@@ -285,6 +305,9 @@ export default function AdminInternshipsPage() {
           updatedAt: serverTimestamp(),
         });
       }
+      try {
+        await deleteDoc(doc(db, "internships", "internshipSlider", "slides", slide.id));
+      } catch (slideDelErr) {}
     } catch (err) {
       await siteAlert({ title: "Delete Failed", message: "Failed to delete slide: " + err.message, type: "danger" });
     }
@@ -294,15 +317,18 @@ export default function AdminInternshipsPage() {
     try {
       const sliderRef = doc(db, "internships", "imageSlider");
       const sliderSnap = await getDoc(sliderRef);
+      const nextStatus = slide.isActive === false ? true : false;
       if (sliderSnap.exists()) {
         const currentSlides = Array.isArray(sliderSnap.data().slides) ? sliderSnap.data().slides : [];
-        const nextStatus = slide.isActive === false ? true : false;
         const updatedSlides = currentSlides.map((s) => (s.id === slide.id ? { ...s, isActive: nextStatus } : s));
         await setDoc(sliderRef, {
           slides: updatedSlides,
           updatedAt: serverTimestamp(),
         });
       }
+      try {
+        await setDoc(doc(db, "internships", "internshipSlider", "slides", slide.id), { isActive: nextStatus }, { merge: true });
+      } catch (slideToggleErr) {}
     } catch (err) {
       await siteAlert({ title: "Update Failed", message: "Failed to update slide status.", type: "danger" });
     }
@@ -425,6 +451,11 @@ export default function AdminInternshipsPage() {
                   </div>
 
                   <h3 className="font-bold text-slate-900 text-lg leading-snug">{item.title}</h3>
+                  {item.title && !(item.titleUr || "").trim() && (
+                    <span className="inline-block text-[9px] font-black bg-amber-50 border border-amber-200 text-amber-700 px-1.5 py-0.5 rounded-md">
+                      Urdu missing — English will show
+                    </span>
+                  )}
 
                   <div className="flex items-center gap-4 text-xs font-semibold text-slate-500">
                     <div className="flex items-center gap-1">
@@ -514,6 +545,11 @@ export default function AdminInternshipsPage() {
 
                   <div className="p-4 space-y-2">
                     <p className="text-xs font-bold text-slate-800 line-clamp-2">{slide.caption}</p>
+                    {slide.caption && !(slide.captionUr || "").trim() && (
+                      <span className="inline-block text-[9px] font-black bg-amber-50 border border-amber-200 text-amber-700 px-1.5 py-0.5 rounded-md">
+                        Urdu missing — English will show
+                      </span>
+                    )}
                     <span className="text-[10px] font-semibold text-slate-400 block">Order: {slide.order}</span>
                   </div>
 
@@ -569,6 +605,14 @@ export default function AdminInternshipsPage() {
                 className="w-full px-4 py-2.5 rounded-xl border text-xs bg-slate-50"
               />
             </div>
+
+            <UrduField
+              label="Caption / Demonstration Title (Urdu)"
+              name="captionUr"
+              value={slideCaptionUr}
+              onChange={(e) => setSlideCaptionUr(e.target.value)}
+              englishValue={slideCaption}
+            />
 
             <div className="grid grid-cols-2 gap-3">
               <div>

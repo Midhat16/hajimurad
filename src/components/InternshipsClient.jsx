@@ -11,8 +11,10 @@ import {
   getOptimizedCloudinaryVideoUrl,
   getCloudinaryVideoPosterUrl,
 } from "@/lib/cloudinaryVideoUtil";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function InternshipsListingClient() {
+  const { t, pick } = useLanguage();
   const [internships, setInternships] = useState([]);
   const [slides, setSlides] = useState([]);
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
@@ -220,7 +222,7 @@ export default function InternshipsListingClient() {
     setFormError("");
 
     if (!applicantName.trim() || !email.trim() || !phone.trim() || !instituteName.trim() || !graduationYear) {
-      setFormError("Please fill in all required fields (Name, Phone, Email, Institute, Graduation Year).");
+      setFormError("internships.form.errorRequired");
       return;
     }
 
@@ -316,13 +318,13 @@ export default function InternshipsListingClient() {
         <div className="absolute right-0 top-0 w-96 h-96 bg-white/5 rounded-full blur-3xl pointer-events-none" />
         <div className="max-w-7xl mx-auto relative z-10 text-center space-y-4">
           <span className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-widest text-[#5EEAD4] bg-white/10 px-4 py-1.5 rounded-full border border-white/10">
-            <GraduationCap className="w-4 h-4" /> Academic Training
+            <GraduationCap className="w-4 h-4" /> {t("internships.hero.badge")}
           </span>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-tight max-w-3xl mx-auto">
-            Internship Programs
+            {t("internships.hero.heading")}
           </h1>
           <p className="text-xs sm:text-base text-slate-200 max-w-2xl mx-auto font-medium leading-relaxed">
-            Gain practical experience, mentorship from internationally acclaimed surgeons, and state-of-the-art diagnostic expertise at Haji Murad Eye Hospital.
+            {t("internships.hero.sub")}
           </p>
         </div>
       </section>
@@ -342,7 +344,7 @@ export default function InternshipsListingClient() {
                     : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80"
                 }`}
               >
-                {dept === "all" ? "All Departments" : dept}
+                {dept === "all" ? t("internships.filter.allDepartments") : pick(internships.find((i) => i.department === dept), "department") || dept}
               </button>
             );
           })}
@@ -352,13 +354,13 @@ export default function InternshipsListingClient() {
         {loading ? (
           <div className="py-20 text-center text-slate-400 font-medium flex items-center justify-center gap-3">
             <div className="w-5 h-5 border-2 border-[var(--iris)] border-t-transparent rounded-full animate-spin" />
-            <span>Loading Internship Programs...</span>
+            <span>{t("internships.loading")}</span>
           </div>
         ) : filteredInternships.length === 0 ? (
           <div className="py-20 text-center bg-white rounded-3xl border border-slate-200/80 max-w-md mx-auto p-8 shadow-xs">
             <GraduationCap className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-            <p className="text-slate-700 font-bold text-base">No programs found in this department.</p>
-            <p className="text-slate-400 text-xs mt-1">Please select another category or check back later.</p>
+            <p className="text-slate-700 font-bold text-base">{t("internships.empty.title")}</p>
+            <p className="text-slate-400 text-xs mt-1">{t("internships.empty.text")}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -376,46 +378,46 @@ export default function InternshipsListingClient() {
                       <GraduationCap className="w-6 h-6" />
                     </div>
                     <span className="text-[10px] font-black uppercase tracking-wider text-[var(--iris)] bg-[var(--iris)]/10 px-3 py-1 rounded-full border border-[var(--iris)]/20">
-                      {item.department || "Ophthalmology"}
+                      {pick(item, "department") || t("internships.fallback.department")}
                     </span>
                   </div>
 
                   {/* Title & Duration/Timing Meta */}
                   <div className="space-y-2">
                     <h3 className="text-xl font-black text-slate-900 leading-snug group-hover:text-[var(--iris)] transition-colors">
-                      {item.title}
+                      {pick(item, "title")}
                     </h3>
 
                     <div className="flex items-center gap-4 text-xs font-bold text-slate-500 pt-1">
                       <div className="flex items-center gap-1.5">
                         <Clock className="w-4 h-4 text-[var(--iris)]" />
-                        <span>{item.duration || "3 Months"}</span>
+                        <span><bdi>{pick(item, "duration") || t("internships.fallback.duration")}</bdi></span>
                       </div>
-                      {item.timing && (
+                      {pick(item, "timing") && (
                         <div className="flex items-center gap-1.5">
                           <Building2 className="w-4 h-4 text-[var(--iris)]" />
-                          <span>{item.timing}</span>
+                          <span><bdi>{pick(item, "timing")}</bdi></span>
                         </div>
                       )}
                     </div>
                   </div>
 
                   {/* Program Description */}
-                  {item.description && (
+                  {pick(item, "description") && (
                     <p className="text-xs sm:text-sm text-slate-600 line-clamp-3 leading-relaxed font-medium">
-                      {item.description}
+                      {pick(item, "description")}
                     </p>
                   )}
 
                   {/* Program Highlights Preview */}
                   {Array.isArray(item.highlights) && item.highlights.length > 0 && (
                     <div className="space-y-2 pt-2 border-t border-slate-100">
-                      <p className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Key Modules:</p>
+                      <p className="text-[11px] font-black text-slate-400 uppercase tracking-wider">{t("internships.card.keyModules")}</p>
                       <div className="space-y-1.5">
                         {item.highlights.slice(0, 3).map((h, idx) => (
                           <div key={idx} className="flex items-start gap-2 text-xs font-semibold text-slate-700">
                             <CheckCircle2 className="w-3.5 h-3.5 text-[var(--teal)] shrink-0 mt-0.5" />
-                            <span className="line-clamp-1">{typeof h === "string" ? h : h.title}</span>
+                            <span className="line-clamp-1">{typeof h === "string" ? h : pick(h, "title")}</span>
                           </div>
                         ))}
                       </div>
@@ -429,7 +431,7 @@ export default function InternshipsListingClient() {
                     href={`/academics/internships/details?id=${item.id}`}
                     className="flex-1 text-center py-3 rounded-2xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-extrabold text-xs transition-all shadow-xs"
                   >
-                    View Full Details
+                    {t("internships.card.viewDetails")}
                   </Link>
 
                   <button
@@ -440,7 +442,7 @@ export default function InternshipsListingClient() {
                     }}
                     className="flex-1 text-center py-3 rounded-2xl bg-[var(--iris)] hover:bg-[var(--iris-dark)] text-white font-extrabold text-xs shadow-md shadow-[var(--iris)]/20 transition-all cursor-pointer"
                   >
-                    Apply Now
+                    {t("internships.card.applyNow")}
                   </button>
                 </div>
               </motion.div>
@@ -457,13 +459,13 @@ export default function InternshipsListingClient() {
                 <div className="flex items-center gap-2.5">
                   <Sparkles className="w-5 h-5 text-rose-600 shrink-0" />
                   <h2 className="text-sm sm:text-base font-black uppercase tracking-wider text-[#2B1F1A]">
-                    CLINICAL & PRACTICAL TRAINING DEMONSTRATIONS
+                    {t("internships.slider.heading")}
                   </h2>
                 </div>
 
                 <div className="inline-flex items-center gap-2 bg-slate-100 border border-slate-200 text-slate-600 font-extrabold text-[10px] uppercase tracking-wider px-3.5 py-1.5 rounded-xl self-start sm:self-auto">
                   <span>
-                    SLIDE {currentSlideIndex + 1} OF {slides.length} ({isVideoPlaying ? "PLAYING VIDEO" : "4S AUTO-PLAY"})
+                    {t("internships.slider.counter", { n: currentSlideIndex + 1, total: slides.length, state: isVideoPlaying ? t("internships.slider.playing") : t("internships.slider.autoplay") })}
                   </span>
                 </div>
               </div>
@@ -499,7 +501,8 @@ export default function InternshipsListingClient() {
                           <button
                             onClick={toggleVideoPlay}
                             className="absolute inset-0 m-auto w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-black/60 hover:bg-rose-600 text-white backdrop-blur-md flex items-center justify-center transition-all duration-300 transform group-hover:scale-110 shadow-2xl z-20 cursor-pointer border border-white/20"
-                            title="Play Video"
+                            title={t("testimonials.playVideo")}
+                            aria-label={t("testimonials.playVideo")}
                           >
                             <Play className="w-8 h-8 sm:w-10 sm:h-10 text-white fill-white ml-1" />
                           </button>
@@ -508,7 +511,7 @@ export default function InternshipsListingClient() {
                     ) : (
                       <Image
                         src={slides[currentSlideIndex]?.mediaUrl || slides[currentSlideIndex]?.imageUrl}
-                        alt={slides[currentSlideIndex]?.caption || "Clinical Internship & Ophthalmic Training Demonstration - Haji Murad Eye Hospital Trust Gujranwala"}
+                        alt={pick(slides[currentSlideIndex], "caption") || t("internships.slider.slideAlt")}
                         width={800}
                         height={450}
                         loading="lazy"
@@ -526,15 +529,19 @@ export default function InternshipsListingClient() {
                   <>
                     <button
                       onClick={() => handleSlideChange((currentSlideIndex - 1 + slides.length) % slides.length)}
+                      aria-label={t("internships.slider.prevPhoto")}
+                      title={t("internships.slider.prevPhoto")}
                       className="absolute left-3 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/60 hover:bg-rose-600 text-white transition-all shadow-lg z-30 cursor-pointer border border-white/10"
                     >
-                      <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
+                      <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6 rtl:-scale-x-100" />
                     </button>
                     <button
                       onClick={() => handleSlideChange((currentSlideIndex + 1) % slides.length)}
+                      aria-label={t("internships.slider.nextPhoto")}
+                      title={t("internships.slider.nextPhoto")}
                       className="absolute right-3 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/60 hover:bg-rose-600 text-white transition-all shadow-lg z-30 cursor-pointer border border-white/10"
                     >
-                      <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
+                      <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6 rtl:-scale-x-100" />
                     </button>
                   </>
                 )}
@@ -546,7 +553,7 @@ export default function InternshipsListingClient() {
                   {/* Left: Attached Badges */}
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] font-black uppercase tracking-wider bg-rose-600 text-white px-3 py-1.5 rounded-lg shadow-sm">
-                      DEMONSTRATION #{currentSlideIndex + 1}
+                      {t("internships.slider.demonstration", { n: currentSlideIndex + 1 })}
                     </span>
                     <button
                       type="button"
@@ -554,7 +561,7 @@ export default function InternshipsListingClient() {
                       className="text-[10px] font-bold text-slate-700 hover:text-slate-900 uppercase tracking-wider bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg border border-slate-200 flex items-center gap-1.5 cursor-pointer transition-colors"
                     >
                       <Maximize2 className="w-3.5 h-3.5 text-rose-600" />
-                      <span>CLICK TO ENLARGE FULL PHOTO</span>
+                      <span>{t("internships.slider.enlarge")}</span>
                     </button>
                   </div>
 
@@ -565,6 +572,7 @@ export default function InternshipsListingClient() {
                         <button
                           key={idx}
                           onClick={() => handleSlideChange(idx)}
+                          aria-label={t("testimonials.goSlide", { n: idx + 1 })}
                           className={`transition-all duration-300 rounded-full cursor-pointer ${
                             idx === currentSlideIndex
                               ? "w-6 h-2 bg-rose-500"
@@ -577,10 +585,10 @@ export default function InternshipsListingClient() {
                 </div>
 
                 {/* Caption Area on White Space Background */}
-                {slides[currentSlideIndex]?.caption && (
-                  <div className="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200 text-left shadow-xs">
+                {pick(slides[currentSlideIndex], "caption") && (
+                  <div className="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200 text-start shadow-xs">
                     <h3 className="text-lg sm:text-xl font-bold font-serif text-slate-900 leading-snug">
-                      {slides[currentSlideIndex]?.caption}
+                      {pick(slides[currentSlideIndex], "caption")}
                     </h3>
                   </div>
                 )}
@@ -593,6 +601,7 @@ export default function InternshipsListingClient() {
                     <button
                       key={s.id || idx}
                       onClick={() => handleSlideChange(idx)}
+                      aria-label={t("testimonials.goSlide", { n: idx + 1 })}
                       className={`relative w-20 h-14 rounded-2xl overflow-hidden shrink-0 border-2 transition-all cursor-pointer bg-slate-900 ${
                         idx === currentSlideIndex
                           ? "border-rose-600 scale-105 shadow-md ring-2 ring-rose-500/20"
@@ -609,7 +618,7 @@ export default function InternshipsListingClient() {
                       ) : (
                         <Image
                           src={s.mediaUrl || s.imageUrl}
-                          alt={s.caption || `Clinical Training Thumbnail ${idx + 1} - Haji Murad Eye Hospital Trust Gujranwala`}
+                          alt={pick(s, "caption") || t("internships.slider.thumbAlt", { n: idx + 1 })}
                           width={80}
                           height={56}
                           loading="lazy"
@@ -632,6 +641,8 @@ export default function InternshipsListingClient() {
           <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 sm:p-6">
             <button
               onClick={() => setSelectedLightboxPhoto(null)}
+              aria-label={t("tech.gallery.close")}
+              title={t("tech.gallery.close")}
               className="absolute top-6 right-6 p-3 rounded-full bg-white/15 text-white hover:bg-white/30 transition-colors z-50 cursor-pointer"
             >
               <X className="w-6 h-6" />
@@ -644,7 +655,7 @@ export default function InternshipsListingClient() {
                 ) : (
                   <Image
                     src={selectedLightboxPhoto.mediaUrl || selectedLightboxPhoto.imageUrl}
-                    alt={selectedLightboxPhoto.caption || "Clinical Internship & Training Photo - Haji Murad Eye Hospital Trust Gujranwala"}
+                    alt={pick(selectedLightboxPhoto, "caption") || t("internships.slider.lightboxAlt")}
                     width={1200}
                     height={800}
                     loading="lazy"
@@ -654,8 +665,8 @@ export default function InternshipsListingClient() {
                   />
                 )}
               </div>
-              {selectedLightboxPhoto.caption && (
-                <p className="text-white text-base font-bold">{selectedLightboxPhoto.caption}</p>
+              {pick(selectedLightboxPhoto, "caption") && (
+                <p className="text-white text-base font-bold">{pick(selectedLightboxPhoto, "caption")}</p>
               )}
             </div>
           </div>
@@ -674,6 +685,8 @@ export default function InternshipsListingClient() {
             >
               <button
                 onClick={() => setEnrollModalItem(null)}
+                aria-label={t("internships.apply.close")}
+                title={t("internships.apply.close")}
                 className="absolute top-6 right-6 p-2 rounded-full text-slate-400 hover:text-slate-600 bg-slate-100 transition-colors"
               >
                 <X className="w-5 h-5" />
@@ -681,56 +694,57 @@ export default function InternshipsListingClient() {
 
               <div>
                 <span className="text-[10px] font-black uppercase tracking-wider text-[var(--iris)] bg-[var(--iris)]/10 px-3 py-1 rounded-full border border-[var(--iris)]/20">
-                  {enrollModalItem.department || "Academic Program"}
+                  {pick(enrollModalItem, "department") || t("internships.apply.fallbackDepartment")}
                 </span>
                 <h2 className="text-xl sm:text-2xl font-black text-slate-900 mt-2">
-                  Apply for {enrollModalItem.title}
+                  {t("internships.apply.heading", { title: pick(enrollModalItem, "title") })}
                 </h2>
                 <p className="text-xs text-slate-500 font-medium mt-1">
-                  Fill out the form below to submit your application directly to the Academic Desk.
+                  {t("internships.apply.sub")}
                 </p>
               </div>
 
               {formSuccess ? (
                 <div className="py-8 text-center space-y-4 bg-emerald-50 rounded-2xl p-6 border border-emerald-200">
                   <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
-                  <h3 className="text-lg font-black text-emerald-900">Application Submitted!</h3>
+                  <h3 className="text-lg font-black text-emerald-900">{t("internships.apply.successTitle")}</h3>
                   <p className="text-xs text-emerald-700 font-medium leading-relaxed">
-                    Thank you, <strong>{applicantName}</strong>. Your application has been received. Our team will review your application and contact you via email or phone.
+                    {t("internships.apply.successGreeting")} <strong>{applicantName}</strong>{t("internships.apply.successBody")}
                   </p>
                   <button
                     onClick={() => setEnrollModalItem(null)}
                     className="px-6 py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold text-xs hover:bg-emerald-700 shadow-md"
                   >
-                    Close Window
+                    {t("internships.apply.closeWindow")}
                   </button>
                 </div>
               ) : (
                 <form onSubmit={handleEnrollSubmit} className="space-y-4">
                   {formError && (
                     <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
-                      {formError}
+                      {t(formError)}
                     </div>
                   )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">{t("internships.form.fullName")} *</label>
                       <input
                         type="text"
                         required
                         value={applicantName}
                         onChange={(e) => setApplicantName(e.target.value)}
-                        placeholder="Dr. / Mr. / Ms. Full Name"
+                        placeholder={t("internships.form.fullNamePlaceholder")}
                         className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-[var(--iris)] focus:outline-none bg-slate-50"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Phone Number *</label>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">{t("internships.form.phoneNumber")} *</label>
                       <input
                         type="tel"
                         required
+                        dir="ltr"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="+92 300 0000000"
@@ -741,10 +755,11 @@ export default function InternshipsListingClient() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Email Address *</label>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">{t("internships.form.email")} *</label>
                       <input
                         type="email"
                         required
+                        dir="ltr"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="name@example.com"
@@ -753,37 +768,38 @@ export default function InternshipsListingClient() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Institute / Medical College *</label>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">{t("internships.form.institute")} *</label>
                       <input
                         type="text"
                         required
                         value={instituteName}
                         onChange={(e) => setInstituteName(e.target.value)}
-                        placeholder="University / Medical Institute"
+                        placeholder={t("internships.form.institutePlaceholder")}
                         className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-[var(--iris)] focus:outline-none bg-slate-50"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Year of Graduation / Current Semester *</label>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">{t("internships.form.graduationSemester")} *</label>
                     <input
                       type="text"
                       required
+                      dir="ltr"
                       value={graduationYear}
                       onChange={(e) => setGraduationYear(e.target.value)}
-                      placeholder="e.g. 2025 / 7th Semester"
+                      placeholder={t("internships.form.graduationPlaceholder")}
                       className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-[var(--iris)] focus:outline-none bg-slate-50"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Short Cover Message (Optional)</label>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">{t("internships.form.coverShort")}</label>
                     <textarea
                       rows={3}
                       value={coverMessage}
                       onChange={(e) => setCoverMessage(e.target.value)}
-                      placeholder="Mention your relevant clinical experience or area of interest..."
+                      placeholder={t("internships.form.coverPlaceholder")}
                       className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-[var(--iris)] focus:outline-none bg-slate-50"
                     />
                   </div>
@@ -794,7 +810,7 @@ export default function InternshipsListingClient() {
                       onClick={() => setEnrollModalItem(null)}
                       className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-100"
                     >
-                      Cancel
+                      {t("internships.form.cancel")}
                     </button>
                     <button
                       type="submit"
@@ -804,12 +820,12 @@ export default function InternshipsListingClient() {
                       {isSubmitting ? (
                         <>
                           <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                          <span>Submitting...</span>
+                          <span>{t("internships.form.submitting")}</span>
                         </>
                       ) : (
                         <>
                           <Send className="w-3.5 h-3.5" />
-                          <span>Submit Application</span>
+                          <span>{t("internships.form.submit")}</span>
                         </>
                       )}
                     </button>

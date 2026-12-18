@@ -7,8 +7,10 @@ import { doc, getDoc, addDoc, collection, serverTimestamp } from "firebase/fires
 import { db } from "@/lib/firebase";
 import { ArrowLeft, GraduationCap, Clock, Users, Building2, CheckCircle2, Send, AlertCircle, FileText, User, Mail, Phone, MessageSquare, School, Calendar } from "lucide-react";
 import { motion } from "framer-motion";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 function ApplyFormContent() {
+  const { t, pick } = useLanguage();
   const searchParams = useSearchParams();
   const router = useRouter();
   const id = searchParams.get("id");
@@ -57,11 +59,24 @@ function ApplyFormContent() {
         if (docSnap && docSnap.exists()) {
           setInternship({ id: docSnap.id, ...docSnap.data() });
         } else {
-          setError("Internship program not found.");
+          // 3. Try internships/details programs array copy
+          let found = null;
+          try {
+            const detailsSnap = await getDoc(doc(db, "internships", "details"));
+            const progs = detailsSnap.exists() && Array.isArray(detailsSnap.data().programs) ? detailsSnap.data().programs : [];
+            found = progs.find((prog) => prog.id === id) || null;
+          } catch (e3) {
+            console.warn("Details array fetch notice:", e3);
+          }
+          if (found) {
+            setInternship(found);
+          } else {
+            setError("internships.details.errorNotFound");
+          }
         }
       } catch (err) {
         console.warn("Error fetching internship details:", err);
-        setError("Failed to load internship details.");
+        setError("internships.details.errorLoadFailed");
       } finally {
         setLoading(false);
       }
@@ -75,7 +90,7 @@ function ApplyFormContent() {
     setError("");
 
     if (!applicantName.trim() || !email.trim() || !phone.trim() || !instituteName.trim() || !graduationYear) {
-      setError("Please complete all required fields (Name, Email, Phone, Institute, Graduation Year).");
+      setError("internships.applyPage.errorRequired");
       return;
     }
 
@@ -168,7 +183,7 @@ function ApplyFormContent() {
       <div className="min-h-[60vh] flex items-center justify-center">
         <div className="bg-white rounded-3xl p-12 text-center border border-[var(--line)] shadow-sm">
           <div className="w-10 h-10 border-4 border-[var(--iris)] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-xs font-extrabold text-[#2B1F1A] uppercase tracking-wider">Loading Program Specs...</p>
+          <p className="text-xs font-extrabold text-[#2B1F1A] uppercase tracking-wider">{t("internships.applyPage.loadingSpecs")}</p>
         </div>
       </div>
     );
@@ -179,15 +194,15 @@ function ApplyFormContent() {
       <div className="max-w-xl mx-auto py-16 px-4">
         <div className="bg-white rounded-3xl p-8 border border-[var(--line)] text-center space-y-4 shadow-md">
           <AlertCircle className="w-12 h-12 text-rose-500 mx-auto" />
-          <h2 className="text-xl font-extrabold text-[#2B1F1A]">Program Not Found</h2>
+          <h2 className="text-xl font-extrabold text-[#2B1F1A]">{t("internships.details.notFoundTitle")}</h2>
           <p className="text-xs text-[var(--slate)] font-semibold">
-            {error || "The internship program you are looking for does not exist or has been removed."}
+            {t(error || "internships.details.notFoundText")}
           </p>
           <Link
             href="/academics/internships"
             className="inline-flex items-center gap-2 bg-[var(--ink)] text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-md hover:bg-[var(--iris-dark)] transition-colors"
           >
-            <ArrowLeft className="w-4 h-4" /> Back to Internships
+            <ArrowLeft className="w-4 h-4 rtl:-scale-x-100" /> {t("internships.applyPage.backToInternships")}
           </Link>
         </div>
       </div>
@@ -201,7 +216,7 @@ function ApplyFormContent() {
         href="/academics/internships"
         className="inline-flex items-center gap-2 text-xs font-extrabold text-[#2B1F1A] hover:text-[var(--iris)] transition-colors bg-white px-4 py-2 rounded-xl border border-[var(--line)] shadow-xs"
       >
-        <ArrowLeft className="w-4 h-4" /> Back to All Internships
+        <ArrowLeft className="w-4 h-4 rtl:-scale-x-100" /> {t("internships.details.backToAll")}
       </Link>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -211,23 +226,23 @@ function ApplyFormContent() {
             <div className="space-y-3">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-[10px] font-black uppercase tracking-wider bg-[var(--fog)] text-[var(--iris)] px-3 py-1 rounded-full border border-[var(--line)] flex items-center gap-1">
-                  <Building2 className="w-3 h-3" /> {internship.department || "Medical"}
+                  <Building2 className="w-3 h-3" /> {pick(internship, "department") || t("internships.fallback.medical")}
                 </span>
                 <span className="text-[10px] font-extrabold uppercase tracking-wider bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full border border-emerald-200 flex items-center gap-1">
-                  <Clock className="w-3 h-3" /> {internship.duration || "3 Months"}
+                  <Clock className="w-3 h-3" /> {pick(internship, "duration") || t("internships.fallback.duration")}
                 </span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold text-[#2B1F1A] tracking-tight">
-                {internship.title}
+                {pick(internship, "title")}
               </h1>
             </div>
 
             {/* Quick Metrics */}
             <div className="text-xs">
               <div className="bg-[var(--fog)] p-3.5 rounded-2xl border border-slate-200">
-                <span className="text-[10px] font-black text-slate-800 uppercase block">Certificate</span>
+                <span className="text-[10px] font-black text-slate-800 uppercase block">{t("internships.details.certificate")}</span>
                 <span className="font-black text-emerald-950 text-sm flex items-center gap-1 mt-0.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" /> Official Award
+                  <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" /> {t("internships.details.officialAward")}
                 </span>
               </div>
             </div>
@@ -235,10 +250,10 @@ function ApplyFormContent() {
             {/* Description */}
             <div className="space-y-2">
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-[var(--iris)] flex items-center gap-1.5 border-b border-slate-100 pb-1">
-                <FileText className="w-4 h-4" /> Program Overview & Responsibilities
+                <FileText className="w-4 h-4" /> {t("internships.applyPage.overview")}
               </h3>
               <p className="text-xs sm:text-sm text-slate-700 font-semibold leading-relaxed whitespace-pre-line">
-                {internship.description}
+                {pick(internship, "description")}
               </p>
             </div>
 
@@ -246,10 +261,10 @@ function ApplyFormContent() {
             {internship.requirements && (
               <div className="space-y-2 pt-2 border-t border-slate-100">
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-[var(--iris)] flex items-center gap-1.5 border-b border-slate-100 pb-1">
-                  <CheckCircle2 className="w-4 h-4" /> Eligibility & Skills Required
+                  <CheckCircle2 className="w-4 h-4" /> {t("internships.applyPage.requirements")}
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-700 font-semibold leading-relaxed whitespace-pre-line">
-                  {internship.requirements}
+                  {pick(internship, "requirements")}
                 </p>
               </div>
             )}
@@ -261,13 +276,13 @@ function ApplyFormContent() {
           <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[var(--line)] shadow-xl space-y-6 sticky top-28">
             <div>
               <span className="text-[10px] font-extrabold uppercase tracking-widest text-[var(--iris)] bg-[var(--fog)] px-3 py-1 rounded-full border border-[var(--line)]">
-                Application Form
+                {t("internships.applyPage.formBadge")}
               </span>
               <h2 className="text-xl sm:text-2xl font-extrabold text-[#2B1F1A] tracking-tight mt-2">
-                Apply For This Program
+                {t("internships.applyPage.heading")}
               </h2>
               <p className="text-xs font-semibold text-[var(--slate)] mt-1">
-                Fill in your candidate information below. Our academic board will review your profile.
+                {t("internships.applyPage.sub")}
               </p>
             </div>
 
@@ -276,16 +291,16 @@ function ApplyFormContent() {
                 <div className="w-12 h-12 bg-emerald-600 text-white rounded-full flex items-center justify-center mx-auto shadow-md">
                   <CheckCircle2 className="w-7 h-7" />
                 </div>
-                <h3 className="text-lg font-extrabold text-emerald-900">Application Submitted!</h3>
+                <h3 className="text-lg font-extrabold text-emerald-900">{t("internships.apply.successTitle")}</h3>
                 <p className="text-xs text-emerald-800 font-medium leading-relaxed">
-                  Thank you for applying for <strong>{internship.title}</strong>. Our academic team has received your application and will contact you via email/phone shortly.
+                  {t("internships.applyPage.successThanks")} <strong>{pick(internship, "title")}</strong>. {t("internships.applyPage.successContact")}
                 </p>
                 <div className="pt-2">
                   <Link
                     href="/academics/internships"
                     className="inline-flex items-center gap-2 bg-[var(--ink)] text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-[var(--iris-dark)] transition-colors"
                   >
-                    Explore Other Internships
+                    {t("internships.applyPage.exploreOther")}
                   </Link>
                 </div>
               </div>
@@ -294,21 +309,21 @@ function ApplyFormContent() {
                 {error && (
                   <div className="bg-rose-50 border border-rose-200 text-rose-700 p-3 rounded-xl text-xs font-bold flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                    <span>{error}</span>
+                    <span>{t(error)}</span>
                   </div>
                 )}
 
                 {/* Candidate Name */}
                 <div>
                   <label className="text-xs font-bold text-[#2B1F1A] block mb-1">
-                    Full Name <span className="text-rose-500">*</span>
+                    {t("internships.form.fullName")} <span className="text-rose-500">*</span>
                   </label>
                   <div className="relative">
                     <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                     <input
                       type="text"
                       required
-                      placeholder="Full Name"
+                      placeholder={t("internships.form.fullName")}
                       value={applicantName}
                       onChange={(e) => setApplicantName(e.target.value)}
                       className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[var(--iris)] bg-[var(--fog)]"
@@ -319,14 +334,15 @@ function ApplyFormContent() {
                 {/* Email Address */}
                 <div>
                   <label className="text-xs font-bold text-[#2B1F1A] block mb-1">
-                    Email Address <span className="text-rose-500">*</span>
+                    {t("internships.form.email")} <span className="text-rose-500">*</span>
                   </label>
                   <div className="relative">
                     <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                     <input
                       type="email"
+                      dir="ltr"
                       required
-                      placeholder="Enter your email"
+                      placeholder={t("internships.applyPage.emailPlaceholder")}
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[var(--iris)] bg-[var(--fog)]"
@@ -337,12 +353,13 @@ function ApplyFormContent() {
                 {/* Phone Number */}
                 <div>
                   <label className="text-xs font-bold text-[#2B1F1A] block mb-1">
-                    Phone / WhatsApp Number <span className="text-rose-500">*</span>
+                    {t("internships.applyPage.phoneWhatsappNumber")} <span className="text-rose-500">*</span>
                   </label>
                   <div className="relative">
                     <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                     <input
                       type="tel"
+                      dir="ltr"
                       required
                       placeholder="03xx-xxxxxxx"
                       value={phone}
@@ -355,7 +372,7 @@ function ApplyFormContent() {
                 {/* Institute Name */}
                 <div>
                   <label className="text-xs font-bold text-[#2B1F1A] block mb-1">
-                    Institute / University Name <span className="text-rose-500">*</span>
+                    {t("internships.applyPage.instituteUniversity")} <span className="text-rose-500">*</span>
                   </label>
                   <div className="relative">
                     <School className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
@@ -373,7 +390,7 @@ function ApplyFormContent() {
                 {/* Graduation Year */}
                 <div>
                   <label className="text-xs font-bold text-[#2B1F1A] block mb-1">
-                    Graduation Year <span className="text-rose-500">*</span>
+                    {t("internships.applyPage.graduationYear")} <span className="text-rose-500">*</span>
                   </label>
                   <div className="relative">
                     <Calendar className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
@@ -383,7 +400,7 @@ function ApplyFormContent() {
                       onChange={(e) => setGraduationYear(e.target.value)}
                       className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[var(--iris)] bg-[var(--fog)]"
                     >
-                      <option value="">Select Year</option>
+                      <option value="">{t("internships.applyPage.selectYear")}</option>
                       {Array.from({ length: 15 }, (_, i) => 2020 + i).map((yr) => (
                         <option key={yr} value={yr}>
                           {yr}
@@ -396,13 +413,13 @@ function ApplyFormContent() {
                 {/* Cover Message / Experience */}
                 <div>
                   <label className="text-xs font-bold text-[#2B1F1A] block mb-1">
-                    Statement of Purpose / Cover Message
+                    {t("internships.applyPage.coverLabel")}
                   </label>
                   <div className="relative">
                     <MessageSquare className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                     <textarea
                       rows={4}
-                      placeholder="Briefly describe your educational background, experience, and why you wish to join this program..."
+                      placeholder={t("internships.applyPage.coverPlaceholder")}
                       value={coverMessage}
                       onChange={(e) => setCoverMessage(e.target.value)}
                       className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[var(--iris)] bg-[var(--fog)] resize-none"
@@ -418,12 +435,12 @@ function ApplyFormContent() {
                   {isSubmitting ? (
                     <>
                       <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      <span>Submitting Application...</span>
+                      <span>{t("internships.applyPage.submitting")}</span>
                     </>
                   ) : (
                     <>
                       <Send className="w-4 h-4" />
-                      <span>Submit Application Now</span>
+                      <span>{t("internships.applyPage.submitNow")}</span>
                     </>
                   )}
                 </button>
@@ -436,18 +453,23 @@ function ApplyFormContent() {
   );
 }
 
+function ApplyFormFallback() {
+  const { t } = useLanguage();
+  return (
+    <div className="min-h-[60vh] flex items-center justify-center">
+      <div className="bg-white rounded-3xl p-12 text-center border border-[var(--line)] shadow-sm">
+        <div className="w-10 h-10 border-4 border-[var(--iris)] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+        <p className="text-xs font-extrabold text-[#2B1F1A] uppercase tracking-wider">{t("internships.applyPage.loadingForm")}</p>
+      </div>
+    </div>
+  );
+}
+
 export default function ApplyFormClient() {
   return (
     <main className="min-h-screen bg-[var(--fog)] py-8 font-sans">
       <Suspense
-        fallback={
-          <div className="min-h-[60vh] flex items-center justify-center">
-            <div className="bg-white rounded-3xl p-12 text-center border border-[var(--line)] shadow-sm">
-              <div className="w-10 h-10 border-4 border-[var(--iris)] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-              <p className="text-xs font-extrabold text-[#2B1F1A] uppercase tracking-wider">Loading Application Form...</p>
-            </div>
-          </div>
-        }
+fallback={<ApplyFormFallback />}
       >
         <ApplyFormContent />
       </Suspense>
