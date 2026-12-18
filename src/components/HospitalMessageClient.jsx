@@ -9,6 +9,8 @@ import { UserCheck, ShieldCheck, HeartPulse, Award, Building2, User, Sparkles, C
 import { motion } from "framer-motion";
 import { Noto_Nastaliq_Urdu } from "next/font/google";
 import MessageSidebarStickyWrapper from "./MessageSidebarStickyWrapper";
+import { useLanguage } from "@/lib/language/LanguageProvider";
+import { translate } from "@/lib/language/core.mjs";
 
 const notoNastaliq = Noto_Nastaliq_Urdu({
   subsets: ["arabic"],
@@ -34,12 +36,13 @@ const DEFAULT_ADMIN_URDU = `بسم اللہ الرحمٰن الرحیم
 ہم جدید ترین ڈائیگنوسٹک آلات، اسٹیٹ آف دی آرٹ آپریشن تھیٹرز اور تربیت یافتہ پیرامیڈیکل سٹاف کے ذریعے انتظامی امور کو شفاف اور موثر بناتے ہیں۔ ہماری ترجیح مریضوں کا اطمینان، باوقار دیکھ بھال اور بغیر کسی تاخیر کے علاج کی سہولت فراہم کرنا ہے۔`;
 
 const MENU_ITEMS = [
-  { id: "late-chairman-message", label: "Late Chairman's Message", badge: "Founding Vision", icon: UserCheck },
-  { id: "chairman-message", label: "Chairman's Message", badge: "Leadership Vision", icon: Award },
-  { id: "admin-message", label: "Admin's Message", badge: "Management Vision", icon: Building2 },
+  { id: "late-chairman-message", labelKey: "messages.lateChairman", badgeKey: "messages.foundingVision", icon: UserCheck },
+  { id: "chairman-message", labelKey: "messages.chairman", badgeKey: "messages.leadershipVision", icon: Award },
+  { id: "admin-message", labelKey: "messages.admin", badgeKey: "messages.managementVision", icon: Building2 },
 ];
 
 export default function HospitalMessageClient() {
+  const { t, lang, pick } = useLanguage();
   const [activeSection, setActiveSection] = useState("late-chairman-message");
   const [loading, setLoading] = useState(false);
 
@@ -48,18 +51,24 @@ export default function HospitalMessageClient() {
     designation: "Founder & Late Chairman, Haji Murad Eye Hospital Trust Gujranwala",
     message: DEFAULT_LATE_CHAIRMAN_URDU,
     imageUrl: "/images/chairman.jpg",
+    nameUr: "",
+    designationUr: "",
   });
   const [chairmanData, setChairmanData] = useState({
     name: "Dr. Zafar Iqbal",
     designation: "Chairman, Haji Murad Eye Hospital Trust Gujranwala",
     message: DEFAULT_CHAIRMAN_URDU,
     imageUrl: "/images/avatar-placeholder.svg",
+    nameUr: "",
+    designationUr: "",
   });
   const [adminData, setAdminData] = useState({
     name: "Hospital Administrator",
     designation: "Administrator, Haji Murad Eye Hospital Trust Gujranwala",
     message: DEFAULT_ADMIN_URDU,
     imageUrl: "/images/avatar-placeholder.svg",
+    nameUr: "",
+    designationUr: "",
   });
 
   // Subscribe to Firestore content updates
@@ -79,6 +88,8 @@ export default function HospitalMessageClient() {
           setLateChairmanData({
             name: d.name || "Haji Murad Ali (Late)",
             designation: d.designation ? d.designation.replace(/Haji Murad Trust Eye Hospital/g, "Haji Murad Eye Hospital Trust Gujranwala") : "Founder & Late Chairman, Haji Murad Eye Hospital Trust Gujranwala",
+            nameUr: d.nameUr || "",
+            designationUr: d.designationUr || "",
             message: d.message || DEFAULT_LATE_CHAIRMAN_URDU,
             imageUrl: d.imageUrl || "/images/chairman.jpg",
           });
@@ -88,6 +99,8 @@ export default function HospitalMessageClient() {
             designation: "Founder & Late Chairman, Haji Murad Eye Hospital Trust Gujranwala",
             message: DEFAULT_LATE_CHAIRMAN_URDU,
             imageUrl: "/images/chairman.jpg",
+            nameUr: "",
+            designationUr: "",
           });
         }
         markLoaded();
@@ -104,6 +117,8 @@ export default function HospitalMessageClient() {
           setChairmanData({
             name: d.name || "Dr. Zafar Iqbal",
             designation: d.designation ? d.designation.replace(/Haji Murad Trust Eye Hospital/g, "Haji Murad Eye Hospital Trust Gujranwala") : "Chairman, Haji Murad Eye Hospital Trust Gujranwala",
+            nameUr: d.nameUr || "",
+            designationUr: d.designationUr || "",
             message: d.message || DEFAULT_CHAIRMAN_URDU,
             imageUrl: d.imageUrl || "/images/avatar-placeholder.svg",
           });
@@ -113,6 +128,8 @@ export default function HospitalMessageClient() {
             designation: "Chairman, Haji Murad Eye Hospital Trust Gujranwala",
             message: DEFAULT_CHAIRMAN_URDU,
             imageUrl: "/images/avatar-placeholder.svg",
+            nameUr: "",
+            designationUr: "",
           });
         }
         markLoaded();
@@ -129,6 +146,8 @@ export default function HospitalMessageClient() {
           setAdminData({
             name: d.name || "Hospital Administrator",
             designation: d.designation ? d.designation.replace(/Haji Murad Trust Eye Hospital/g, "Haji Murad Eye Hospital Trust Gujranwala") : "Administrator, Haji Murad Eye Hospital Trust Gujranwala",
+            nameUr: d.nameUr || "",
+            designationUr: d.designationUr || "",
             message: d.message || DEFAULT_ADMIN_URDU,
             imageUrl: d.imageUrl || "/images/avatar-placeholder.svg",
           });
@@ -138,6 +157,8 @@ export default function HospitalMessageClient() {
             designation: "Administrator, Haji Murad Eye Hospital Trust Gujranwala",
             message: DEFAULT_ADMIN_URDU,
             imageUrl: "/images/avatar-placeholder.svg",
+            nameUr: "",
+            designationUr: "",
           });
         }
         markLoaded();
@@ -222,6 +243,22 @@ export default function HospitalMessageClient() {
     return { bismillahHeader, paragraphs };
   };
 
+  // Urdu name/designation from admin fields; known English defaults get
+  // dictionary Urdu so the page is not half-English before backfill.
+  const localizedPerson = (data, nameKey, designationKey) => ({
+    name:
+      lang === "ur" && !data.nameUr && data.name === translate("en", nameKey)
+        ? t(nameKey)
+        : pick(data, "name"),
+    designation:
+      lang === "ur" && !data.designationUr && data.designation === translate("en", designationKey)
+        ? t(designationKey)
+        : pick(data, "designation"),
+  });
+  const lateChairmanPerson = localizedPerson(lateChairmanData, "about.messages.lateChairmanDefaultName", "about.messages.lateChairmanDefaultDesignation");
+  const chairmanPerson = localizedPerson(chairmanData, "about.messages.chairmanDefaultName", "about.messages.chairmanDefaultDesignation");
+  const adminPerson = localizedPerson(adminData, "about.messages.adminDefaultName", "about.messages.adminDefaultDesignation");
+
   return (
     <main className="min-h-screen bg-[var(--fog)] pb-4 sm:pb-6 font-sans">
       {/* Top Hero Banner */}
@@ -229,13 +266,13 @@ export default function HospitalMessageClient() {
         <div className="absolute right-0 top-0 w-96 h-96 bg-white/5 rounded-full blur-3xl pointer-events-none" />
         <div className="max-w-7xl mx-auto relative z-10 text-center space-y-4">
           <span className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-widest text-[#5EEAD4] bg-white/10 px-4 py-1.5 rounded-full border border-white/10">
-            <UserCheck className="w-4 h-4" /> Hospital Messages
+            <UserCheck className="w-4 h-4" /> {t("about.messages.eyebrow")}
           </span>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-tight max-w-3xl mx-auto">
-            Leadership & Management Vision
+            {t("nav.leadershipVision")}
           </h1>
           <p className="text-xs sm:text-base text-slate-200 max-w-2xl mx-auto font-medium leading-relaxed">
-            The founding values, ongoing medical guidance, and administrative commitment at Haji Murad Eye Hospital Trust Gujranwala.
+            {t("about.messages.sub")}
           </p>
         </div>
       </section>
@@ -257,7 +294,7 @@ export default function HospitalMessageClient() {
                   }`}
               >
                 <IconComp className="w-3.5 h-3.5" />
-                <span>{item.label}</span>
+                <span>{t(item.labelKey)}</span>
               </button>
             );
           })}
@@ -273,7 +310,7 @@ export default function HospitalMessageClient() {
               <div className="flex items-center gap-2 pb-2.5 border-b border-[var(--line)]">
                 <Sparkles className="w-3.5 h-3.5 text-[var(--iris)]" />
                 <h3 className="text-[11px] font-black uppercase tracking-wider text-[#2B1F1A]">
-                  Messages Navigation
+                  {t("about.messages.navHeading")}
                 </h3>
               </div>
 
@@ -286,8 +323,8 @@ export default function HospitalMessageClient() {
                       key={item.id}
                       type="button"
                       onClick={() => scrollToSection(item.id)}
-                      className={`w-full flex items-center justify-between p-2.5 xl:p-3 rounded-2xl text-[11px] xl:text-xs font-extrabold text-left transition-all duration-300 cursor-pointer border ${isActive
-                        ? "bg-[var(--ink)] text-white border-[var(--ink)] shadow-md translate-x-0.5"
+                      className={`w-full flex items-center justify-between p-2.5 xl:p-3 rounded-2xl text-[11px] xl:text-xs font-extrabold text-start transition-all duration-300 cursor-pointer border ${isActive
+                        ? "bg-[var(--ink)] text-white border-[var(--ink)] shadow-md translate-x-0.5 rtl:-translate-x-0.5"
                         : "bg-white text-[#2B1F1A] border-[var(--line)] hover:border-[var(--iris)]/40 hover:bg-[#F7F3EA]"
                         }`}
                     >
@@ -297,13 +334,13 @@ export default function HospitalMessageClient() {
                           <IconComp className="w-3.5 h-3.5" />
                         </div>
                         <div className="min-w-0">
-                          <span className="block truncate">{item.label}</span>
+                          <span className="block truncate">{t(item.labelKey)}</span>
                           <span className={`text-[9.5px] font-bold block truncate ${isActive ? "text-white/80" : "text-slate-400"}`}>
-                            {item.badge}
+                            {t(item.badgeKey)}
                           </span>
                         </div>
                       </div>
-                      <ChevronRight className={`w-3.5 h-3.5 shrink-0 transition-transform ${isActive ? "translate-x-0.5" : "opacity-40"}`} />
+                      <ChevronRight className={`w-3.5 h-3.5 shrink-0 transition-transform rtl:-scale-x-100 ${isActive ? "translate-x-0.5 rtl:-translate-x-0.5" : "opacity-40"}`} />
                     </button>
                   );
                 })}
@@ -338,7 +375,7 @@ export default function HospitalMessageClient() {
                 >
                   <div className="flex items-center justify-between border-b border-[var(--line)] pb-4">
                     <span className="bg-amber-100 text-amber-900 border border-amber-300 px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow-xs">
-                      <Award className="w-3.5 h-3.5 text-amber-700" /> Founding Vision
+                      <Award className="w-3.5 h-3.5 text-amber-700" /> {t("messages.foundingVision")}
                     </span>
                   </div>
 
@@ -347,20 +384,20 @@ export default function HospitalMessageClient() {
                     <div className="relative w-44 sm:w-52 aspect-[3/4] rounded-2xl overflow-hidden border-2 border-[var(--iris)] shadow-md flex-shrink-0 bg-[#0c4b8e] mx-auto">
                       <Image
                         src={lateChairmanData.imageUrl}
-                        alt={lateChairmanData.name}
+                        alt={lateChairmanPerson.name}
                         fill
                         className="object-cover object-top"
                       />
                     </div>
                     <div className="text-center space-y-1.5 max-w-lg mx-auto">
                       <h2 className="text-2xl sm:text-3xl font-black text-[#0A192F] tracking-tight">
-                        {lateChairmanData.name}
+                        {lateChairmanPerson.name}
                       </h2>
                       <p className="text-xs sm:text-sm font-extrabold text-[#0C2340] uppercase tracking-wide">
-                        {lateChairmanData.designation}
+                        {lateChairmanPerson.designation}
                       </p>
                       <p className="text-xs sm:text-sm text-[#1E293B] font-medium leading-relaxed">
-                        Founder & Visionary behind Haji Murad Eye Hospital Trust Gujranwala's non-profit vision care movement.
+                        {t("about.messages.lateChairmanBlurb")}
                       </p>
                     </div>
                   </div>
@@ -385,16 +422,16 @@ export default function HospitalMessageClient() {
                         </div>
 
                         {/* Red Left-Aligned Signature Sign-off Block */}
-                        <div className="pt-6 border-t border-slate-100 flex justify-start text-left" dir="ltr">
-                          <div className="text-left font-extrabold text-red-600 space-y-0.5 leading-snug">
+                        <div className="pt-6 border-t border-slate-100 flex justify-start text-start" dir={lang === "ur" ? "rtl" : "ltr"}>
+                          <div className="text-start font-extrabold text-red-600 space-y-0.5 leading-snug">
                             <p className="text-base sm:text-lg tracking-tight font-extrabold text-red-600">
-                              {lateChairmanData.name}
+                              {lateChairmanPerson.name}
                             </p>
                             <p className="text-xs sm:text-sm font-bold text-red-600">
-                              {lateChairmanData.designation}
+                              {lateChairmanPerson.designation}
                             </p>
                             <p className="text-xs sm:text-sm font-extrabold text-red-600">
-                              Haji Murad Eye Hospital Trust Gujranwala
+                              {t("brand.full")}
                             </p>
                           </div>
                         </div>
@@ -415,9 +452,9 @@ export default function HospitalMessageClient() {
                 >
                   <div className="flex items-center justify-between border-b border-[var(--line)] pb-4">
                     <span className="bg-indigo-100 text-indigo-900 border border-indigo-300 px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow-xs">
-                      <UserCheck className="w-3.5 h-3.5 text-indigo-700" /> Leadership & Guidance
+                      <UserCheck className="w-3.5 h-3.5 text-indigo-700" /> {t("about.messages.chairmanBadge")}
                     </span>
-                    <span className="text-xs font-extrabold text-slate-400">Current Leadership</span>
+                    <span className="text-xs font-extrabold text-slate-400">{t("about.messages.currentLeadership")}</span>
                   </div>
 
                   {/* Profile Card Header (Centered Photo + Stacked Details) */}
@@ -425,20 +462,20 @@ export default function HospitalMessageClient() {
                     <div className="relative w-44 sm:w-52 aspect-[3/4] rounded-2xl overflow-hidden border-2 border-[var(--ink)] shadow-md flex-shrink-0 bg-[#0c4b8e] mx-auto">
                       <Image
                         src={chairmanData.imageUrl}
-                        alt={chairmanData.name}
+                        alt={chairmanPerson.name}
                         fill
                         className="object-cover object-top"
                       />
                     </div>
                     <div className="text-center space-y-1.5 max-w-lg mx-auto">
                       <h2 className="text-2xl sm:text-3xl font-black text-[#0A192F] tracking-tight">
-                        {chairmanData.name}
+                        {chairmanPerson.name}
                       </h2>
                       <p className="text-xs sm:text-sm font-extrabold text-[#0C2340] uppercase tracking-wide">
-                        {chairmanData.designation}
+                        {chairmanPerson.designation}
                       </p>
                       <p className="text-xs sm:text-sm text-[#1E293B] font-medium leading-relaxed">
-                        Guiding the hospital's expansion into modern femtosecond laser technology and specialized ophthalmic subspecialties.
+                        {t("about.messages.chairmanBlurb")}
                       </p>
                     </div>
                   </div>
@@ -463,16 +500,16 @@ export default function HospitalMessageClient() {
                         </div>
 
                         {/* Red Left-Aligned Signature Sign-off Block */}
-                        <div className="pt-6 border-t border-slate-100 flex justify-start text-left" dir="ltr">
-                          <div className="text-left font-extrabold text-red-600 space-y-0.5 leading-snug">
+                        <div className="pt-6 border-t border-slate-100 flex justify-start text-start" dir={lang === "ur" ? "rtl" : "ltr"}>
+                          <div className="text-start font-extrabold text-red-600 space-y-0.5 leading-snug">
                             <p className="text-base sm:text-lg tracking-tight font-extrabold text-red-600">
-                              {chairmanData.name}
+                              {chairmanPerson.name}
                             </p>
                             <p className="text-xs sm:text-sm font-bold text-red-600">
-                              {chairmanData.designation}
+                              {chairmanPerson.designation}
                             </p>
                             <p className="text-xs sm:text-sm font-extrabold text-red-600">
-                              Haji Murad Eye Hospital Trust Gujranwala
+                              {t("brand.full")}
                             </p>
                           </div>
                         </div>
@@ -493,9 +530,9 @@ export default function HospitalMessageClient() {
                 >
                   <div className="flex items-center justify-between border-b border-[var(--line)] pb-4">
                     <span className="bg-teal-100 text-teal-900 border border-teal-300 px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow-xs">
-                      <Building2 className="w-3.5 h-3.5 text-teal-700" /> Hospital Administration
+                      <Building2 className="w-3.5 h-3.5 text-teal-700" /> {t("about.messages.adminBadge")}
                     </span>
-                    <span className="text-xs font-extrabold text-slate-400">Operational Excellence</span>
+                    <span className="text-xs font-extrabold text-slate-400">{t("about.messages.operationalExcellence")}</span>
                   </div>
 
                   {/* Profile Card Header (Centered Photo + Stacked Details) */}
@@ -503,20 +540,20 @@ export default function HospitalMessageClient() {
                     <div className="relative w-44 sm:w-52 aspect-[3/4] rounded-2xl overflow-hidden border-2 border-teal-600 shadow-md flex-shrink-0 bg-[#0c4b8e] mx-auto">
                       <Image
                         src={adminData.imageUrl}
-                        alt={adminData.name}
+                        alt={adminPerson.name}
                         fill
                         className="object-cover object-top"
                       />
                     </div>
                     <div className="text-center space-y-1.5 max-w-lg mx-auto">
                       <h2 className="text-2xl sm:text-3xl font-black text-[#0A192F] tracking-tight">
-                        {adminData.name}
+                        {adminPerson.name}
                       </h2>
                       <p className="text-xs sm:text-sm font-extrabold text-[#0C2340] uppercase tracking-wide">
-                        {adminData.designation}
+                        {adminPerson.designation}
                       </p>
                       <p className="text-xs sm:text-sm text-[#1E293B] font-medium leading-relaxed">
-                        Overseeing patient workflows, state-of-the-art diagnostic equipment, and transparent hospital administration.
+                        {t("about.messages.adminBlurb")}
                       </p>
                     </div>
                   </div>
@@ -541,16 +578,16 @@ export default function HospitalMessageClient() {
                         </div>
 
                         {/* Red Left-Aligned Signature Sign-off Block */}
-                        <div className="pt-6 border-t border-slate-100 flex justify-start text-left" dir="ltr">
-                          <div className="text-left font-extrabold text-red-600 space-y-0.5 leading-snug">
+                        <div className="pt-6 border-t border-slate-100 flex justify-start text-start" dir={lang === "ur" ? "rtl" : "ltr"}>
+                          <div className="text-start font-extrabold text-red-600 space-y-0.5 leading-snug">
                             <p className="text-base sm:text-lg tracking-tight font-extrabold text-red-600">
-                              {adminData.name}
+                              {adminPerson.name}
                             </p>
                             <p className="text-xs sm:text-sm font-bold text-red-600">
-                              {adminData.designation}
+                              {adminPerson.designation}
                             </p>
                             <p className="text-xs sm:text-sm font-extrabold text-red-600">
-                              Haji Murad Eye Hospital Trust Gujranwala
+                              {t("brand.full")}
                             </p>
                           </div>
                         </div>

@@ -8,6 +8,7 @@ import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import TechnologyImageGallery from "./TechnologyImageGallery";
 import TechSidebarStickyWrapper from "./TechSidebarStickyWrapper";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 function parseDescription(descriptionText = "", usesArray = null) {
   if (Array.isArray(usesArray) && usesArray.length > 0) {
@@ -40,6 +41,7 @@ function parseDescription(descriptionText = "", usesArray = null) {
 }
 
 export default function Technology() {
+  const { t, lang, pick, pickList } = useLanguage();
   const [techList, setTechList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState("All");
@@ -83,6 +85,19 @@ export default function Technology() {
 
   const categoriesList = ["All", ...Object.keys(categoryCounts)];
 
+  // English category stays the filter key; only its label localizes.
+  const categoryLabel = (catName) => {
+    if (catName === "All") return t("common.all");
+    if (catName === "Uncategorized") return t("tech.uncategorized");
+    if (lang === "ur") {
+      const match = displayList.find(
+        (tech) => (tech.category || "").trim() === catName && tech.categoryUr?.trim()
+      );
+      if (match) return match.categoryUr.trim();
+    }
+    return catName;
+  };
+
   const filteredList = selectedCategory === "All"
     ? displayList
     : displayList.filter((tech) => {
@@ -108,13 +123,13 @@ export default function Technology() {
             transition={{ duration: 0.6 }}
           >
             <span className="text-[11px] font-bold tracking-widest text-[var(--iris)] uppercase bg-white px-3.5 py-1.5 rounded-full border border-[var(--line)] shadow-xs">
-              Diagnostic & Surgical Suite
+              {t("tech.eyebrow")}
             </span>
             <h2 className="mt-3.5 text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#2B1F1A] tracking-tight leading-tight">
-              Pioneering Ophthalmic Technology
+              {t("tech.heading")}
             </h2>
             <p className="mt-3 text-base sm:text-lg text-[var(--slate)] leading-relaxed">
-              We invest in state-of-the-art medical hardware to deliver surgeries with maximum safety margins, microscopic precision, and rapid visual recovery.
+              {t("tech.sub")}
             </p>
           </motion.div>
         </div>
@@ -123,15 +138,15 @@ export default function Technology() {
         {loading ? (
           <div className="flex flex-col items-center justify-center py-16">
             <div className="w-10 h-10 border-4 border-[var(--iris)] border-t-transparent rounded-full animate-spin mb-3" />
-            <p className="text-xs font-bold text-[#2B1F1A]">Loading Technologies Suite...</p>
+            <p className="text-xs font-bold text-[#2B1F1A]">{t("tech.loading")}</p>
           </div>
         ) : displayList.length === 0 ? (
           /* Empty State */
           <div className="bg-white rounded-3xl p-10 text-center border border-[var(--line)] max-w-xl mx-auto shadow-xs">
             <Cpu className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-            <h3 className="text-lg font-extrabold text-[#2B1F1A]">Technologies Information Coming Soon</h3>
+            <h3 className="text-lg font-extrabold text-[#2B1F1A]">{t("tech.emptyTitle")}</h3>
             <p className="text-xs text-slate-400 mt-1">
-              Our clinical hardware equipment list is being updated. Please check back shortly.
+              {t("tech.emptyText")}
             </p>
           </div>
         ) : (
@@ -143,7 +158,7 @@ export default function Technology() {
               <div className="flex items-center gap-2 mb-2">
                 <Filter className="w-3.5 h-3.5 text-[var(--iris)]" />
                 <span className="text-xs font-extrabold text-[#2B1F1A] uppercase tracking-wider">
-                  Filter Category
+                  {t("tech.filterCategory")}
                 </span>
               </div>
               <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
@@ -160,7 +175,7 @@ export default function Technology() {
                         : "bg-white border border-[var(--line)] text-slate-700 hover:border-slate-300"
                         }`}
                     >
-                      <span>{catName}</span>
+                      <span>{categoryLabel(catName)}</span>
                       <span
                         className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${isSelected ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
                           }`}
@@ -182,11 +197,11 @@ export default function Technology() {
                       <Layers className="w-4 h-4" />
                     </div>
                     <h3 className="text-sm font-extrabold text-[#2B1F1A] uppercase tracking-wider">
-                      Categories
+                      {t("tech.categories")}
                     </h3>
                   </div>
                   <span className="text-[10px] font-extrabold text-[#2B1F1A] bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200">
-                    {categoriesList.length - 1} Total
+                    {t("tech.total", { n: categoriesList.length - 1 })}
                   </span>
                 </div>
 
@@ -204,7 +219,7 @@ export default function Technology() {
                           : "text-slate-700 hover:bg-[var(--fog)] hover:text-[#2B1F1A]"
                           }`}
                       >
-                        <span className="truncate pr-2">{catName}</span>
+                        <span className="truncate pe-2">{categoryLabel(catName)}</span>
                         <span
                           className={`text-[10px] px-2 py-0.5 rounded-full font-extrabold shrink-0 ${isSelected
                             ? "bg-white/20 text-white"
@@ -227,36 +242,36 @@ export default function Technology() {
               <div className="flex items-center justify-between pb-2 border-b border-[var(--line)]">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-black text-[#2B1F1A] uppercase tracking-wider">
-                    Showing:
+                    {t("tech.showing")}
                   </span>
                   <span className="text-xs font-black text-[var(--iris)] bg-blue-50 border border-blue-200 px-3 py-1 rounded-full shadow-xs">
-                    {selectedCategory}
+                    {categoryLabel(selectedCategory)}
                   </span>
                 </div>
 
                 <span className="text-xs font-black text-[#2B1F1A]">
-                  {filteredList.length} {filteredList.length === 1 ? "Equipment" : "Equipments"} Found
+                  {filteredList.length === 1 ? t("tech.foundOne", { n: filteredList.length }) : t("tech.foundMany", { n: filteredList.length })}
                 </span>
               </div>
 
               {filteredList.length === 0 ? (
                 <div className="bg-white rounded-3xl p-10 text-center border border-[var(--line)] shadow-xs">
                   <Cpu className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-                  <h4 className="text-base font-extrabold text-[#2B1F1A]">No Technologies in this Category</h4>
+                  <h4 className="text-base font-extrabold text-[#2B1F1A]">{t("tech.noneInCategory")}</h4>
                   <p className="text-xs text-slate-500 mt-1">
-                    There are no technologies currently listed under "{selectedCategory}". Please select another category.
+                    {t("tech.noneInCategoryText", { category: categoryLabel(selectedCategory) })}
                   </p>
                   <button
                     onClick={() => setSelectedCategory("All")}
                     className="mt-4 px-4 py-2 rounded-xl bg-[var(--ink)] text-white text-xs font-bold hover:bg-[var(--iris)] transition-colors cursor-pointer"
                   >
-                    View All Technologies
+                    {t("tech.viewAll")}
                   </button>
                 </div>
               ) : (
                 <div className="space-y-8 sm:space-y-10">
                   {filteredList.map((tech, index) => {
-                    const parsed = parseDescription(tech.description, tech.uses);
+                    const parsed = parseDescription(pick(tech, "description"), pickList(tech, "uses"));
                     const isEven = index % 2 === 0;
 
                     return (
@@ -275,12 +290,12 @@ export default function Technology() {
                             <div>
                               <div className="flex items-center gap-2 mb-1">
                                 <span className="text-[10px] font-extrabold text-[var(--iris)] bg-blue-50 border border-blue-100 px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-                                  {tech.category || "Uncategorized"}
+                                  {pick(tech, "category") || t("tech.uncategorized")}
                                 </span>
                               </div>
 
                               <h3 className="text-2xl sm:text-3xl font-extrabold text-[#2B1F1A] mt-1 leading-tight group-hover:text-[var(--iris)] transition-colors">
-                                {tech.name}
+                                {pick(tech, "name")}
                               </h3>
                               <div className="w-12 h-1 bg-[var(--iris)] rounded-full mt-2 mb-4" />
 
@@ -297,8 +312,8 @@ export default function Technology() {
                                   href={`/technologies/details?id=${encodeURIComponent(tech.id)}`}
                                   className="inline-flex items-center gap-2 bg-[#C4232C] hover:bg-[#a81c24] hover:opacity-95 text-white px-5 py-2.5 rounded-xl text-xs font-extrabold shadow-md hover:shadow-lg transition-all cursor-pointer border border-white/20"
                                 >
-                                  <span>View More Details</span>
-                                  <ArrowRight className="w-4 h-4 text-[#5EEAD4]" />
+                                  <span>{t("common.viewMoreDetails")}</span>
+                                  <ArrowRight className="w-4 h-4 text-[#5EEAD4] rtl:-scale-x-100" />
                                 </Link>
                               </div>
                             </div>
@@ -313,7 +328,7 @@ export default function Technology() {
                                   ? tech.images
                                   : (tech.imageUrl ? [tech.imageUrl] : [])
                               }
-                              name={tech.name}
+                              name={pick(tech, "name")}
                             />
                           </div>
 

@@ -3,6 +3,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { FileCheck, ExternalLink, Search } from "lucide-react";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 /**
  * Shared top filter bar matching the unified Reports/Documents UI:
@@ -17,8 +18,10 @@ export function PdfFilterBar({
   onYearChange,
   searchQuery = "",
   onSearchChange,
-  searchPlaceholder = "Search documents...",
+  searchPlaceholder,
 }) {
+  const { t } = useLanguage();
+  const resolvedSearchPlaceholder = searchPlaceholder ?? t("common.searchDocuments");
   return (
     <div className="bg-white rounded-2xl p-3 sm:p-4 border border-[var(--line)] shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
       {/* Left: Tab filter pills with counts */}
@@ -57,10 +60,10 @@ export function PdfFilterBar({
           <select
             value={activeYear}
             onChange={(e) => onYearChange(e.target.value)}
-            aria-label="Filter by year"
+            aria-label={t("common.filterByYear")}
             className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-[#2B1F1A] focus:outline-none focus:border-[#1E1433] cursor-pointer min-w-[130px]"
           >
-            <option value="All">All Years</option>
+            <option value="All">{t("common.allYears")}</option>
             {years.map((yr) => (
               <option key={yr} value={yr}>
                 {yr}
@@ -71,14 +74,14 @@ export function PdfFilterBar({
 
         {onSearchChange && (
           <div className="relative flex-1 sm:w-56">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder={searchPlaceholder}
-              aria-label={searchPlaceholder}
-              className="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-medium text-[#2B1F1A] placeholder:text-slate-400 focus:outline-none focus:border-[#1E1433]"
+              placeholder={resolvedSearchPlaceholder}
+              aria-label={resolvedSearchPlaceholder}
+              className="w-full ps-9 pe-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-medium text-[#2B1F1A] placeholder:text-slate-400 focus:outline-none focus:border-[#1E1433]"
             />
           </div>
         )}
@@ -95,10 +98,12 @@ export function PdfDocumentCard({
   href = "#",
   title,
   badge,
-  buttonLabel = "View Report",
+  buttonLabel,
   icon: Icon = FileCheck,
   index = 0,
 }) {
+  const { t } = useLanguage();
+  const resolvedButtonLabel = buttonLabel ?? t("common.viewReport");
   return (
     <motion.div
       initial={{ opacity: 0, y: 15 }}
@@ -139,7 +144,7 @@ export function PdfDocumentCard({
         <div>
           <div className="border-t border-slate-100 my-4" />
           <span className="w-full inline-flex items-center justify-center gap-2 bg-[#1E1433] group-hover:bg-[#2a1d47] text-white py-2.5 px-4 rounded-full text-xs sm:text-sm font-bold shadow-xs transition-colors">
-            {buttonLabel}
+            {resolvedButtonLabel}
             <ExternalLink className="w-3.5 h-3.5" />
           </span>
         </div>

@@ -8,6 +8,7 @@ import { db } from "@/lib/firebase";
 import { sortDoctors } from "@/lib/doctorUtils";
 import { getServiceBySlug, getCanonicalSlug } from "@/data/servicesData";
 import DoctorPhotoFrame from "@/components/DoctorPhotoFrame";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 import {
   ArrowLeft,
   Calendar,
@@ -39,15 +40,16 @@ const iconMap = {
 };
 
 function ServiceFaqItem({ faq, isOpen, onToggle, index }) {
+  const { pick } = useLanguage();
   return (
     <div className="border border-slate-200 rounded-2xl bg-white overflow-hidden shadow-2xs transition-all duration-200">
       <button
         type="button"
         onClick={onToggle}
-        className="w-full text-left p-4 sm:p-5 flex items-center justify-between gap-4 font-bold text-slate-800 hover:text-[var(--iris)] transition-colors cursor-pointer"
+        className="w-full text-start p-4 sm:p-5 flex items-center justify-between gap-4 font-bold text-slate-800 hover:text-[var(--iris)] transition-colors cursor-pointer"
       >
         <span className="text-sm sm:text-base leading-snug">
-          {faq.q}
+          {pick(faq, "q")}
         </span>
         <ChevronDown
           className={`w-5 h-5 text-[var(--iris)] shrink-0 transition-transform duration-300 ${
@@ -65,7 +67,7 @@ function ServiceFaqItem({ faq, isOpen, onToggle, index }) {
             className="overflow-hidden"
           >
             <div className="px-4 pb-5 sm:px-5 sm:pb-6 text-xs sm:text-sm text-slate-600 font-medium leading-relaxed border-t border-slate-100 pt-3">
-              {faq.a}
+              {pick(faq, "a")}
             </div>
           </motion.div>
         )}
@@ -75,6 +77,7 @@ function ServiceFaqItem({ faq, isOpen, onToggle, index }) {
 }
 
 function ServiceDetailsContent({ slug: propSlug }) {
+  const { t, pick, pickList } = useLanguage();
   const searchParams = useSearchParams();
   const params = useParams();
 
@@ -218,15 +221,15 @@ function ServiceDetailsContent({ slug: propSlug }) {
       <div className="max-w-xl mx-auto py-20 px-4 text-center">
         <div className="bg-white rounded-3xl p-8 border border-slate-200 shadow-md space-y-4">
           <AlertCircle className="w-12 h-12 text-rose-500 mx-auto" />
-          <h2 className="text-xl font-extrabold text-slate-800">Service Not Found</h2>
+          <h2 className="text-xl font-extrabold text-slate-800">{t("services.details.notFound")}</h2>
           <p className="text-xs text-slate-500 font-semibold">
-            The requested service details page could not be located.
+            {t("services.details.notFoundText")}
           </p>
           <Link
             href="/services"
             className="inline-flex items-center gap-2 bg-[var(--ink)] text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-md hover:bg-[var(--iris)] transition-colors"
           >
-            <ArrowLeft className="w-4 h-4" /> Back to All Services
+            <ArrowLeft className="w-4 h-4 rtl:-scale-x-100" /> {t("services.details.back")}
           </Link>
         </div>
       </div>
@@ -234,6 +237,11 @@ function ServiceDetailsContent({ slug: propSlug }) {
   }
 
   const IconComponent = iconMap[service.icon] || Sparkles;
+  const patientTitle = pick(service, "patientTitle");
+  const heroSubtitle = pick(service, "heroSubtitle");
+  const whatIsIt = pick(service, "whatIsIt");
+  const symptoms = pickList(service, "symptoms");
+  const whenRecommended = pick(service, "whenRecommended");
 
   const handleBookAppointment = () => {
     if (typeof window !== "undefined") {
@@ -256,20 +264,20 @@ function ServiceDetailsContent({ slug: propSlug }) {
             href="/services"
             className="inline-flex items-center gap-2 text-xs font-extrabold text-[#5EEAD4] hover:text-white bg-white/10 hover:bg-white/20 px-4 py-2 rounded-xl transition-colors border border-white/10"
           >
-            <ArrowLeft className="w-4 h-4" /> Back to All Services
+            <ArrowLeft className="w-4 h-4 rtl:-scale-x-100" /> {t("services.details.back")}
           </Link>
 
           <div className="flex items-center gap-2 pt-2">
             <span className="text-[11px] font-black uppercase tracking-wider bg-white/15 text-white px-3.5 py-1 rounded-full border border-white/20 flex items-center gap-1.5">
-              <IconComponent className="w-3.5 h-3.5 text-[#5EEAD4]" /> {service.patientTitle}
+              <IconComponent className="w-3.5 h-3.5 text-[#5EEAD4]" /> {patientTitle}
             </span>
           </div>
 
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
-            {service.patientTitle} in Gujranwala
+            {t("services.details.inGujranwala", { title: patientTitle })}
           </h1>
           <p className="text-xs sm:text-base text-slate-200 font-medium max-w-3xl leading-relaxed">
-            {service.heroSubtitle}
+            {heroSubtitle}
           </p>
         </div>
       </section>
@@ -282,10 +290,10 @@ function ServiceDetailsContent({ slug: propSlug }) {
           <div className="space-y-3 border-b border-slate-100 pb-8">
             <h2 className="text-lg sm:text-xl font-extrabold text-[#2B1F1A] flex items-center gap-2">
               <IconComponent className="w-5 h-5 text-[var(--iris)] shrink-0" />
-              What is {service.patientTitle}?
+              {t("services.details.whatIs", { title: patientTitle })}
             </h2>
             <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed bg-slate-50 p-5 rounded-2xl border border-slate-200/80">
-              {service.whatIsIt}
+              {whatIsIt}
             </p>
           </div>
 
@@ -293,10 +301,10 @@ function ServiceDetailsContent({ slug: propSlug }) {
           <div className="space-y-4 border-b border-slate-100 pb-8">
             <h2 className="text-lg sm:text-xl font-extrabold text-[#2B1F1A] flex items-center gap-2">
               <AlertCircle className="w-5 h-5 text-amber-500 shrink-0" />
-              Symptoms & Signs You May Need This
+              {t("services.details.symptoms")}
             </h2>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {service.symptoms.map((symptom, idx) => (
+              {symptoms.map((symptom, idx) => (
                 <li
                   key={idx}
                   className="flex items-start gap-3 bg-amber-50/50 p-4 rounded-2xl border border-amber-100/80 text-xs sm:text-sm text-slate-800 font-semibold"
@@ -308,14 +316,14 @@ function ServiceDetailsContent({ slug: propSlug }) {
             </ul>
           </div>
 
-          {/* Section 3: When is this Recommended? */}
+          {/* Section 3: {t("services.details.whenRecommended")} */}
           <div className="space-y-3 border-b border-slate-100 pb-8">
             <h2 className="text-lg sm:text-xl font-extrabold text-[#2B1F1A] flex items-center gap-2">
               <Clock className="w-5 h-5 text-[var(--iris)] shrink-0" />
-              When is this Recommended?
+              {t("services.details.whenRecommended")}
             </h2>
             <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed bg-blue-50/40 p-5 rounded-2xl border border-blue-100/80">
-              {service.whenRecommended}
+              {whenRecommended}
             </p>
           </div>
 
@@ -323,7 +331,7 @@ function ServiceDetailsContent({ slug: propSlug }) {
           <div className="space-y-4 border-b border-slate-100 pb-8">
             <h2 className="text-lg sm:text-xl font-extrabold text-[#2B1F1A] flex items-center gap-2">
               <Eye className="w-5 h-5 text-[var(--iris)] shrink-0" />
-              What Happens During the Consultation & Procedure?
+              {t("services.details.procedure")}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
               {service.howItWorks.map((stepObj) => (
@@ -335,10 +343,10 @@ function ServiceDetailsContent({ slug: propSlug }) {
                     {stepObj.step}
                   </div>
                   <h3 className="text-xs sm:text-sm font-extrabold text-[#2B1F1A]">
-                    {stepObj.title}
+                    {pick(stepObj, "title")}
                   </h3>
                   <p className="text-xs text-slate-600 font-medium leading-relaxed">
-                    {stepObj.description}
+                    {pick(stepObj, "description")}
                   </p>
                 </div>
               ))}
@@ -350,7 +358,7 @@ function ServiceDetailsContent({ slug: propSlug }) {
             <div className="space-y-4 border-b border-slate-100 pb-8">
               <h2 className="text-lg sm:text-xl font-extrabold text-[#2B1F1A] flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-purple-600 shrink-0" />
-                Available Treatment Types & Options
+                {t("services.details.types")}
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {service.typesOptions.map((opt, idx) => (
@@ -359,10 +367,10 @@ function ServiceDetailsContent({ slug: propSlug }) {
                     className="p-5 rounded-2xl bg-purple-50/50 border border-purple-100 space-y-1.5"
                   >
                     <h3 className="text-xs sm:text-sm font-extrabold text-purple-900">
-                      {opt.title}
+                      {pick(opt, "title")}
                     </h3>
                     <p className="text-xs text-slate-600 font-medium leading-relaxed">
-                      {opt.description}
+                      {pick(opt, "description")}
                     </p>
                   </div>
                 ))}
@@ -375,13 +383,13 @@ function ServiceDetailsContent({ slug: propSlug }) {
             <div className="flex items-center justify-between flex-wrap gap-2">
               <h2 className="text-lg sm:text-xl font-extrabold text-[#2B1F1A] flex items-center gap-2">
                 <UserCheck className="w-5 h-5 text-[var(--iris)] shrink-0" />
-                Assigned Specialists Offering This Service
+                {t("services.details.doctors")}
               </h2>
               <Link
                 href="/doctors"
                 className="text-xs font-bold text-[var(--iris)] hover:underline inline-flex items-center gap-1"
               >
-                View All Doctors <ChevronRight className="w-3.5 h-3.5" />
+                {t("services.details.viewAllDoctors")} <ChevronRight className="w-3.5 h-3.5 rtl:-scale-x-100" />
               </Link>
             </div>
 
@@ -415,21 +423,21 @@ function ServiceDetailsContent({ slug: propSlug }) {
                     >
                       <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
                         <DoctorPhotoFrame doctor={doc} size="xs" className="mx-auto sm:mx-0 shrink-0" />
-                        <div className="flex-1 text-center sm:text-left min-w-0 space-y-1">
+                        <div className="flex-1 text-center sm:text-start min-w-0 space-y-1">
                           <h3 className="text-sm font-black text-[#2B1F1A] leading-snug break-words">
-                            {doc.name}
+                            {pick(doc, "name")}
                           </h3>
                           <p className="text-xs font-bold text-slate-600 leading-normal break-words">
-                            {doc.specialty || doc.role}
+                            {pick(doc, "specialty") || pick(doc, "role")}
                           </p>
                           <div className="pt-1">
                             {isConsultant ? (
                               <span className="inline-block px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] sm:text-[11px] font-black border border-emerald-300">
-                                Consultant Doctor
+                                {t("services.details.consultant")}
                               </span>
                             ) : (
                               <span className="inline-block px-2.5 py-0.5 rounded-md bg-slate-200 text-slate-700 text-[10px] sm:text-[11px] font-bold">
-                                Medical Team
+                                {t("services.details.medicalTeam")}
                               </span>
                             )}
                           </div>
@@ -457,7 +465,7 @@ function ServiceDetailsContent({ slug: propSlug }) {
                             className="flex-1 flex items-center justify-center gap-1.5 bg-[#C4232C] hover:bg-[#a81c24] text-white text-[11px] font-extrabold py-2 px-3 rounded-xl shadow-xs hover:opacity-95 transition-opacity cursor-pointer"
                           >
                             <Calendar className="w-3.5 h-3.5 text-[#5EEAD4]" />
-                            <span>Book Consult</span>
+                            <span>{t("services.details.bookConsult")}</span>
                           </button>
                         )}
 
@@ -468,8 +476,8 @@ function ServiceDetailsContent({ slug: propSlug }) {
                             isConsultant ? "" : "w-full"
                           }`}
                         >
-                          <span>View Profile</span>
-                          <ChevronRight className="w-3 h-3 text-slate-500" />
+                          <span>{t("services.details.viewProfile")}</span>
+                          <ChevronRight className="w-3 h-3 text-slate-500 rtl:-scale-x-100" />
                         </Link>
                       </div>
                     </div>
@@ -479,7 +487,7 @@ function ServiceDetailsContent({ slug: propSlug }) {
             ) : (
               <div className="bg-slate-50 p-5 rounded-2xl text-center border border-slate-200">
                 <p className="text-xs font-semibold text-slate-500">
-                  Doctor information for this service will be updated soon.
+                  {t("services.details.doctorsSoon")}
                 </p>
               </div>
             )}
@@ -488,10 +496,10 @@ function ServiceDetailsContent({ slug: propSlug }) {
           {/* Section 9: Book Appointment Pre-Selected Banner */}
           <div className="bg-[#1E1433] text-white p-6 sm:p-8 rounded-3xl text-center space-y-4 shadow-xl">
             <h3 className="text-xl sm:text-2xl font-black text-white">
-              Schedule Your {service.patientTitle} Visit
+              {t("services.details.scheduleVisit", { title: patientTitle })}
             </h3>
             <p className="text-xs sm:text-sm text-slate-200 max-w-xl mx-auto font-medium">
-              Book a consultation with our experienced eye specialists at Haji Murad Eye Hospital Trust in Gujranwala today.
+              {t("services.details.scheduleText")}
             </p>
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
               <button
@@ -500,14 +508,14 @@ function ServiceDetailsContent({ slug: propSlug }) {
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#C4232C] hover:bg-[#a81c24] text-white font-extrabold px-8 py-3.5 rounded-2xl text-xs sm:text-sm shadow-lg hover:shadow-xl border border-white/20 transition-all cursor-pointer"
               >
                 <Calendar className="w-4.5 h-4.5 text-white" />
-                <span>Book Appointment</span>
+                <span>{t("nav.bookAppointment")}</span>
               </button>
               <a
                 href="tel:111333456"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-white font-extrabold px-6 py-3.5 rounded-2xl text-xs sm:text-sm border border-white/20 transition-colors"
               >
                 <Phone className="w-4 h-4 text-[#5EEAD4]" />
-                <span>Call Helpline (111 333 456)</span>
+                <span>{t("services.details.callHelpline")}</span>
               </a>
             </div>
           </div>
@@ -519,6 +527,7 @@ function ServiceDetailsContent({ slug: propSlug }) {
 }
 
 export default function ServiceDetailsClient({ slug }) {
+  const { t } = useLanguage();
   return (
     <Suspense
       fallback={
@@ -526,7 +535,7 @@ export default function ServiceDetailsClient({ slug }) {
           <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 shadow-sm">
             <div className="w-10 h-10 border-4 border-[var(--iris)] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
             <p className="text-xs font-extrabold text-[#2B1F1A] uppercase tracking-wider">
-              Loading Service Information...
+              {t("services.details.loading")}
             </p>
           </div>
         </div>

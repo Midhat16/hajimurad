@@ -9,14 +9,6 @@ export const metadata = {
 
 export default function AboutAuditReportsPage() {
   return (
-    <AboutReportsClient
-      docType="audit"
-      eyebrow="Financial & Statutory Publications"
-      heading="Audit Reports"
-      subtext="Official chartered accountant audited financial statements, statutory compliance, and trust governance audit publications."
-      sectionTitle="Published Audit Reports"
-      emptyTitle="No Audit Reports Published Yet"
-      emptyText="Audit reports will appear here as soon as they are published by the management."
-    />
+    <AboutReportsClient docType="audit" />
   );
 }

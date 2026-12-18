@@ -7,6 +7,7 @@ import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { ArrowLeft, Save, AlertCircle } from "lucide-react";
 import PdfPicker from "@/components/admin/PdfPicker";
+import UrduField from "@/components/admin/UrduField";
 
 export default function AdminNewAnnualReportPage() {
   const router = useRouter();
@@ -16,6 +17,9 @@ export default function AdminNewAnnualReportPage() {
   const [order, setOrder] = useState(1);
   const [docType, setDocType] = useState("annual");
   const [category, setCategory] = useState("");
+  const [titleUr, setTitleUr] = useState("");
+  const [categoryUr, setCategoryUr] = useState("");
+  const [yearUr, setYearUr] = useState("");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -36,6 +40,9 @@ export default function AdminNewAnnualReportPage() {
         order: Number(order) || 1,
         docType,
         category: category.trim(),
+        titleUr: titleUr.trim(),
+        categoryUr: categoryUr.trim(),
+        yearUr: yearUr.trim(),
         createdAt: serverTimestamp(),
       });
 
@@ -170,6 +177,12 @@ export default function AdminNewAnnualReportPage() {
                 For a certificate, this is shown as the issuing body (e.g. Pakistan Centre for Philanthropy).
               </p>
             </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <UrduField label="Document Title (Urdu)" name="titleUr" value={titleUr} onChange={(e) => setTitleUr(e.target.value)} englishValue={title} />
+            <UrduField label="Category (Urdu)" name="categoryUr" value={categoryUr} onChange={(e) => setCategoryUr(e.target.value)} englishValue={category} />
+            <UrduField label="Year / Period (Urdu, optional)" name="yearUr" value={yearUr} onChange={(e) => setYearUr(e.target.value)} englishValue={year} />
           </div>
 
           {/* PDF File Picker */}

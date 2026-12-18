@@ -36,6 +36,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import ImagePicker from "@/components/admin/ImagePicker";
 import PdfPicker from "@/components/admin/PdfPicker";
 import VideoPicker from "@/components/admin/VideoPicker";
+import UrduField from "@/components/admin/UrduField";
 
 const ITEM_TYPES = [
   { value: "pdf", label: "PDF Document", icon: FileText },
@@ -67,18 +68,22 @@ export default function AboutTabsManager() {
   const [savedTick, setSavedTick] = useState(false);
 
   const [newTabTitle, setNewTabTitle] = useState("");
+  const [newTabTitleUr, setNewTabTitleUr] = useState("");
   const [addingTab, setAddingTab] = useState(false);
 
   const [selectedTabId, setSelectedTabId] = useState(null);
   const [editingTabId, setEditingTabId] = useState(null);
   const [editingTabTitle, setEditingTabTitle] = useState("");
+  const [editingTabTitleUr, setEditingTabTitleUr] = useState("");
   const [savingTab, setSavingTab] = useState(false);
 
   // Item form state (shared for add + edit)
   const [itemForm, setItemForm] = useState({
     type: "pdf",
     title: "",
+    titleUr: "",
     description: "",
+    descriptionUr: "",
     url: "",
   });
   const [editingItemId, setEditingItemId] = useState(null);
@@ -152,12 +157,14 @@ export default function AboutTabsManager() {
       const nextOrder = tabs.length ? Math.max(...tabs.map((t) => t.order || 0)) + 1 : 1;
       const ref = await addDoc(collection(db, "aboutTabs"), {
         title,
+        titleUr: newTabTitleUr.trim(),
         order: nextOrder,
         items: [],
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
       setNewTabTitle("");
+      setNewTabTitleUr("");
       setSelectedTabId(ref.id);
       flashSaved();
     } catch (err) {
@@ -178,6 +185,7 @@ export default function AboutTabsManager() {
     try {
       await updateDoc(doc(db, "aboutTabs", tab.id), {
         title,
+        titleUr: editingTabTitleUr.trim(),
         updatedAt: serverTimestamp(),
       });
       setEditingTabId(null);
@@ -243,7 +251,7 @@ export default function AboutTabsManager() {
   };
 
   const resetItemForm = () => {
-    setItemForm({ type: "pdf", title: "", description: "", url: "" });
+    setItemForm({ type: "pdf", title: "", titleUr: "", description: "", descriptionUr: "", url: "" });
     setEditingItemId(null);
   };
 
@@ -267,7 +275,7 @@ export default function AboutTabsManager() {
       if (editingItemId) {
         nextItems = selectedItems.map((item) =>
           item.id === editingItemId
-            ? { ...item, type: itemForm.type, title, description: itemForm.description.trim(), url }
+            ? { ...item, type: itemForm.type, title, titleUr: itemForm.titleUr.trim(), description: itemForm.description.trim(), descriptionUr: itemForm.descriptionUr.trim(), url }
             : item
         );
       } else {
@@ -277,7 +285,9 @@ export default function AboutTabsManager() {
             id: newItemId(),
             type: itemForm.type,
             title,
+            titleUr: itemForm.titleUr.trim(),
             description: itemForm.description.trim(),
+            descriptionUr: itemForm.descriptionUr.trim(),
             url,
             order: selectedItems.length + 1,
           },
@@ -339,7 +349,9 @@ export default function AboutTabsManager() {
     setItemForm({
       type: item.type || "pdf",
       title: item.title || "",
+      titleUr: item.titleUr || "",
       description: item.description || "",
+      descriptionUr: item.descriptionUr || "",
       url: item.url || "",
     });
   };
@@ -400,6 +412,16 @@ export default function AboutTabsManager() {
               placeholder="New tab title — e.g. Audit Reports, Photo Gallery, Chairman Videos"
               className={`${inputCls} flex-1`}
             />
+            <input
+              type="text"
+              dir="rtl"
+              lang="ur"
+              value={newTabTitleUr}
+              onChange={(e) => setNewTabTitleUr(e.target.value)}
+              placeholder="ٹیب کا اردو عنوان (اختیاری)"
+              aria-label="New tab title (Urdu)"
+              className={`${inputCls} flex-1`}
+            />
             <button
               type="submit"
               disabled={addingTab || !newTabTitle.trim()}
@@ -454,13 +476,25 @@ export default function AboutTabsManager() {
 
                     {editingTabId === tab.id ? (
                       <div className="flex items-center gap-1.5 flex-1 min-w-0">
-                        <input
-                          type="text"
-                          value={editingTabTitle}
-                          onChange={(e) => setEditingTabTitle(e.target.value)}
-                          className="flex-1 min-w-0 bg-white border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-xs font-bold text-[#2B1F1A] focus:outline-none focus:border-[var(--iris)]"
-                          autoFocus
-                        />
+                        <div className="flex-1 min-w-0 space-y-1.5">
+                          <input
+                            type="text"
+                            value={editingTabTitle}
+                            onChange={(e) => setEditingTabTitle(e.target.value)}
+                            className="w-full min-w-0 bg-white border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-xs font-bold text-[#2B1F1A] focus:outline-none focus:border-[var(--iris)]"
+                            autoFocus
+                          />
+                          <input
+                            type="text"
+                            dir="rtl"
+                            lang="ur"
+                            value={editingTabTitleUr}
+                            onChange={(e) => setEditingTabTitleUr(e.target.value)}
+                            placeholder="ٹیب کا اردو عنوان (اختیاری)"
+                            aria-label="Tab title (Urdu)"
+                            className="w-full min-w-0 bg-white border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-xs font-bold text-[#2B1F1A] focus:outline-none focus:border-[var(--iris)]"
+                          />
+                        </div>
                         <button
                           type="button"
                           disabled={savingTab}
@@ -499,6 +533,7 @@ export default function AboutTabsManager() {
                           onClick={() => {
                             setEditingTabId(tab.id);
                             setEditingTabTitle(tab.title || "");
+                            setEditingTabTitleUr(tab.titleUr || "");
                           }}
                           className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer flex-shrink-0"
                           title="Rename tab"
@@ -670,6 +705,22 @@ export default function AboutTabsManager() {
                           className={`${inputCls} bg-white resize-none`}
                         />
                       </div>
+
+                      <UrduField
+                        label="Item Title (Urdu)"
+                        name="titleUr"
+                        value={itemForm.titleUr}
+                        onChange={(e) => setItemForm((prev) => ({ ...prev, titleUr: e.target.value }))}
+                        englishValue={itemForm.title}
+                      />
+                      <UrduField
+                        label="Description (Urdu)"
+                        name="descriptionUr"
+                        value={itemForm.descriptionUr}
+                        onChange={(e) => setItemForm((prev) => ({ ...prev, descriptionUr: e.target.value }))}
+                        englishValue={itemForm.description}
+                        rows={2}
+                      />
 
                       {/* Media input — switches with the selected type */}
                       <div className="bg-white rounded-2xl border border-[var(--line)] p-4">

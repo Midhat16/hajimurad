@@ -7,6 +7,7 @@ import { db } from "@/lib/firebase";
 import { motion } from "framer-motion";
 import { FileCheck, Link2, ExternalLink, PlayCircle, Award, Eye } from "lucide-react";
 import { getYoutubeEmbedUrl, isDirectVideoUrl } from "@/lib/cloudinaryVideoUtil";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 function sortByOrder(list) {
   return [...list].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
@@ -17,8 +18,9 @@ function preventContext(e) {
 }
 
 function CertificateStackItem({ item, index }) {
-  const title = (item.title || "Untitled").trim();
-  const description = (item.description || "").trim();
+  const { t, pick } = useLanguage();
+  const title = (pick(item, "title") || t("common.untitled")).trim();
+  const description = (pick(item, "description") || "").trim();
   const url = (item.url || "").trim();
 
   if (item.type === "image" && url) {
@@ -30,7 +32,7 @@ function CertificateStackItem({ item, index }) {
         onContextMenu={preventContext}
         className="w-full h-auto bg-white rounded-3xl border border-[var(--line)] shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden grid grid-cols-1 md:grid-cols-12 group select-none"
       >
-        <div className="md:col-span-5 bg-slate-50/90 p-4 sm:p-5 flex items-center justify-center border-b md:border-b-0 md:border-r border-[var(--line)]">
+        <div className="md:col-span-5 bg-slate-50/90 p-4 sm:p-5 flex items-center justify-center border-b md:border-b-0 md:border-e border-[var(--line)]">
           <Image
             src={url}
             alt={title}
@@ -85,7 +87,7 @@ function CertificateStackItem({ item, index }) {
               onContextMenu={preventContext}
               className="absolute inset-0 w-full h-full"
             >
-              Your browser does not support the video tag.
+              {t("common.videoUnsupported")}
             </video>
           ) : (
             <a
@@ -96,7 +98,7 @@ function CertificateStackItem({ item, index }) {
               className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-white"
             >
               <PlayCircle className="w-12 h-12 text-white/80" />
-              <span className="text-xs font-bold">Watch Video</span>
+              <span className="text-xs font-bold">{t("common.watchVideo")}</span>
             </a>
           )}
         </div>
@@ -136,7 +138,7 @@ function CertificateStackItem({ item, index }) {
             </div>
             <div className="min-w-0">
               <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-slate-600 bg-slate-100 border border-slate-200/80 px-2.5 py-0.5 rounded-full">
-                PDF Document
+                {t("about.tabs.pdfBadge")}
               </span>
               <h3 className="mt-1.5 text-base sm:text-lg font-extrabold text-[#2B1F1A] group-hover:text-[#C4232C] transition-colors duration-200 leading-snug">
                 {title}
@@ -149,7 +151,7 @@ function CertificateStackItem({ item, index }) {
             </div>
           </div>
           <span className="shrink-0 inline-flex items-center justify-center gap-2 bg-[#1E1433] group-hover:bg-[#2a1d47] text-white py-2.5 px-5 rounded-full text-xs sm:text-sm font-bold shadow-xs transition-colors">
-            View Document
+            {t("common.viewDocument")}
             <Eye className="w-3.5 h-3.5" />
           </span>
         </a>
@@ -178,7 +180,7 @@ function CertificateStackItem({ item, index }) {
           </div>
           <div className="min-w-0">
             <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-slate-600 bg-slate-100 border border-slate-200/80 px-2.5 py-0.5 rounded-full">
-              Resource Link
+              {t("about.tabs.linkBadge")}
             </span>
             <h3 className="mt-1.5 text-base sm:text-lg font-extrabold text-[#2B1F1A] group-hover:text-[#C4232C] transition-colors duration-200 leading-snug">
               {title}
@@ -191,7 +193,7 @@ function CertificateStackItem({ item, index }) {
           </div>
         </div>
         <span className="shrink-0 inline-flex items-center justify-center gap-2 bg-[#1E1433] group-hover:bg-[#2a1d47] text-white py-2.5 px-5 rounded-full text-xs sm:text-sm font-bold shadow-xs transition-colors">
-          Open Link
+          {t("common.openLink")}
           <ExternalLink className="w-3.5 h-3.5" />
         </span>
       </a>
@@ -200,6 +202,7 @@ function CertificateStackItem({ item, index }) {
 }
 
 export default function AboutTabs({ standalone = false }) {
+  const { t, pick } = useLanguage();
   const [tabs, setTabs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTabId, setActiveTabId] = useState(null);
@@ -227,7 +230,7 @@ export default function AboutTabs({ standalone = false }) {
           <div className="bg-white rounded-2xl p-14 text-center border border-[var(--line)] shadow-sm max-w-md mx-auto">
             <div className="w-10 h-10 border-4 border-[var(--iris)] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
             <p className="text-xs font-extrabold text-[#2B1F1A] uppercase tracking-wider">
-              Loading Certificates &amp; Affiliations...
+              {t("about.certificates.loading")}
             </p>
           </div>
         </div>
@@ -243,10 +246,10 @@ export default function AboutTabs({ standalone = false }) {
           <div className="bg-white rounded-2xl p-12 text-center border border-[var(--line)] shadow-sm space-y-3 max-w-lg mx-auto">
             <Award className="w-12 h-12 text-slate-300 mx-auto" />
             <h3 className="text-lg font-extrabold text-[#2B1F1A]">
-              No Certificates or Affiliations Published Yet
+              {t("about.certificates.emptyTitle")}
             </h3>
             <p className="text-xs text-slate-500 font-medium">
-              Accreditations, certificates, and institutional affiliations will appear here once published.
+              {t("about.certificates.emptyText")}
             </p>
           </div>
         </div>
@@ -271,11 +274,11 @@ export default function AboutTabs({ standalone = false }) {
           <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
             {!standalone && (
               <span className="text-[11px] font-bold tracking-widest text-[var(--iris)] uppercase bg-white px-3 py-1 rounded-full border border-[var(--line)] shadow-xs">
-                Explore More
+                {t("about.tabs.exploreMore")}
               </span>
             )}
             <h2 className="mt-3 text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#2B1F1A] tracking-tight leading-tight">
-              {activeTab.title}
+              {pick(activeTab, "title")}
             </h2>
           </div>
         )}
@@ -285,7 +288,7 @@ export default function AboutTabs({ standalone = false }) {
           <div
             className="bg-white rounded-2xl p-3 sm:p-4 border border-[var(--line)] shadow-sm max-w-4xl mx-auto mb-8 flex flex-wrap items-center justify-center gap-2"
             role="tablist"
-            aria-label="About page sections"
+            aria-label={t("about.tabs.sectionsAria")}
           >
             {tabs.map((tab) => {
               const isActive = tab.id === activeTab.id;
@@ -301,7 +304,7 @@ export default function AboutTabs({ standalone = false }) {
                     : "bg-slate-50 hover:bg-slate-100 text-[#2B1F1A] border border-slate-200"
                     }`}
                 >
-                  <span>{tab.title}</span>
+                  <span>{pick(tab, "title")}</span>
                   <span
                     className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${isActive
                       ? "bg-white/20 text-white"
@@ -320,7 +323,7 @@ export default function AboutTabs({ standalone = false }) {
         {items.length === 0 ? (
           <div className="bg-white/80 rounded-2xl p-10 text-center border border-[var(--line)] max-w-lg mx-auto">
             <p className="text-sm font-semibold text-slate-500">
-              No content has been added to this tab yet.
+              {t("about.tabs.emptyTab")}
             </p>
           </div>
         ) : (

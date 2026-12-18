@@ -124,6 +124,46 @@ export function getReportCategory(report, tabMap = new Map()) {
   );
 }
 
+/**
+ * Localized display title: Urdu fields first in Urdu mode, English chain
+ * otherwise. Filter/docType logic always uses the English helpers above.
+ */
+export function getReportTitleLocalized(report, tabMap = new Map(), tabMapUr = new Map(), fallback = "Report", lang = "en") {
+  if (!report) return fallback;
+  if (lang === "ur") {
+    const tabId = firstNonEmpty(report.tabId, report.tab_id);
+    const urdu = firstNonEmpty(
+      report.titleUr,
+      report.nameUr,
+      report.documentTitleUr,
+      report.tabNameUr,
+      tabId ? tabMapUr.get(tabId) : "",
+      report.categoryUr,
+      report.yearUr
+    );
+    if (urdu) return urdu;
+  }
+  return getReportTitle(report, tabMap, fallback);
+}
+
+/**
+ * Localized category label. The English category remains the filter key;
+ * only the displayed label changes.
+ */
+export function getReportCategoryLocalized(report, tabMap = new Map(), tabMapUr = new Map(), lang = "en") {
+  if (!report) return "Report";
+  if (lang === "ur") {
+    const tabId = firstNonEmpty(report.tabId, report.tab_id);
+    const urdu = firstNonEmpty(
+      report.categoryUr,
+      report.tabNameUr,
+      tabId ? tabMapUr.get(tabId) : ""
+    );
+    if (urdu) return urdu;
+  }
+  return getReportCategory(report, tabMap);
+}
+
 function getTimestampMillis(ts) {
   if (!ts) return 0;
   if (typeof ts.toMillis === "function") return ts.toMillis();
@@ -154,6 +194,7 @@ export function subscribeToReports({ onData, onError } = {}) {
   const docsByCollection = new Map(REPORT_COLLECTIONS.map((c) => [c, []]));
   const auditTabIds = new Set();
   const tabMap = new Map();
+  const tabMapUr = new Map();
   let settledCollections = 0;
   const seenCollections = new Set();
 
@@ -166,6 +207,7 @@ export function subscribeToReports({ onData, onError } = {}) {
       documents: sortReports(merged),
       auditTabIds: new Set(auditTabIds),
       tabMap: new Map(tabMap),
+      tabMapUr: new Map(tabMapUr),
       settled: settledCollections >= REPORT_COLLECTIONS.length,
     });
   };
@@ -223,6 +265,9 @@ export function subscribeToReports({ onData, onError } = {}) {
             for (const tab of tabs) {
               if (tab?.id && tab?.name) {
                 tabMap.set(tab.id, tab.name);
+              }
+              if (tab?.id && tab?.nameUr) {
+                tabMapUr.set(tab.id, tab.nameUr);
               }
               if (tabDocId === "auditReportsTabs" && tab?.id) {
                 auditTabIds.add(tab.id);

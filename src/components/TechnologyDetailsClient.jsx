@@ -7,6 +7,7 @@ import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { ArrowLeft, Cpu, Layers, CheckCircle2, Sparkles, Building2 } from "lucide-react";
 import TechnologyImageGallery from "@/components/TechnologyImageGallery";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 function parseDescription(descriptionText = "", usesArray = null) {
   if (Array.isArray(usesArray) && usesArray.length > 0) {
@@ -39,6 +40,7 @@ function parseDescription(descriptionText = "", usesArray = null) {
 }
 
 function TechnologyDetailsContent() {
+  const { t, lang, pick, pickList } = useLanguage();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
 
@@ -50,7 +52,7 @@ function TechnologyDetailsContent() {
   useEffect(() => {
     async function loadTech() {
       if (!id) {
-        setError("No technology ID provided.");
+        setError("tech.details.noId");
         setLoading(false);
         return;
       }
@@ -61,11 +63,11 @@ function TechnologyDetailsContent() {
         if (snap.exists()) {
           setTech({ id: snap.id, ...snap.data() });
         } else {
-          setError("Technology details not found.");
+          setError("tech.details.notFound");
         }
       } catch (err) {
         console.warn("Error fetching technology document:", err);
-        setError("Failed to load technology details.");
+        setError("tech.details.loadFailed");
       } finally {
         setLoading(false);
       }
@@ -78,7 +80,7 @@ function TechnologyDetailsContent() {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center py-20">
         <div className="w-12 h-12 border-4 border-[var(--iris)] border-t-transparent rounded-full animate-spin mb-4" />
-        <p className="text-sm font-bold text-[#2B1F1A]">Loading Technology Details...</p>
+        <p className="text-sm font-bold text-[#2B1F1A]">{t("tech.details.loading")}</p>
       </div>
     );
   }
@@ -88,20 +90,20 @@ function TechnologyDetailsContent() {
       <div className="max-w-3xl mx-auto px-4 py-16 text-center">
         <div className="bg-white rounded-3xl p-10 border border-slate-200 shadow-md space-y-4">
           <Cpu className="w-12 h-12 text-slate-400 mx-auto" />
-          <h2 className="text-xl font-extrabold text-[#2B1F1A]">{error || "Technology Not Found"}</h2>
-          <p className="text-xs text-slate-500">The requested technology detail is unavailable or may have been updated.</p>
+          <h2 className="text-xl font-extrabold text-[#2B1F1A]">{error ? t(error) : t("tech.details.notFoundTitle")}</h2>
+          <p className="text-xs text-slate-500">{t("tech.details.unavailable")}</p>
           <Link
             href="/technologies"
             className="inline-flex items-center gap-2 bg-[var(--ink)] hover:bg-[var(--iris)] text-white px-5 py-2.5 rounded-xl text-xs font-bold transition-all"
           >
-            <ArrowLeft className="w-4 h-4" /> Back to Technologies Suite
+            <ArrowLeft className="w-4 h-4 rtl:-scale-x-100" /> {t("tech.details.back")}
           </Link>
         </div>
       </div>
     );
   }
 
-  const parsed = parseDescription(tech.description, tech.uses);
+  const parsed = parseDescription(pick(tech, "description"), pickList(tech, "uses"));
   const imagesList = Array.isArray(tech.images) && tech.images.length > 0
     ? tech.images
     : (tech.imageUrl ? [tech.imageUrl] : []);
@@ -116,15 +118,15 @@ function TechnologyDetailsContent() {
             href="/technologies"
             className="inline-flex items-center gap-2 text-xs font-extrabold text-[#5EEAD4] hover:text-white bg-white/10 hover:bg-white/20 px-4 py-2 rounded-xl transition-colors border border-white/10"
           >
-            <ArrowLeft className="w-4 h-4" /> Back to Technologies Suite
+            <ArrowLeft className="w-4 h-4 rtl:-scale-x-100" /> {t("tech.details.back")}
           </Link>
           <div className="flex items-center gap-2 flex-wrap pt-2">
             <span className="text-[10px] font-black uppercase tracking-wider bg-white/15 text-white px-3 py-1 rounded-full border border-white/20 flex items-center gap-1">
-              <Layers className="w-3.5 h-3.5 text-[#5EEAD4] shrink-0" /> {tech.category || "Diagnostic & Surgical"}
+              <Layers className="w-3.5 h-3.5 text-[#5EEAD4] shrink-0" /> {pick(tech, "category") || t("tech.details.defaultCategory")}
             </span>
           </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
-            {tech.name}
+            {pick(tech, "name")}
           </h1>
         </div>
       </section>
@@ -140,10 +142,10 @@ function TechnologyDetailsContent() {
               {/* Category & Title */}
               <div>
                 <span className="text-[11px] font-extrabold text-[var(--iris)] bg-blue-50 border border-blue-100 px-3 py-1 rounded-full uppercase tracking-wider">
-                  {tech.category || "Uncategorized"}
+                  {pick(tech, "category") || t("tech.uncategorized")}
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-[#2B1F1A] mt-2 leading-tight">
-                  {tech.name}
+                  {pick(tech, "name")}
                 </h2>
                 <div className="w-16 h-1 bg-[var(--iris)] rounded-full mt-2" />
               </div>
@@ -152,7 +154,7 @@ function TechnologyDetailsContent() {
               {parsed.intro && (
                 <div className="space-y-2">
                   <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
-                    Technology Overview
+                    {t("tech.details.overview")}
                   </h3>
                   <p className="text-slate-700 text-sm sm:text-base leading-relaxed font-normal whitespace-pre-line">
                     {parsed.intro}
@@ -164,7 +166,7 @@ function TechnologyDetailsContent() {
               {parsed.uses && parsed.uses.length > 0 && (
                 <div className="space-y-3 pt-4 border-t border-slate-100">
                   <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-[#2B1F1A] flex items-center gap-2">
-                    <CheckCircle2 className="w-4.5 h-4.5 text-[var(--iris)]" /> Clinical Uses & Key Capabilities
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[var(--iris)]" /> {t("tech.details.uses")}
                   </h3>
                   <ul className="space-y-2.5">
                     {parsed.uses.map((useItem, uIdx) => (
@@ -184,10 +186,10 @@ function TechnologyDetailsContent() {
               {tech.specs && (
                 <div className="space-y-3 pt-4 border-t border-slate-100">
                   <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-500 flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-[var(--iris)]" /> Technical Specifications
+                    <Sparkles className="w-4 h-4 text-[var(--iris)]" /> {t("tech.details.specs")}
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {Object.entries(tech.specs).map(([key, val]) => (
+                    {Object.entries(lang === "ur" && tech.specsUr ? { ...tech.specs, ...tech.specsUr } : tech.specs).map(([key, val]) => (
                       <div key={key} className="bg-slate-50 border border-slate-200 p-3.5 rounded-2xl flex flex-col">
                         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">
                           {key}
@@ -207,9 +209,9 @@ function TechnologyDetailsContent() {
             <div className="md:col-span-5 space-y-4 sticky top-28">
               <div className="bg-slate-50 p-4 rounded-3xl border border-slate-200 shadow-sm">
                 <h3 className="text-xs font-black uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-1.5">
-                  <Building2 className="w-4 h-4 text-[var(--iris)]" /> Equipment Gallery
+                  <Building2 className="w-4 h-4 text-[var(--iris)]" /> {t("tech.details.gallery")}
                 </h3>
-                <TechnologyImageGallery images={imagesList} name={tech.name} />
+                <TechnologyImageGallery images={imagesList} name={pick(tech, "name")} />
               </div>
             </div>
 
@@ -221,7 +223,7 @@ function TechnologyDetailsContent() {
               href="/technologies"
               className="inline-flex items-center gap-2 text-xs font-extrabold text-slate-700 hover:text-[var(--iris)] bg-slate-100 px-5 py-3 rounded-xl border border-slate-200 transition-colors"
             >
-              <ArrowLeft className="w-4 h-4" /> Return to Technologies Page
+              <ArrowLeft className="w-4 h-4 rtl:-scale-x-100" /> {t("tech.details.return")}
             </Link>
           </div>
 
@@ -232,12 +234,13 @@ function TechnologyDetailsContent() {
 }
 
 export default function TechnologyDetailsClient() {
+  const { t } = useLanguage();
   return (
     <Suspense
       fallback={
         <div className="min-h-[70vh] flex flex-col items-center justify-center py-20">
           <div className="w-12 h-12 border-4 border-[var(--iris)] border-t-transparent rounded-full animate-spin mb-4" />
-          <p className="text-sm font-bold text-[#2B1F1A]">Loading Technology Details...</p>
+          <p className="text-sm font-bold text-[#2B1F1A]">{t("tech.details.loading")}</p>
         </div>
       }
     >

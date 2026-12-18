@@ -7,19 +7,26 @@ import { db } from "@/lib/firebase";
 import { Save, Info, CheckCircle2, AlertCircle, UserCheck, Building2, Award, ArrowRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import ImagePicker from "@/components/admin/ImagePicker";
+import UrduField from "@/components/admin/UrduField";
 
 export default function AdminAboutPage() {
   const [formData, setFormData] = useState({
     title: "",
+    titleUr: "",
     story: "",
+    storyUr: "",
     mission: "",
+    missionUr: "",
     values: "",
+    valuesUr: "",
   });
 
   const [lateChairmanData, setLateChairmanData] = useState({
     name: "Haji Murad Ali (Late)",
     designation: "Founder & Late Chairman, Haji Murad Eye Hospital Trust Gujranwala",
     message: "",
+    nameUr: "",
+    designationUr: "",
     imageUrl: "/images/chairman.jpg",
   });
 
@@ -27,6 +34,8 @@ export default function AdminAboutPage() {
     name: "Dr. Zafar Iqbal",
     designation: "Chairman, Haji Murad Eye Hospital Trust Gujranwala",
     message: "",
+    nameUr: "",
+    designationUr: "",
     imageUrl: "/images/avatar-placeholder.svg",
   });
 
@@ -34,6 +43,8 @@ export default function AdminAboutPage() {
     name: "Hospital Administrator",
     designation: "Administrator, Haji Murad Eye Hospital Trust Gujranwala",
     message: "",
+    nameUr: "",
+    designationUr: "",
     imageUrl: "/images/avatar-placeholder.svg",
   });
 
@@ -57,9 +68,13 @@ export default function AdminAboutPage() {
           const data = aboutSnap.data();
           setFormData({
             title: data.title || "",
+            titleUr: data.titleUr || "",
             story: data.story || "",
+            storyUr: data.storyUr || "",
             mission: data.mission || "",
+            missionUr: data.missionUr || "",
             values: data.values || "",
+            valuesUr: data.valuesUr || "",
           });
         } else {
           setFormData({
@@ -70,6 +85,10 @@ export default function AdminAboutPage() {
               "To deliver international gold-standard eye surgical care, accessible vision screening, and pioneering laser treatment to every patient with surgical excellence and warmth.",
             values:
               "Uncompromising Surgical Safety, Patient-Centric Compassion, Continuous Technology Innovation, Ethical Transparent Practice",
+            titleUr: "",
+            storyUr: "",
+            missionUr: "",
+            valuesUr: "",
           });
         }
 
@@ -81,6 +100,8 @@ export default function AdminAboutPage() {
             name: lData.name || "Haji Murad Ali (Late)",
             designation: lData.designation ? lData.designation.replace(/Haji Murad Trust Eye Hospital/g, "Haji Murad Eye Hospital Trust Gujranwala") : "Founder & Late Chairman, Haji Murad Eye Hospital Trust Gujranwala",
             message: lData.message || "",
+            nameUr: lData.nameUr || "",
+            designationUr: lData.designationUr || "",
             imageUrl: lData.imageUrl || "/images/chairman.jpg",
           });
         }
@@ -93,6 +114,8 @@ export default function AdminAboutPage() {
             name: cData.name || "Dr. Zafar Iqbal",
             designation: cData.designation ? cData.designation.replace(/Haji Murad Trust Eye Hospital/g, "Haji Murad Eye Hospital Trust Gujranwala") : "Chairman, Haji Murad Eye Hospital Trust Gujranwala",
             message: cData.message || "",
+            nameUr: cData.nameUr || "",
+            designationUr: cData.designationUr || "",
             imageUrl: cData.imageUrl || "/images/avatar-placeholder.svg",
           });
         }
@@ -105,6 +128,8 @@ export default function AdminAboutPage() {
             name: aData.name || "Hospital Administrator",
             designation: aData.designation ? aData.designation.replace(/Haji Murad Trust Eye Hospital/g, "Haji Murad Eye Hospital Trust Gujranwala") : "Administrator, Haji Murad Eye Hospital Trust Gujranwala",
             message: aData.message || "",
+            nameUr: aData.nameUr || "",
+            designationUr: aData.designationUr || "",
             imageUrl: aData.imageUrl || "/images/avatar-placeholder.svg",
           });
         }
@@ -365,6 +390,11 @@ export default function AdminAboutPage() {
             />
           </div>
 
+          <UrduField label="Headline Title (Urdu)" name="titleUr" value={formData.titleUr} onChange={handleChange} englishValue={formData.title} />
+          <UrduField label="Hospital Legacy & History Story (Urdu)" name="storyUr" value={formData.storyUr} onChange={handleChange} englishValue={formData.story} rows={4} />
+          <UrduField label="Hospital Mission Statement (Urdu)" name="missionUr" value={formData.missionUr} onChange={handleChange} englishValue={formData.mission} rows={3} />
+          <UrduField label="Core Values (Urdu, Comma Separated)" name="valuesUr" value={formData.valuesUr} onChange={handleChange} englishValue={formData.values} />
+
           <div className="pt-2 flex justify-end">
             <button
               type="submit"
@@ -451,6 +481,21 @@ export default function AdminAboutPage() {
                 className="w-full bg-[var(--fog)] border border-[var(--line)] focus:border-[var(--iris)] focus:ring-[var(--iris)]/20 rounded-xl px-4 py-3 text-sm text-[#2B1F1A] font-semibold focus:outline-none focus:ring-4 transition-all"
               />
             </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <UrduField label="Late Chairman Name (Urdu)" name="nameUr" value={lateChairmanData.nameUr} onChange={handleLateChairmanChange} englishValue={lateChairmanData.name} />
+            <UrduField label="Designation (Urdu)" name="designationUr" value={lateChairmanData.designationUr} onChange={handleLateChairmanChange} englishValue={lateChairmanData.designation} />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <UrduField label="Chairman Name (Urdu)" name="nameUr" value={chairmanData.nameUr} onChange={handleChairmanChange} englishValue={chairmanData.name} />
+            <UrduField label="Designation (Urdu)" name="designationUr" value={chairmanData.designationUr} onChange={handleChairmanChange} englishValue={chairmanData.designation} />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <UrduField label="Administrator Name (Urdu)" name="nameUr" value={adminData.nameUr} onChange={handleAdminChange} englishValue={adminData.name} />
+            <UrduField label="Designation (Urdu)" name="designationUr" value={adminData.designationUr} onChange={handleAdminChange} englishValue={adminData.designation} />
           </div>
 
           {/* Message Body */}

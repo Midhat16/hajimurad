@@ -8,13 +8,18 @@ import {
   getReportDocType,
   getReportTitle,
   getReportCategory,
+  getReportTitleLocalized,
+  getReportCategoryLocalized,
   isReportActive,
 } from "@/lib/reportUtils";
 import { PdfFilterBar, PdfDocumentCard } from "@/components/PdfSectionUI";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function AnnualReportsClient() {
+  const { t, lang } = useLanguage();
   const [reports, setReports] = useState([]);
   const [tabMap, setTabMap] = useState(() => new Map());
+  const [tabMapUr, setTabMapUr] = useState(() => new Map());
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState("All");
   const [activeYear, setActiveYear] = useState("All");
@@ -22,13 +27,14 @@ export default function AnnualReportsClient() {
 
   useEffect(() => {
     const unsub = subscribeToReports({
-      onData: ({ documents: docs, auditTabIds, tabMap: nextTabMap, settled }) => {
+      onData: ({ documents: docs, auditTabIds, tabMap: nextTabMap, tabMapUr: nextTabMapUr, settled }) => {
         setReports(
           docs.filter(
             (d) => isReportActive(d) && getReportDocType(d, auditTabIds) !== "certificate"
           )
         );
         setTabMap(nextTabMap);
+        setTabMapUr(nextTabMapUr || new Map());
         if (settled || docs.length > 0) {
           setLoading(false);
         }
@@ -47,11 +53,19 @@ export default function AnnualReportsClient() {
     categoryCounts.set(cat, (categoryCounts.get(cat) || 0) + 1);
   });
 
+  const categoryLabels = new Map();
+  reports.forEach((d) => {
+    const cat = getReportCategory(d, tabMap);
+    if (!categoryLabels.has(cat)) {
+      categoryLabels.set(cat, getReportCategoryLocalized(d, tabMap, tabMapUr, lang));
+    }
+  });
+
   const filterTabs = [
-    { key: "All", label: "All", count: reports.length },
+    { key: "All", label: t("common.all"), count: reports.length },
     ...Array.from(categoryCounts.entries()).map(([cat, count]) => ({
       key: cat,
-      label: cat,
+      label: categoryLabels.get(cat) || cat,
       count,
     })),
   ];
@@ -75,9 +89,13 @@ export default function AnnualReportsClient() {
     if (queryLower) {
       const haystack = [
         getReportTitle(d, tabMap, ""),
+        getReportTitleLocalized(d, tabMap, tabMapUr, "", "ur"),
         getReportCategory(d, tabMap),
+        getReportCategoryLocalized(d, tabMap, tabMapUr, "ur"),
         d.year,
+        d.yearUr,
         d.description,
+        d.descriptionUr,
       ]
         .filter(Boolean)
         .join(" ")
@@ -94,13 +112,13 @@ export default function AnnualReportsClient() {
         <div className="absolute right-0 top-0 w-96 h-96 bg-white/5 rounded-full blur-3xl pointer-events-none" />
         <div className="max-w-7xl mx-auto relative z-10 text-center space-y-4">
           <span className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-widest text-[#5EEAD4] bg-white/10 px-4 py-1.5 rounded-full border border-white/10">
-            <FileText className="w-4 h-4" /> Hospital Publications
+            <FileText className="w-4 h-4" /> {t("reports.annual.eyebrow")}
           </span>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-tight max-w-3xl mx-auto">
-            Annual Reports
+            {t("reports.annual.heading")}
           </h1>
           <p className="text-xs sm:text-base text-slate-200 max-w-2xl mx-auto font-medium leading-relaxed">
-            Transparent hospital performance, surgical outcomes, financial statements, and welfare progress reports.
+            {t("reports.annual.subtext")}
           </p>
         </div>
       </section>
@@ -109,14 +127,14 @@ export default function AnnualReportsClient() {
         {loading ? (
           <div className="bg-white rounded-2xl p-16 text-center border border-[var(--line)] shadow-sm max-w-md mx-auto">
             <div className="w-10 h-10 border-4 border-[var(--iris)] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-            <p className="text-xs font-extrabold text-[#2B1F1A] uppercase tracking-wider">Loading Annual Reports...</p>
+            <p className="text-xs font-extrabold text-[#2B1F1A] uppercase tracking-wider">{t("reports.annual.loading")}</p>
           </div>
         ) : reports.length === 0 ? (
           <div className="bg-white rounded-2xl p-12 text-center border border-[var(--line)] shadow-sm space-y-3 max-w-lg mx-auto">
             <FileText className="w-12 h-12 text-slate-300 mx-auto" />
-            <h3 className="text-lg font-extrabold text-[#2B1F1A]">No Annual Reports Published Yet</h3>
+            <h3 className="text-lg font-extrabold text-[#2B1F1A]">{t("reports.annual.emptyTitle")}</h3>
             <p className="text-xs text-slate-500 font-medium">
-              Annual reports will appear here as soon as they are published by the management.
+              {t("reports.annual.emptyText")}
             </p>
           </div>
         ) : (
@@ -130,27 +148,27 @@ export default function AnnualReportsClient() {
               onYearChange={setActiveYear}
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
-              searchPlaceholder="Search annual reports..."
+              searchPlaceholder={t("reports.annual.searchPlaceholder")}
             />
 
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1">
               <div>
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-[#2B1F1A] tracking-tight leading-tight">
-                  Published Annual Reports
+                  {t("reports.annual.sectionTitle")}
                 </h2>
                 <p className="text-xs sm:text-sm text-[#4A4A4A] font-medium mt-1">
-                  Transparent hospital performance, surgical outcomes, financial statements, and welfare progress reports.
+                  {t("reports.annual.subtext")}
                 </p>
               </div>
               <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-white border border-[var(--line)] text-xs font-bold text-[#2B1F1A] shadow-2xs self-start sm:self-auto whitespace-nowrap">
-                {visibleReports.length} {visibleReports.length === 1 ? "Document" : "Documents"}
+                {visibleReports.length} {visibleReports.length === 1 ? t("common.document") : t("common.documents")}
               </span>
             </div>
 
             {visibleReports.length === 0 ? (
               <div className="bg-white rounded-2xl p-10 text-center border border-[var(--line)] shadow-sm">
                 <p className="text-xs sm:text-sm text-slate-500 font-semibold">
-                  No documents match the selected filters.
+                  {t("common.noDocumentsMatch")}
                 </p>
               </div>
             ) : (
@@ -161,9 +179,9 @@ export default function AnnualReportsClient() {
                     <PdfDocumentCard
                       key={`${report._collection}-${report.id}`}
                       href={url ? `/media/view?url=${encodeURIComponent(url)}` : "#"}
-                      title={getReportTitle(report, tabMap, "Annual Audit")}
-                      badge={getReportCategory(report, tabMap)}
-                      buttonLabel="View Report"
+                      title={getReportTitleLocalized(report, tabMap, tabMapUr, t("reports.annual.fallbackTitle"), lang)}
+                      badge={getReportCategoryLocalized(report, tabMap, tabMapUr, lang)}
+                      buttonLabel={t("common.viewReport")}
                       icon={FileCheck}
                       index={idx}
                     />

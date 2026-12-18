@@ -7,6 +7,12 @@ import { Save, ArrowLeft, Plus, Trash2, Image as ImageIcon, UploadCloud, Refresh
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { siteAlert } from "@/components/SiteDialogProvider";
+import UrduField from "@/components/admin/UrduField";
+
+// usesUr is a parallel array kept in sync with uses by index.
+function alignUsesUr(uses, usesUr) {
+  return uses.map((_, idx) => (Array.isArray(usesUr) ? usesUr[idx] || "" : ""));
+}
 
 export default function TechnologyForm({ initialData = null, onSave, isSaving = false, title = "Add New Technology" }) {
   const router = useRouter();
@@ -32,12 +38,19 @@ export default function TechnologyForm({ initialData = null, onSave, isSaving = 
 
   const [formData, setFormData] = useState({
     name: initialData?.name || "",
+    nameUr: initialData?.nameUr || "",
     category: initialData?.category || "Diagnostic Equipment",
+    categoryUr: initialData?.categoryUr || "",
     description: initialData?.description || "",
+    descriptionUr: initialData?.descriptionUr || "",
     imageUrl: initialData?.imageUrl || "",
     images: getInitialImages(),
     order: initialData?.order ?? 1,
     uses: initialData?.uses && initialData.uses.length > 0 ? initialData.uses : [""],
+    usesUr: alignUsesUr(
+      initialData?.uses && initialData.uses.length > 0 ? initialData.uses : [""],
+      initialData?.usesUr
+    ),
   });
 
   const [isCustomCategory, setIsCustomCategory] = useState(false);
@@ -84,12 +97,19 @@ export default function TechnologyForm({ initialData = null, onSave, isSaving = 
 
       setFormData({
         name: initialData.name || "",
+        nameUr: initialData.nameUr || "",
         category: initialData.category || "Diagnostic Equipment",
+        categoryUr: initialData.categoryUr || "",
         description: initialData.description || "",
+        descriptionUr: initialData.descriptionUr || "",
         imageUrl: initialData.imageUrl || "",
         images: initImgs,
         order: initialData.order ?? 1,
         uses: initialData.uses && initialData.uses.length > 0 ? initialData.uses : [""],
+        usesUr: alignUsesUr(
+          initialData.uses && initialData.uses.length > 0 ? initialData.uses : [""],
+          initialData.usesUr
+        ),
       });
     }
   }, [initialData]);
@@ -241,14 +261,27 @@ export default function TechnologyForm({ initialData = null, onSave, isSaving = 
     });
   };
 
+  const handleUseUrChange = (index, value) => {
+    setFormData((prev) => {
+      const updated = alignUsesUr(prev.uses, prev.usesUr);
+      updated[index] = value;
+      return { ...prev, usesUr: updated };
+    });
+  };
+
   const addUseInput = () => {
-    setFormData((prev) => ({ ...prev, uses: [...prev.uses, ""] }));
+    setFormData((prev) => ({
+      ...prev,
+      uses: [...prev.uses, ""],
+      usesUr: [...alignUsesUr(prev.uses, prev.usesUr), ""],
+    }));
   };
 
   const removeUseInput = (index) => {
     setFormData((prev) => ({
       ...prev,
       uses: prev.uses.filter((_, i) => i !== index),
+      usesUr: alignUsesUr(prev.uses, prev.usesUr).filter((_, i) => i !== index),
     }));
   };
 
@@ -302,11 +335,19 @@ export default function TechnologyForm({ initialData = null, onSave, isSaving = 
         })
       );
 
+      const alignedUsesUr = alignUsesUr(formData.uses, formData.usesUr);
+      const keptUseIndexes = formData.uses
+        .map((item, idx) => (item.trim() !== "" ? idx : -1))
+        .filter((idx) => idx !== -1);
       await onSave({
         ...formData,
+        nameUr: (formData.nameUr || "").trim(),
+        categoryUr: (formData.categoryUr || "").trim(),
+        descriptionUr: (formData.descriptionUr || "").trim(),
         images: compressedImages,
         imageUrl: compressedImages[0] || formData.imageUrl || "",
-        uses: formData.uses.filter((item) => item.trim() !== ""),
+        uses: keptUseIndexes.map((idx) => formData.uses[idx].trim()),
+        usesUr: keptUseIndexes.map((idx) => (alignedUsesUr[idx] || "").trim()),
         order: Number(formData.order) || 1,
       });
     } catch (err) {
@@ -553,6 +594,23 @@ export default function TechnologyForm({ initialData = null, onSave, isSaving = 
           </div>
         </div>
 
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <UrduField
+            label="Equipment Name (Urdu)"
+            name="nameUr"
+            value={formData.nameUr}
+            onChange={handleChange}
+            englishValue={formData.name}
+          />
+          <UrduField
+            label="Equipment Category (Urdu)"
+            name="categoryUr"
+            value={formData.categoryUr}
+            onChange={handleChange}
+            englishValue={formData.category}
+          />
+        </div>
+
         {/* Description */}
         <div className="space-y-1.5">
           <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">
@@ -567,6 +625,15 @@ export default function TechnologyForm({ initialData = null, onSave, isSaving = 
             className="w-full bg-[var(--fog)] border border-[var(--line)] focus:border-[var(--iris)] focus:ring-[var(--iris)]/20 rounded-xl px-4 py-3 text-sm text-[#2B1F1A] font-semibold focus:outline-none focus:ring-4 transition-all resize-none"
           />
         </div>
+
+        <UrduField
+          label="Equipment Overview & Specifications (Urdu)"
+          name="descriptionUr"
+          value={formData.descriptionUr}
+          onChange={handleChange}
+          englishValue={formData.description}
+          rows={3}
+        />
 
         {/* Uses List */}
         <div className="space-y-3 pt-2 border-t border-slate-100">
@@ -586,7 +653,8 @@ export default function TechnologyForm({ initialData = null, onSave, isSaving = 
 
           <div className="space-y-2.5">
             {formData.uses.map((useItem, index) => (
-              <div key={index} className="flex items-center gap-2">
+              <div key={index} className="space-y-2">
+              <div className="flex items-center gap-2">
                 <input
                   type="text"
                   value={useItem}
@@ -603,6 +671,14 @@ export default function TechnologyForm({ initialData = null, onSave, isSaving = 
                     <Trash2 className="w-4 h-4" />
                   </button>
                 )}
+              </div>
+              <UrduField
+                label={`Use Bullet ${index + 1} (Urdu)`}
+                name={`useUr-${index}`}
+                value={(formData.usesUr || [])[index] || ""}
+                onChange={(e) => handleUseUrChange(index, e.target.value)}
+                englishValue={useItem}
+              />
               </div>
             ))}
           </div>

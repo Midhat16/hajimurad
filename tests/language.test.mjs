@@ -109,3 +109,46 @@ test("pickField covers Phase 2 siteContent Urdu fields with fallback", () => {
   assert.equal(pickField(why, "heading", "ur"), "ہمیں کیوں منتخب کریں");
   assert.equal(pickField(why.points[0], "title", "ur"), "دیکھ بھال");
 });
+
+test("Phase 3 about/reports/services/tech keys exist in both dictionaries", () => {
+  const keys = [
+    "common.all", "common.viewReport", "about.legacyEyebrow", "about.missionHeading",
+    "about.certificates.emptyTitle", "about.messages.navHeading",
+    "reports.annual.heading", "reports.audit.subtext", "reports.certificates.heading",
+    "services.heading", "services.details.symptoms", "services.details.doctors",
+    "tech.heading", "tech.categories", "tech.details.uses", "tech.gallery.prev",
+  ];
+  for (const key of keys) {
+    assert.ok(en[key], `en missing ${key}`);
+    assert.ok(ur[key], `ur missing ${key}`);
+    assert.notEqual(ur[key], en[key], `${key} not translated`);
+  }
+  assert.equal(translate("en", "reports.annual.heading"), "Annual Reports");
+  assert.equal(translate("ur", "reports.audit.heading"), "آڈٹ رپورٹس");
+  assert.equal(
+    translate("ur", "services.details.whatIs", { title: "او پی ڈی" }),
+    "او پی ڈی کیا ہے؟"
+  );
+  assert.equal(translate("en", "tech.total", { n: 5 }), "5 Total");
+});
+
+test("pickField/pickList cover Phase 3 admin Urdu fields with fallback", () => {
+  const service = {
+    title: "Laser Services", titleUr: "لیزر خدمات",
+    features: ["YAG"], featuresUr: ["یاگ"],
+    featureDoctorMappings: [{ featureName: "YAG", featureNameUr: "یاگ" }],
+  };
+  assert.equal(pickField(service, "title", "ur"), "لیزر خدمات");
+  assert.deepEqual(pickList(service, "features", "ur"), ["یاگ"]);
+  assert.equal(pickField(service.featureDoctorMappings[0], "featureName", "ur"), "یاگ");
+  const tech = { name: "OCT", category: "Diagnostic", categoryUr: "تشخیصی", uses: ["Scan"], usesUr: ["اسکین"] };
+  assert.equal(pickField(tech, "name", "ur"), "OCT");
+  assert.equal(pickField(tech, "category", "ur"), "تشخیصی");
+  assert.deepEqual(pickList(tech, "uses", "ur"), ["اسکین"]);
+  const tab = { title: "Certificates", titleUr: "سرٹیفکیٹس", items: [{ title: "PCP", titleUr: "پی سی پی" }] };
+  assert.equal(pickField(tab, "title", "ur"), "سرٹیفکیٹس");
+  assert.equal(pickField(tab.items[0], "title", "ur"), "پی سی پی");
+  const about = { values: "Safety, Care", valuesUr: "حفاظت، دیکھ بھال" };
+  assert.equal(pickField(about, "values", "ur"), "حفاظت، دیکھ بھال");
+  assert.equal(isUrduMissing({ title: "Annual Report 2025" }, "title"), true);
+});
