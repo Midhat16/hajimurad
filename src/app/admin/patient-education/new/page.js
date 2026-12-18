@@ -8,6 +8,7 @@ import { db } from "@/lib/firebase";
 import { ArrowLeft, Save, Sparkles, CheckCircle2, AlertCircle, BookOpen, Loader2 } from "lucide-react";
 import ImagePicker from "@/components/admin/ImagePicker";
 import UrduField from "@/components/admin/UrduField";
+import AutoDraftButton from "@/components/admin/AutoDraftButton";
 import dynamic from "next/dynamic";
 
 const ArticleEditor = dynamic(() => import("@/components/admin/ArticleEditor"), {
@@ -273,6 +274,7 @@ export default function AdminNewArticlePage() {
               </span>
             )}
           </label>
+          <AutoDraftButton englishValue={contentHtml} currentUrdu={contentHtmlUr} onDraft={setContentHtmlUr} />
           <ArticleEditor value={contentHtmlUr} onChange={setContentHtmlUr} dir="rtl" />
         </div>
 
