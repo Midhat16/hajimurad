@@ -1,45 +1,66 @@
+"use client";
+
 /**
- * Helper function for sending WhatsApp messages via the hospital's
- * WhatsApp backend service.
+ * WhatsApp auto-send client (Batch 3).
  *
- * PRIVACY / CONFIG GATE: patient names and phone numbers are personal
- * data, so they are only sent to the third-party WhatsApp service when
- * the site owner has explicitly configured it:
- *   NEXT_PUBLIC_WHATSAPP_SERVICE_URL — the service endpoint
- *   NEXT_PUBLIC_WHATSAPP_SERVICE_KEY — optional shared key sent as a
- *                                      Bearer token when the service
- *                                      supports it
- * With no URL configured, this function is a safe no-op that reports
- * { success: false, skipped: true } — callers already treat WhatsApp as
- * non-blocking, and the booking itself (Firestore) is unaffected.
+ * Precedence:
+ *   1. Hostmaria PHP endpoint (/api/whatsapp-send.php) -> Meta WhatsApp
+ *      Cloud API. The Meta token lives only in whatsapp_config.php on
+ *      the hosting; patient data goes to Meta only through that fixed
+ *      template endpoint. Skipped on localhost (Next dev cannot run
+ *      PHP) unless NEXT_PUBLIC_WHATSAPP_PHP_ENDPOINT is set explicitly.
+ *   2. Legacy external service (NEXT_PUBLIC_WHATSAPP_SERVICE_URL), only
+ *      when the PHP endpoint is unconfigured/unavailable BEFORE sending,
+ *      so a message can never be sent twice.
+ *   3. Skipped otherwise. Booking/status flows are never blocked and
+ *      never report a fake WhatsApp success.
  */
-export async function sendWhatsAppMessage(to, templateName, params = []) {
+import { auth } from "@/lib/firebase";
+import {
+  buildEndpointPayload,
+  isLocalhostHostname,
+  shouldFallbackToLegacy,
+  whatsappErrorMessage,
+} from "@/lib/whatsappSend.mjs";
+
+async function sendViaPhpEndpoint(payload) {
+  const configured = process.env.NEXT_PUBLIC_WHATSAPP_PHP_ENDPOINT;
+  const hostname = typeof window !== "undefined" ? window.location.hostname : "";
+  if (!configured && isLocalhostHostname(hostname)) {
+    return { success: false, skipped: true, code: "localhost", error: whatsappErrorMessage("localhost") };
+  }
+  const endpoint = configured || "/api/whatsapp-send.php";
   try {
-    if (!to) {
-      console.warn("[WhatsApp API] Missing recipient phone number.");
-      return { success: false, error: "Missing recipient phone number" };
+    const user = auth.currentUser;
+    const token = user ? await user.getIdToken().catch(() => null) : null;
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await response.json().catch(() => null);
+    if (response.ok && data?.success) {
+      return { success: true, messageId: data.messageId || "", deduped: Boolean(data.deduped) };
     }
+    const code = data?.code || (response.status === 404 ? "endpoint_unavailable" : "send_failed");
+    return { success: false, code, error: whatsappErrorMessage(code) };
+  } catch {
+    return {
+      success: false,
+      code: "endpoint_unavailable",
+      error: whatsappErrorMessage("endpoint_unavailable"),
+    };
+  }
+}
 
-    const serviceUrl = process.env.NEXT_PUBLIC_WHATSAPP_SERVICE_URL;
-    if (!serviceUrl) {
-      console.warn(
-        "[WhatsApp API] WhatsApp service is not configured (NEXT_PUBLIC_WHATSAPP_SERVICE_URL not set); skipping send."
-      );
-      return { success: false, skipped: true, error: "WhatsApp service not configured" };
-    }
-
-    // Phone formatting: "0" se shuru ho to "92" se replace karo, handle +92/0092
-    let digits = String(to).replace(/\D/g, "");
-    if (digits.startsWith("0092")) {
-      digits = digits.slice(4);
-    } else if (digits.startsWith("92")) {
-      digits = digits.slice(2);
-    } else if (digits.startsWith("0")) {
-      digits = digits.slice(1);
-    }
-    const formattedPhone = `92${digits}`;
-
-    const serviceKey = process.env.NEXT_PUBLIC_WHATSAPP_SERVICE_KEY;
+async function sendViaLegacyService(payload) {
+  const serviceUrl = process.env.NEXT_PUBLIC_WHATSAPP_SERVICE_URL;
+  if (!serviceUrl) return null;
+  const serviceKey = process.env.NEXT_PUBLIC_WHATSAPP_SERVICE_KEY;
+  try {
     const response = await fetch(serviceUrl, {
       method: "POST",
       headers: {
@@ -47,18 +68,52 @@ export async function sendWhatsAppMessage(to, templateName, params = []) {
         ...(serviceKey ? { Authorization: `Bearer ${serviceKey}` } : {}),
       },
       body: JSON.stringify({
-        to: formattedPhone,
-        templateName,
-        params: Array.isArray(params) ? params : [params],
+        to: payload.to,
+        templateName: payload.event,
+        params: payload.params,
       }),
     });
-
-    const data = await response.json();
-    return data;
-  } catch (err) {
-    console.error("WhatsApp send failed:", err);
-    return { success: false, error: err.message };
+    const data = await response.json().catch(() => null);
+    if (response.ok && data && data.success !== false) return { success: true, legacy: true };
+    return { success: false, code: "send_failed", error: whatsappErrorMessage("send_failed") };
+  } catch {
+    return { success: false, code: "send_failed", error: whatsappErrorMessage("send_failed") };
   }
+}
+
+/**
+ * sendWhatsAppMessage(to, event, params, { appointmentId })
+ * Events/parameter counts are fixed (see whatsappSend.mjs). For
+ * admin-audience events the PHP endpoint ignores `to` and uses the
+ * configured admin number.
+ */
+export async function sendWhatsAppMessage(to, event, params = [], options = {}) {
+  const payload = buildEndpointPayload({
+    event,
+    appointmentId: options.appointmentId || "",
+    to,
+    params,
+  });
+  if (!payload) {
+    console.warn("[WhatsApp] Invalid event/recipient/params; skipping send:", event);
+    return { success: false, code: "invalid_request", error: whatsappErrorMessage("invalid_request") };
+  }
+
+  const phpResult = await sendViaPhpEndpoint(payload);
+  if (phpResult.success) return phpResult;
+
+  if (shouldFallbackToLegacy(phpResult)) {
+    const legacyResult = await sendViaLegacyService(payload);
+    if (legacyResult) return legacyResult;
+    return { ...phpResult, skipped: true };
+  }
+  console.warn("[WhatsApp] Send failed:", phpResult.code);
+  return phpResult;
+}
+
+/** Admin Settings test-send: fixed sample to the configured admin number. */
+export async function sendWhatsAppTestMessage() {
+  return sendWhatsAppMessage("", "test_message", ["Admin", "Test", "Hospital", "Today"], {});
 }
 
 export default sendWhatsAppMessage;

@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { Save, Phone, Mail, MapPin, AlertCircle, CheckCircle2, Shield, Building2, Image as ImageIcon, BarChart3 } from "lucide-react";
+import { Save, Phone, Mail, MapPin, AlertCircle, CheckCircle2, Shield, Building2, Image as ImageIcon, BarChart3, MessageCircle } from "lucide-react";
 import {
   isValidGaMeasurementId,
   isValidTawkPropertyId,
@@ -15,6 +15,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import ImagePicker from "@/components/admin/ImagePicker";
 import UrduField from "@/components/admin/UrduField";
+import { sendWhatsAppTestMessage } from "@/lib/whatsappApi";
 
 const DEFAULT_SETTINGS = {
   uanNumber: "111 333 456",
@@ -63,6 +64,24 @@ export default function AdminSettingsPage() {
   const [isSavingAnalytics, setIsSavingAnalytics] = useState(false);
   const [analyticsSuccess, setAnalyticsSuccess] = useState(false);
   const [analyticsError, setAnalyticsError] = useState("");
+
+  // WhatsApp auto-send test (Meta Cloud API via Hostmaria PHP endpoint;
+  // the token lives only in whatsapp_config.php on the hosting)
+  const [isSendingWaTest, setIsSendingWaTest] = useState(false);
+  const [waTestResult, setWaTestResult] = useState(null);
+
+  const handleWhatsAppTest = async () => {
+    setIsSendingWaTest(true);
+    setWaTestResult(null);
+    try {
+      const result = await sendWhatsAppTestMessage();
+      setWaTestResult(result);
+    } catch {
+      setWaTestResult({ success: false, error: "WhatsApp test message could not be sent." });
+    } finally {
+      setIsSendingWaTest(false);
+    }
+  };
 
   useEffect(() => {
     async function fetchSettings() {
@@ -691,6 +710,49 @@ export default function AdminSettingsPage() {
           </motion.button>
         </div>
       </form>
+
+      {/* SECTION 4: WhatsApp Auto-Send (Meta Cloud API via PHP endpoint) */}
+      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[var(--line)] shadow-sm space-y-5">
+        <div className="flex items-center gap-2.5 pb-4 border-b border-[var(--fog)]">
+          <div className="w-9 h-9 rounded-xl bg-[var(--fog)] text-[var(--iris)] flex items-center justify-center font-bold">
+            <MessageCircle className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-[#2B1F1A]">WhatsApp Auto-Send</h2>
+            <p className="text-xs font-semibold text-[var(--slate)]">
+              Appointment book honay par patient ko confirmation aur admin ko alert, aur status change par patient ko update — khud-ba-khud WhatsApp par jayega. Meta token sirf Hostmaria ki whatsapp_config.php file mein rehta hai, yahan ya code mein kabhi nahi.
+            </p>
+          </div>
+        </div>
+
+        <ol className="list-decimal ms-5 space-y-1.5 text-xs font-semibold text-[var(--slate)]">
+          <li>Meta par WhatsApp Cloud API setup karein aur 3 templates approve karwayein: <span dir="ltr" className="font-bold text-[#2B1F1A]">appointment_confirmation_pending</span> (4 params), <span dir="ltr" className="font-bold text-[#2B1F1A]">admin_new_appointment</span> (5 params), <span dir="ltr" className="font-bold text-[#2B1F1A]">appointment_status_update</span> (6 params).</li>
+          <li>Hostmaria cPanel File Manager mein <span dir="ltr" className="font-bold text-[#2B1F1A]">public_html</span> se upar wale home folder mein <span dir="ltr" className="font-bold text-[#2B1F1A]">whatsapp_config.php</span> banayein (repo mein template: <span dir="ltr">public/api/whatsapp_config.example.php</span>) aur Meta token, Phone Number ID, admin number aur staff emails bharein.</li>
+          <li>Build deploy karein — <span dir="ltr" className="font-bold text-[#2B1F1A]">api</span> folder samait — phir neeche wala test button dabayein. Test message config wale admin number par jayega.</li>
+          <li>Localhost par test nahi chalega (Next dev PHP nahi chalata); asal test live site par hoga. Config na ho to booking phir bhi dashboard mein save hogi, sirf WhatsApp nahi jayega.</li>
+        </ol>
+
+        {waTestResult && (
+          <div className={`p-4 rounded-xl border flex items-center gap-3 text-xs font-bold ${waTestResult.success ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-red-50 border-red-200 text-red-700"}`}>
+            {waTestResult.success ? <CheckCircle2 className="w-5 h-5 flex-shrink-0" /> : <AlertCircle className="w-5 h-5 flex-shrink-0" />}
+            <span>
+              {waTestResult.success
+                ? "Test WhatsApp message bhej diya gaya hai — admin number par check karein."
+                : waTestResult.error || "WhatsApp test message could not be sent."}
+            </span>
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={handleWhatsAppTest}
+          disabled={isSendingWaTest}
+          className="flex items-center gap-2 bg-[#1E1433] hover:bg-[#2A1C47] text-white px-6 py-2.5 rounded-xl text-xs font-bold shadow-md hover:opacity-95 transition-opacity disabled:opacity-50 cursor-pointer"
+        >
+          <MessageCircle className="w-4 h-4" />
+          {isSendingWaTest ? "Sending Test..." : "Send WhatsApp Test Message"}
+        </button>
+      </div>
     </div>
   );
 }

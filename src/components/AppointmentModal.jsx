@@ -632,7 +632,8 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
             doctorName,
             date: apptDate,
             time: apptTime,
-          })
+          }),
+          { appointmentId: docRef.id }
         ).catch((err) => console.error("WhatsApp patient send failed:", err));
       }
 
@@ -646,7 +647,8 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
             date: apptDate,
             time: apptTime,
             patientPhone: patientPhone || "N/A",
-          })
+          }),
+          { appointmentId: docRef.id }
         ).catch((err) => console.error("WhatsApp admin send failed:", err));
       }
 
