@@ -384,3 +384,42 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 .react-photo-album--photo {
   margin-bottom: 15px !important;
 }
+
+/* ---- Urdu mode (public website only, Phase 1 foundation) ----
+   LanguageProvider sets <html lang="ur" dir="rtl"> on public routes.
+   Admin/doctor routes never get lang="ur", so these rules cannot affect them.
+   Nastaliq needs a taller line-height than Latin text or glyphs clip. */
+.font-urdu {
+  font-family: var(--font-urdu), "Noto Nastaliq Urdu", serif;
+}
+
+html[lang="ur"] body,
+html[lang="ur"] p,
+html[lang="ur"] span,
+html[lang="ur"] input,
+html[lang="ur"] textarea,
+html[lang="ur"] select,
+html[lang="ur"] button,
+html[lang="ur"] label,
+html[lang="ur"] li,
+html[lang="ur"] a,
+html[lang="ur"] h1,
+html[lang="ur"] h2,
+html[lang="ur"] h3,
+html[lang="ur"] h4,
+html[lang="ur"] h5,
+html[lang="ur"] h6 {
+  font-family: var(--font-urdu), "Noto Nastaliq Urdu", serif;
+  line-height: 2;
+}
+
+/* Keep phone/email/date/number entry left-to-right inside RTL pages;
+   digits stay Western (123) in both languages. */
+html[lang="ur"] input[type="tel"],
+html[lang="ur"] input[type="email"],
+html[lang="ur"] input[type="date"],
+html[lang="ur"] input[type="number"],
+html[lang="ur"] input[type="url"] {
+  direction: ltr;
+  text-align: left;
+}
