@@ -20,6 +20,9 @@ const FloatingWhatsAppButton = dynamic(
   () => import("@/components/FloatingWhatsAppButton"),
   { ssr: false }
 );
+const AnalyticsScripts = dynamic(() => import("@/components/AnalyticsScripts"), {
+  ssr: false,
+});
 
 export default function PublicLayoutWrapper({ children }) {
   const pathname = usePathname();
@@ -57,6 +60,7 @@ export default function PublicLayoutWrapper({ children }) {
           <FloatingWhatsAppButton />
           <AppointmentModal />
           <EveningServicesPopup />
+          <AnalyticsScripts />
         </>
       )}
     </LanguageProvider>

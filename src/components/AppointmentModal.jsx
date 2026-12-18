@@ -24,6 +24,7 @@ import { notifyOnAppointmentBooked } from "@/lib/notificationService";
 import { triggerEmailApi } from "@/lib/clientEmailHelper";
 import { sendWhatsAppMessage } from "@/lib/whatsappApi";
 import { buildWhatsAppTemplateParams } from "@/lib/whatsappDetails.mjs";
+import { trackEvent } from "@/lib/analyticsClient";
 import DatePicker from "react-datepicker";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 import { generateAndOpenAppointmentPDF, openAppointmentPDFInNewTab } from "@/lib/pdfUtil";
@@ -582,6 +583,8 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
       };
 
       const docRef = await addDoc(collection(db, "appointments"), apptDoc);
+      // Analytics: service category only, never patient details.
+      trackEvent("appointment_booked", { service_category: apptDoc.service });
       const generatedId = docRef?.id ? docRef.id.slice(0, 8).toUpperCase() : `HM-${new Date().getFullYear()}`;
       const finalApptData = {
         ...apptDoc,

@@ -3,7 +3,15 @@
 import React, { useState, useEffect } from "react";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { Save, Phone, Mail, MapPin, AlertCircle, CheckCircle2, Shield, Building2, Image as ImageIcon } from "lucide-react";
+import { Save, Phone, Mail, MapPin, AlertCircle, CheckCircle2, Shield, Building2, Image as ImageIcon, BarChart3 } from "lucide-react";
+import {
+  isValidGaMeasurementId,
+  isValidTawkPropertyId,
+  isValidTawkWidgetId,
+  normalizeGaMeasurementId,
+  normalizeTawkPropertyId,
+  normalizeTawkWidgetId,
+} from "@/lib/analytics.mjs";
 import { motion, AnimatePresence } from "framer-motion";
 import ImagePicker from "@/components/admin/ImagePicker";
 import UrduField from "@/components/admin/UrduField";
@@ -46,6 +54,16 @@ export default function AdminSettingsPage() {
   const [profileSuccess, setProfileSuccess] = useState(false);
   const [profileError, setProfileError] = useState("");
 
+  // Analytics / Live Chat States (siteContent/analytics)
+  const [analyticsData, setAnalyticsData] = useState({
+    gaMeasurementId: "",
+    tawkPropertyId: "",
+    tawkWidgetId: "",
+  });
+  const [isSavingAnalytics, setIsSavingAnalytics] = useState(false);
+  const [analyticsSuccess, setAnalyticsSuccess] = useState(false);
+  const [analyticsError, setAnalyticsError] = useState("");
+
   useEffect(() => {
     async function fetchSettings() {
       try {
@@ -71,6 +89,17 @@ export default function AdminSettingsPage() {
             uanHelplineTitleUr: data.uanHelplineTitleUr || "",
             uanHelplineSubtitleUr: data.uanHelplineSubtitleUr || "",
             uanHelplineImage: data.uanHelplineImage || DEFAULT_SETTINGS.uanHelplineImage,
+          });
+        }
+
+        // Fetch Analytics / Live Chat IDs
+        const analyticsSnap = await getDoc(doc(db, "siteContent", "analytics"));
+        if (analyticsSnap.exists()) {
+          const aData = analyticsSnap.data();
+          setAnalyticsData({
+            gaMeasurementId: aData.gaMeasurementId || "",
+            tawkPropertyId: aData.tawkPropertyId || "",
+            tawkWidgetId: aData.tawkWidgetId || "",
           });
         }
 
@@ -133,6 +162,57 @@ export default function AdminSettingsPage() {
       setProfileError("Failed to save profile settings. Please try again.");
     } finally {
       setIsSavingProfile(false);
+    }
+  };
+
+  const handleAnalyticsChange = (e) => {
+    const { name, value } = e.target;
+    setAnalyticsData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleAnalyticsSubmit = async (e) => {
+    e.preventDefault();
+    setAnalyticsError("");
+    setAnalyticsSuccess(false);
+
+    if (!isValidGaMeasurementId(analyticsData.gaMeasurementId)) {
+      setAnalyticsError("GA4 Measurement ID format ghalat hai. Sahi format: G-XXXXXXXXXX");
+      return;
+    }
+    if (!isValidTawkPropertyId(analyticsData.tawkPropertyId)) {
+      setAnalyticsError("Tawk.to Property ID format ghalat hai (24 hex characters hone chahiyein).");
+      return;
+    }
+    if (!isValidTawkWidgetId(analyticsData.tawkWidgetId)) {
+      setAnalyticsError("Tawk.to Widget ID format ghalat hai.");
+      return;
+    }
+    const tawkPropertyId = normalizeTawkPropertyId(analyticsData.tawkPropertyId);
+    const tawkWidgetId = normalizeTawkWidgetId(analyticsData.tawkWidgetId);
+    if (Boolean(tawkPropertyId) !== Boolean(tawkWidgetId)) {
+      setAnalyticsError("Tawk.to ke liye Property ID aur Widget ID dono lazmi hain, ya dono khali rakhein.");
+      return;
+    }
+
+    setIsSavingAnalytics(true);
+    try {
+      await setDoc(
+        doc(db, "siteContent", "analytics"),
+        {
+          gaMeasurementId: normalizeGaMeasurementId(analyticsData.gaMeasurementId),
+          tawkPropertyId,
+          tawkWidgetId,
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
+      setAnalyticsSuccess(true);
+      setTimeout(() => setAnalyticsSuccess(false), 4000);
+    } catch (err) {
+      console.error("Error saving analytics settings:", err);
+      setAnalyticsError("Failed to save analytics settings. Please try again.");
+    } finally {
+      setIsSavingAnalytics(false);
     }
   };
 
@@ -503,6 +583,111 @@ export default function AdminSettingsPage() {
           >
             <Save className="w-4 h-4" />
             {isSaving ? "Saving Contact Info..." : "Save Contact Info"}
+          </motion.button>
+        </div>
+      </form>
+
+      {/* SECTION 3: Analytics & Live Chat */}
+      <form onSubmit={handleAnalyticsSubmit} className="bg-white rounded-3xl p-6 sm:p-8 border border-[var(--line)] shadow-sm space-y-6">
+        <div className="flex items-center gap-2.5 pb-4 border-b border-[var(--fog)]">
+          <div className="w-9 h-9 rounded-xl bg-[var(--fog)] text-[var(--iris)] flex items-center justify-center font-bold">
+            <BarChart3 className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-[#2B1F1A]">Analytics & Live Chat</h2>
+            <p className="text-xs font-semibold text-[var(--slate)]">
+              Google Analytics 4 visitor reports aur Tawk.to live chat. IDs khali hon to dono band rahenge, site par kuch nazar nahi ayega.
+            </p>
+          </div>
+        </div>
+
+        {analyticsError && (
+          <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 flex items-center gap-3 text-xs font-bold">
+            <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0" />
+            <span>{analyticsError}</span>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="space-y-1.5 md:col-span-2">
+            <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">
+              GA4 Measurement ID
+            </label>
+            <input
+              type="text"
+              name="gaMeasurementId"
+              value={analyticsData.gaMeasurementId || ""}
+              onChange={handleAnalyticsChange}
+              placeholder="G-XXXXXXXXXX"
+              dir="ltr"
+              className="w-full bg-[var(--fog)] border border-[var(--line)] focus:border-[var(--iris)] focus:ring-[var(--iris)]/20 rounded-xl px-4 py-3 text-sm text-[#2B1F1A] font-semibold focus:outline-none focus:ring-4 transition-all"
+            />
+            <p className="text-[11px] font-semibold text-[var(--slate)]">
+              Google Analytics mein hospital ki property bana kar Measurement ID yahan likhein. Reports mein sheher, device, traffic source aur pages nazar ayenge. Kisi visitor ka naam, phone ya message Analytics mein nahi jata.
+            </p>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">
+              Tawk.to Property ID
+            </label>
+            <input
+              type="text"
+              name="tawkPropertyId"
+              value={analyticsData.tawkPropertyId || ""}
+              onChange={handleAnalyticsChange}
+              placeholder="24 characters"
+              dir="ltr"
+              className="w-full bg-[var(--fog)] border border-[var(--line)] focus:border-[var(--iris)] focus:ring-[var(--iris)]/20 rounded-xl px-4 py-3 text-sm text-[#2B1F1A] font-semibold focus:outline-none focus:ring-4 transition-all"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">
+              Tawk.to Widget ID
+            </label>
+            <input
+              type="text"
+              name="tawkWidgetId"
+              value={analyticsData.tawkWidgetId || ""}
+              onChange={handleAnalyticsChange}
+              placeholder="Widget ID"
+              dir="ltr"
+              className="w-full bg-[var(--fog)] border border-[var(--line)] focus:border-[var(--iris)] focus:ring-[var(--iris)]/20 rounded-xl px-4 py-3 text-sm text-[#2B1F1A] font-semibold focus:outline-none focus:ring-4 transition-all"
+            />
+          </div>
+
+          <p className="text-[11px] font-semibold text-[var(--slate)] md:col-span-2">
+            Tawk.to account bana kar Property ID aur Widget ID yahan likhein. Public website par live chat bubble ayega aur Tawk dashboard mein live visitors, un ka takreebi sheher aur current page nazar ayega. Patient ki maloomat khud-ba-khud nahi bheji jati.
+          </p>
+        </div>
+
+        <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+          <div>
+            <AnimatePresence>
+              {analyticsSuccess && (
+                <motion.div
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="flex items-center gap-2 text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200"
+                >
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                  <span>Analytics Settings Saved! Public site par live ho jayengi.</span>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            type="submit"
+            disabled={isSavingAnalytics}
+            className="flex items-center gap-2 bg-[#1E1433] hover:bg-[#2A1C47] text-white px-6 py-2.5 rounded-xl text-xs font-bold shadow-md hover:opacity-95 transition-opacity disabled:opacity-50 cursor-pointer"
+          >
+            <Save className="w-4 h-4" />
+            {isSavingAnalytics ? "Saving Analytics..." : "Save Analytics"}
           </motion.button>
         </div>
       </form>

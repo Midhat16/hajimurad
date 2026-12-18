@@ -8,6 +8,7 @@ import { db } from "@/lib/firebase";
 import { ArrowLeft, GraduationCap, Clock, Users, Building2, CheckCircle2, Send, AlertCircle, FileText, User, Mail, Phone, MessageSquare, School, Calendar } from "lucide-react";
 import { motion } from "framer-motion";
 import { useLanguage } from "@/lib/language/LanguageProvider";
+import { trackEvent } from "@/lib/analyticsClient";
 
 function ApplyFormContent() {
   const { t, pick } = useLanguage();
@@ -115,6 +116,7 @@ function ApplyFormContent() {
           createdAt: serverTimestamp(),
         });
         if (appRef?.id) appId = appRef.id;
+        trackEvent("internship_apply_submitted");
       } catch (dbErr) {
         console.warn("Notice: internshipApplications client addDoc permission notice:", dbErr);
       }
