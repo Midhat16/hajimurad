@@ -6,6 +6,7 @@ import { MapPin, Phone, Mail, Clock, Send, CheckCircle2 } from "lucide-react";
 import { collection, addDoc, doc, onSnapshot, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { notifyOnPatientMessage } from "@/lib/notificationService";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const DEFAULT_CONTACT = {
   uanNumber: "111 333 456",
@@ -18,6 +19,7 @@ const DEFAULT_CONTACT = {
 };
 
 export default function Contact() {
+  const { t, pick } = useLanguage();
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -50,22 +52,22 @@ export default function Contact() {
     e.preventDefault();
     const newErrors = {};
     if (!formData.name.trim()) {
-      newErrors.name = "Please enter your name";
+      newErrors.name = "contact.error.name";
     }
 
     const phoneClean = formData.phone.replace(/[\s\-\(\)]/g, "");
     if (!formData.phone.trim()) {
-      newErrors.phone = "Please enter your phone number";
+      newErrors.phone = "contact.error.phoneRequired";
     } else if (!/^(03\d{9}|\+923\d{9}|00923\d{9}|\+?\d{10,14})$/.test(phoneClean)) {
-      newErrors.phone = "Please enter a valid phone number (03XX-XXXXXXX)";
+      newErrors.phone = "contact.error.phoneInvalid";
     }
 
     if (formData.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
-      newErrors.email = "Please enter a valid email address";
+      newErrors.email = "contact.error.emailInvalid";
     }
 
     if (!formData.message.trim()) {
-      newErrors.message = "Please enter your message";
+      newErrors.message = "contact.error.message";
     }
 
     if (Object.keys(newErrors).length > 0) {
@@ -114,30 +116,30 @@ export default function Contact() {
   const CONTACT_INFO = [
     {
       icon: MapPin,
-      title: "Clinic Location",
-      details: [contactData.address],
+      title: t("contact.card.location"),
+      details: [{ text: pick(contactData, "address") }],
       color: "text-sky-500 bg-sky-50"
     },
     {
       icon: Phone,
-      title: "Phone & Contact Lines",
+      title: t("contact.card.phoneLines"),
       details: [
-        `UAN: ${contactData.uanNumber || contactData.mainDeskNumber}`,
-        `Call #: ${contactData.callNumber || contactData.emergencyNumber}`,
+        { label: t("contact.uanLabel"), value: contactData.uanNumber || contactData.mainDeskNumber },
+        { label: t("contact.callLabel"), value: contactData.callNumber || contactData.emergencyNumber },
       ],
       color: "text-teal-500 bg-teal-50"
     },
     {
       icon: Mail,
-      title: "Email Helpdesk",
-      details: ["info@hmeht.com"],
+      title: t("contact.card.emailHelpdesk"),
+      details: [{ text: "info@hmeht.com" }],
       isEmail: true,
       color: "text-indigo-500 bg-indigo-50"
     },
     {
       icon: Clock,
-      title: "Operating Hours",
-      details: ["Monday - Saturday: 9 AM - 3 PM", "Emergency: 24/7"],
+      title: t("contact.card.hours"),
+      details: [{ text: t("contact.hours.weekdays") }, { text: t("contact.hours.emergency") }],
       color: "text-amber-500 bg-amber-50"
     }
   ];
@@ -158,13 +160,13 @@ export default function Contact() {
             transition={{ duration: 0.6 }}
           >
             <span className="text-[11px] font-bold tracking-widest text-[var(--iris)] uppercase bg-white px-3 py-1 rounded-full border border-[var(--line)] shadow-xs">
-              Reach Our Desk
+              {t("contact.eyebrow")}
             </span>
             <h2 className="mt-3 text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#2B1F1A] tracking-tight leading-tight">
-              Contact Us
+              {t("nav.contactUs")}
             </h2>
             <p className="mt-3 text-base sm:text-lg text-[var(--slate)] leading-relaxed">
-              Have questions about our eye care services, appointments, or treatment options? Speak directly with our hospital team.
+              {t("contact.sub")}
             </p>
           </motion.div>
         </div>
@@ -190,19 +192,24 @@ export default function Contact() {
                     <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 bg-[var(--fog)] text-[var(--iris)] shadow-xs">
                       <Icon className="w-5 h-5" />
                     </div>
-                    <div className="text-left">
+                    <div className="text-start">
                       <h4 className="font-bold text-[#2B1F1A] text-sm sm:text-base">{info.title}</h4>
                       {info.details.map((line, lIdx) => (
                         <p key={lIdx} className="text-xs sm:text-sm text-[var(--slate)] mt-0.5 leading-relaxed font-medium">
                           {info.isEmail ? (
                             <a
                               href={`mailto:${contactData.email || 'info@hmeht.com'}`}
+                              dir="ltr"
                               className="text-[#2B1F1A] hover:text-[var(--iris)] font-bold hover:underline"
                             >
-                              {line}
+                              {line.text}
                             </a>
+                          ) : line.value !== undefined ? (
+                            <>
+                              {line.label} <span dir="ltr">{line.value}</span>
+                            </>
                           ) : (
-                            line
+                            line.text
                           )}
                         </p>
                       ))}
@@ -228,7 +235,7 @@ export default function Contact() {
                 allowFullScreen=""
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
-                title="Haji Murad Eye Hospital Trust Gujranwala Location"
+                title={t("contact.mapTitle")}
               />
             </motion.div>
           </div>
@@ -244,13 +251,13 @@ export default function Contact() {
             >
               <form onSubmit={handleSubmit} noValidate className="space-y-5">
                 <div>
-                  <h3 className="text-xl font-bold text-slate-800">Send an Inquiry</h3>
-                  <p className="text-xs text-slate-400 mt-1 font-semibold uppercase tracking-wider">Direct Hospital Inbox</p>
+                  <h3 className="text-xl font-bold text-slate-800">{t("contact.form.heading")}</h3>
+                  <p className="text-xs text-slate-400 mt-1 font-semibold uppercase tracking-wider">{t("contact.form.sub")}</p>
                 </div>
 
                 {/* Name */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">Your Name</label>
+                  <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">{t("contact.form.name")}</label>
                   <input
                     type="text"
                     name="name"
@@ -263,16 +270,17 @@ export default function Contact() {
                       }`}
                   />
                   {errors.name && (
-                    <p className="text-xs font-semibold text-red-500 mt-1">{errors.name}</p>
+                    <p className="text-xs font-semibold text-red-500 mt-1">{t(errors.name)}</p>
                   )}
                 </div>
 
                 {/* Email Address (Optional) */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">Email Address</label>
+                  <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">{t("contact.form.email")}</label>
                   <input
                     type="email"
                     name="email"
+                    dir="ltr"
                     value={formData.email}
                     onChange={handleChange}
                     placeholder=""
@@ -282,16 +290,17 @@ export default function Contact() {
                       }`}
                   />
                   {errors.email && (
-                    <p className="text-xs font-semibold text-red-500 mt-1">{errors.email}</p>
+                    <p className="text-xs font-semibold text-red-500 mt-1">{t(errors.email)}</p>
                   )}
                 </div>
 
                 {/* Phone Number */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">Phone Number</label>
+                  <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">{t("contact.form.phone")}</label>
                   <input
                     type="tel"
                     name="phone"
+                    dir="ltr"
                     value={formData.phone}
                     onChange={handleChange}
                     placeholder=""
@@ -301,13 +310,13 @@ export default function Contact() {
                       }`}
                   />
                   {errors.phone && (
-                    <p className="text-xs font-semibold text-red-500 mt-1">{errors.phone}</p>
+                    <p className="text-xs font-semibold text-red-500 mt-1">{t(errors.phone)}</p>
                   )}
                 </div>
 
                 {/* Message */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">Message</label>
+                  <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">{t("contact.form.message")}</label>
                   <textarea
                     name="message"
                     value={formData.message}
@@ -320,7 +329,7 @@ export default function Contact() {
                       }`}
                   />
                   {errors.message && (
-                    <p className="text-xs font-semibold text-red-500 mt-1">{errors.message}</p>
+                    <p className="text-xs font-semibold text-red-500 mt-1">{t(errors.message)}</p>
                   )}
                 </div>
 
@@ -335,12 +344,12 @@ export default function Contact() {
                   {isSending ? (
                     <>
                       <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      Saving to Messages...
+                      {t("contact.form.sending")}
                     </>
                   ) : (
                     <>
                       <Send className="w-4 h-4" />
-                      Send Message
+                      {t("contact.form.send")}
                     </>
                   )}
                 </motion.button>
@@ -357,7 +366,7 @@ export default function Contact() {
                   >
                     <CheckCircle2 className="w-5 h-5 text-emerald-500 flex-shrink-0" />
                     <p className="text-xs font-bold leading-tight">
-                      Message sent successfully! Our administrative officer will write back to you shortly.
+                      {t("contact.form.success")}
                     </p>
                   </motion.div>
                 )}

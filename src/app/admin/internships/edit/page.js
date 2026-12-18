@@ -9,6 +9,7 @@ import { siteAlert } from "@/components/SiteDialogProvider";
 import { ArrowLeft, Save, GraduationCap, AlertCircle, Plus, Trash2, Sparkles, Quote } from "lucide-react";
 import ImagePicker from "@/components/admin/ImagePicker";
 import MultiImagePicker from "@/components/admin/MultiImagePicker";
+import UrduField from "@/components/admin/UrduField";
 
 function EditInternshipFormContent() {
   const searchParams = useSearchParams();
@@ -19,6 +20,12 @@ function EditInternshipFormContent() {
   const [error, setError] = useState("");
 
   const [title, setTitle] = useState("");
+  const [titleUr, setTitleUr] = useState("");
+  const [departmentUr, setDepartmentUr] = useState("");
+  const [durationUr, setDurationUr] = useState("");
+  const [timingUr, setTimingUr] = useState("");
+  const [descriptionUr, setDescriptionUr] = useState("");
+  const [requirementsUr, setRequirementsUr] = useState("");
   const [department, setDepartment] = useState("Ophthalmology");
   const [customDept, setCustomDept] = useState("");
   const [duration, setDuration] = useState("3 Months");
@@ -31,11 +38,11 @@ function EditInternshipFormContent() {
   const [galleryImages, setGalleryImages] = useState([]);
 
   const [highlights, setHighlights] = useState([
-    { title: "Hands-on Clinical Training", description: "Direct exposure to advanced ophthalmic procedures and diagnostics." },
+    { title: "Hands-on Clinical Training", titleUr: "", description: "Direct exposure to advanced ophthalmic procedures and diagnostics.", descriptionUr: "" },
   ]);
 
   const [quotes, setQuotes] = useState([
-    { title: "100% FREE Internship Program" },
+    { title: "100% FREE Internship Program", titleUr: "" },
   ]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -96,6 +103,12 @@ function EditInternshipFormContent() {
         if (programData) {
           const data = programData;
           setTitle(data.title || "");
+          setTitleUr(data.titleUr || "");
+          setDepartmentUr(data.departmentUr || "");
+          setDurationUr(data.durationUr || "");
+          setTimingUr(data.timingUr || "");
+          setDescriptionUr(data.descriptionUr || "");
+          setRequirementsUr(data.requirementsUr || "");
 
           const knownDepts = ["Ophthalmology", "Optometry", "Nursing", "Administration"];
           if (knownDepts.includes(data.department)) {
@@ -117,12 +130,13 @@ function EditInternshipFormContent() {
           const normalizedGallery = rawGallery
             .map((img) => {
               if (typeof img === "string") {
-                return img.trim() ? { url: img.trim(), caption: "" } : null;
+                return img.trim() ? { url: img.trim(), caption: "", captionUr: "" } : null;
               }
               if (img && typeof img === "object") {
                 const url = (img.url || img.imageUrl || "").trim();
                 const caption = (img.caption || "").trim();
-                return url ? { url, caption } : null;
+                const captionUr = (img.captionUr || "").trim();
+                return url ? { ...img, url, caption, captionUr } : null;
               }
               return null;
             })
@@ -133,12 +147,14 @@ function EditInternshipFormContent() {
             setHighlights(
               data.highlights.map((h) => ({
                 title: h.title || "",
+                titleUr: h.titleUr || "",
                 description: h.description || "",
+                descriptionUr: h.descriptionUr || "",
               }))
             );
           } else {
             setHighlights([
-              { title: "Hands-on Clinical Training", description: "Direct exposure to advanced ophthalmic procedures and diagnostics." },
+              { title: "Hands-on Clinical Training", titleUr: "", description: "Direct exposure to advanced ophthalmic procedures and diagnostics.", descriptionUr: "" },
             ]);
           }
 
@@ -146,6 +162,7 @@ function EditInternshipFormContent() {
             setQuotes(
               data.quotes.map((q) => ({
                 title: q.title || "",
+                titleUr: q.titleUr || "",
               }))
             );
           }
@@ -164,7 +181,7 @@ function EditInternshipFormContent() {
   }, [id]);
 
   const handleAddHighlight = () => {
-    setHighlights((prev) => [...prev, { title: "", description: "" }]);
+    setHighlights((prev) => [...prev, { title: "", titleUr: "", description: "", descriptionUr: "" }]);
   };
 
   const handleRemoveHighlight = (index) => {
@@ -180,7 +197,7 @@ function EditInternshipFormContent() {
   };
 
   const handleAddQuote = () => {
-    setQuotes((prev) => [...prev, { title: "" }]);
+    setQuotes((prev) => [...prev, { title: "", titleUr: "" }]);
   };
 
   const handleRemoveQuote = (index) => {
@@ -191,6 +208,18 @@ function EditInternshipFormContent() {
     setQuotes((prev) => {
       const updated = [...prev];
       updated[index] = { ...updated[index], [field]: value };
+      return updated;
+    });
+  };
+
+  const handleGalleryCaptionUrChange = (index, value) => {
+    setGalleryImages((prev) => {
+      const updated = [...prev];
+      const current = updated[index];
+      updated[index] =
+        current && typeof current === "object"
+          ? { ...current, captionUr: value }
+          : { url: current || "", caption: "", captionUr: value };
       return updated;
     });
   };
@@ -206,28 +235,40 @@ function EditInternshipFormContent() {
       const finalDept = department === "Other" ? customDept.trim() || "General" : department;
 
       const formattedHighlights = highlights
-        .filter((h) => (h.title && h.title.trim()) || (h.description && h.description.trim()))
+        .filter(
+          (h) =>
+            (h.title && h.title.trim()) ||
+            (h.description && h.description.trim()) ||
+            (h.titleUr && h.titleUr.trim()) ||
+            (h.descriptionUr && h.descriptionUr.trim())
+        )
         .map((h) => ({
+          ...h,
           title: (h.title || "").trim(),
+          titleUr: (h.titleUr || "").trim(),
           description: (h.description || "").trim(),
+          descriptionUr: (h.descriptionUr || "").trim(),
         }));
 
       const formattedQuotes = quotes
-        .filter((q) => q.title && q.title.trim())
+        .filter((q) => (q.title && q.title.trim()) || (q.titleUr && q.titleUr.trim()))
         .map((q) => ({
-          title: q.title.trim(),
+          ...q,
+          title: (q.title || "").trim(),
+          titleUr: (q.titleUr || "").trim(),
         }));
 
       const formattedGallery = galleryImages
         .map((img) => {
           if (typeof img === "string") {
             const url = img.trim();
-            return url ? { url, caption: "" } : null;
+            return url ? { url, caption: "", captionUr: "" } : null;
           }
           if (img && typeof img === "object") {
             const url = (img.url || img.imageUrl || "").trim();
             const caption = (img.caption || "").trim();
-            return url ? { url, caption } : null;
+            const captionUr = (img.captionUr || "").trim();
+            return url ? { ...img, url, caption, captionUr } : null;
           }
           return null;
         })
@@ -236,13 +277,19 @@ function EditInternshipFormContent() {
       const updatePayload = {
         id: id,
         title: title.trim(),
+        titleUr: titleUr.trim(),
         department: finalDept,
+        departmentUr: departmentUr.trim(),
         duration: duration.trim() || "3 Months",
+        durationUr: durationUr.trim(),
         timing: timing.trim() || "08:00 AM - 02:00 PM",
+        timingUr: timingUr.trim(),
         order: Number(order) || 1,
         isActive: isActive,
         description: description.trim(),
+        descriptionUr: descriptionUr.trim(),
         requirements: requirements.trim(),
+        requirementsUr: requirementsUr.trim(),
         videoUrl: videoUrl.trim(),
         galleryImages: formattedGallery,
         highlights: formattedHighlights,
@@ -264,6 +311,13 @@ function EditInternshipFormContent() {
         await setDoc(doc(db, "internships", id), updatePayload, { merge: true });
       } catch (rootErr) {
         console.warn("Notice updating root doc:", rootErr);
+      }
+
+      // Third stored copy (public list merges it last) — keep Urdu fields in sync.
+      try {
+        await setDoc(doc(db, "internships", "internshipdetail", "programs", id), updatePayload, { merge: true });
+      } catch (subErr) {
+        console.warn("Notice updating program subcollection copy:", subErr);
       }
 
       router.push("/admin/internships");
@@ -349,6 +403,10 @@ function EditInternshipFormContent() {
               />
             </div>
 
+            <div className="sm:col-span-2">
+              <UrduField label="Program Title (Urdu)" name="titleUr" value={titleUr} onChange={(e) => setTitleUr(e.target.value)} englishValue={title} />
+            </div>
+
             {/* Department */}
             <div>
               <label className="text-xs font-bold text-[#2B1F1A] block mb-1">Department</label>
@@ -403,6 +461,18 @@ function EditInternshipFormContent() {
               />
             </div>
 
+            <div>
+              <UrduField label="Department (Urdu)" name="departmentUr" value={departmentUr} onChange={(e) => setDepartmentUr(e.target.value)} englishValue={department === "Other" ? customDept : department} />
+            </div>
+
+            <div>
+              <UrduField label="Duration (Urdu)" name="durationUr" value={durationUr} onChange={(e) => setDurationUr(e.target.value)} englishValue={duration} />
+            </div>
+
+            <div>
+              <UrduField label="Program Timing (Urdu)" name="timingUr" value={timingUr} onChange={(e) => setTimingUr(e.target.value)} englishValue={timing} />
+            </div>
+
             {/* Sort Order */}
             <div>
               <label className="text-xs font-bold text-[#2B1F1A] block mb-1">Display Priority Order</label>
@@ -446,6 +516,32 @@ function EditInternshipFormContent() {
 
 
 
+
+          <UrduField label="Program Description & Overview (Urdu)" name="descriptionUr" value={descriptionUr} onChange={(e) => setDescriptionUr(e.target.value)} englishValue={description} rows={4} />
+
+          {galleryImages.length > 0 && (
+            <div className="space-y-3 pt-2 border-t border-slate-100">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#2B1F1A]">
+                Gallery Image Captions (Urdu)
+              </h3>
+              {galleryImages.map((img, idx) => (
+                <div key={idx} className="space-y-1">
+                  {img && typeof img === "object" && img.caption && (
+                    <p className="text-[11px] font-semibold text-[var(--slate)]">
+                      Image #{idx + 1}: {img.caption}
+                    </p>
+                  )}
+                  <UrduField
+                    label={`Gallery Image #${idx + 1} Caption (Urdu)`}
+                    name={`galleryCaptionUr-${idx}`}
+                    value={img && typeof img === "object" ? img.captionUr || "" : ""}
+                    onChange={(e) => handleGalleryCaptionUrChange(idx, e.target.value)}
+                    englishValue={img && typeof img === "object" ? img.caption || "" : ""}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
 
           {/* Program Highlights (Repeatable with Title, Description & Icon) */}
           <div className="space-y-4 pt-2 border-t border-slate-100">
@@ -498,6 +594,14 @@ function EditInternshipFormContent() {
                       />
                     </div>
 
+                    <UrduField
+                      label="Highlight Title (Urdu)"
+                      name={`highlightTitleUr-${idx}`}
+                      value={h.titleUr || ""}
+                      onChange={(e) => handleHighlightChange(idx, "titleUr", e.target.value)}
+                      englishValue={h.title}
+                    />
+
                     <div>
                       <label className="text-[11px] font-bold text-[#2B1F1A] block mb-1">Highlight Description (Optional)</label>
                       <textarea
@@ -508,6 +612,15 @@ function EditInternshipFormContent() {
                         className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[var(--iris)] bg-white resize-none"
                       />
                     </div>
+
+                    <UrduField
+                      label="Highlight Description (Urdu)"
+                      name={`highlightDescriptionUr-${idx}`}
+                      value={h.descriptionUr || ""}
+                      onChange={(e) => handleHighlightChange(idx, "descriptionUr", e.target.value)}
+                      englishValue={h.description || ""}
+                      rows={2}
+                    />
                   </div>
                 </div>
               ))}
@@ -564,6 +677,14 @@ function EditInternshipFormContent() {
                         className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[var(--iris)] bg-white"
                       />
                     </div>
+
+                    <UrduField
+                      label="Quote Box Title / Headline (Urdu)"
+                      name={`quoteTitleUr-${idx}`}
+                      value={q.titleUr || ""}
+                      onChange={(e) => handleQuoteChange(idx, "titleUr", e.target.value)}
+                      englishValue={q.title}
+                    />
                   </div>
                 </div>
               ))}
@@ -582,6 +703,8 @@ function EditInternshipFormContent() {
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[var(--iris)] bg-[var(--fog)] resize-none"
             />
           </div>
+
+          <UrduField label="Eligibility & Skill Requirements (Urdu)" name="requirementsUr" value={requirementsUr} onChange={(e) => setRequirementsUr(e.target.value)} englishValue={requirements} rows={4} />
 
           {/* Submit */}
           <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">

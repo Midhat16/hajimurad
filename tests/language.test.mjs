@@ -197,3 +197,38 @@ test("defaultFaqs carry complete Urdu fields", async () => {
     assert.ok(faq.questionUr && faq.answerUr && faq.categoryUr, `Urdu missing for ${faq.question}`);
   }
 });
+
+test("Phase 5 forms keys exist in both dictionaries and are translated", () => {
+  const prefixes = ["appointment.", "contact.", "internships."];
+  const phase5 = Object.keys(en).filter((k) => prefixes.some((p) => k.startsWith(p)));
+  assert.ok(phase5.length >= 200, `expected 200+ Phase 5 keys, got ${phase5.length}`);
+  for (const key of phase5) {
+    assert.ok(ur[key], `ur missing ${key}`);
+    if (key !== "contact.uanLabel") assert.notEqual(ur[key], en[key], `${key} not translated`);
+  }
+  // Validation messages localize; logic values stay English in code.
+  assert.equal(translate("en", "appointment.errPatientName"), "Patient Full Name is required");
+  assert.ok(/[\u0600-\u06FF]/.test(translate("ur", "appointment.errPatientName")));
+  assert.ok(/[\u0600-\u06FF]/.test(translate("ur", "contact.error.name")));
+  assert.ok(/[\u0600-\u06FF]/.test(translate("ur", "internships.form.errorRequired")));
+});
+
+test("pickField covers Phase 5 internship Urdu fields with fallback; submitted data untouched", () => {
+  const program = {
+    title: "Ophthalmic Internship", titleUr: "آفتھلمک انٹرن شپ",
+    department: "Clinical", departmentUr: "کلینیکل",
+    duration: "3 Months", durationUr: "3 ماہ",
+    highlights: [{ title: "Hands-on", titleUr: "عملی تربیت" }],
+    galleryImages: [{ caption: "Camp", captionUr: "کیمپ" }],
+    isActive: true,
+  };
+  assert.equal(pickField(program, "title", "en"), "Ophthalmic Internship");
+  assert.ok(/[\u0600-\u06FF]/.test(pickField(program, "title", "ur")));
+  assert.equal(pickField(program, "department", "ur"), "کلینیکل");
+  assert.equal(pickField(program.highlights[0], "title", "ur"), "عملی تربیت");
+  assert.equal(pickField(program.galleryImages[0], "caption", "ur"), "کیمپ");
+  assert.equal(pickField({ title: "X" }, "title", "ur"), "X"); // fallback
+  assert.equal(program.title, "Ophthalmic Internship"); // application key stays English
+  assert.equal(isUrduMissing(program, "requirements"), false);
+  assert.equal(isUrduMissing({ requirements: "MBBS" }, "requirements"), true);
+});

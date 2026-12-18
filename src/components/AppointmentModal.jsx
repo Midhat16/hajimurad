@@ -25,6 +25,7 @@ import { triggerEmailApi } from "@/lib/clientEmailHelper";
 import { sendWhatsAppMessage } from "@/lib/whatsappApi";
 import { buildWhatsAppTemplateParams } from "@/lib/whatsappDetails.mjs";
 import DatePicker from "react-datepicker";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 import { generateAndOpenAppointmentPDF, openAppointmentPDFInNewTab } from "@/lib/pdfUtil";
 import {
   WEEKDAYS,
@@ -39,6 +40,7 @@ import {
 
 
 export default function AppointmentModal({ preSelectedService: propPreSelectedService, isOpen: propIsOpen, onClose }) {
+  const { t, lang, pick } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [appointmentFor, setAppointmentFor] = useState("Self"); // "Self" | "Someone Else"
   const [formData, setFormData] = useState({
@@ -63,7 +65,7 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
   });
 
   const [errors, setErrors] = useState({});
-  const [noticeMessage, setNoticeMessage] = useState("");
+  const [noticeMessage, setNoticeMessage] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [submitError, setSubmitError] = useState("");
@@ -318,10 +320,15 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
       if (!isNaN(selectedDateObj.getTime())) {
         if (selectedDateObj < minSelectableDate || (maxSelectableDate && selectedDateObj > maxSelectableDate)) {
           setFormData((prev) => ({ ...prev, date: "" }));
-          const serviceName = formData.service === "not_sure" ? "General OPD" : (formData.service || "Selected service");
-          setNoticeMessage(
-            `Date reset: ${serviceName} is bookable starting from ${minSelectableDate.toLocaleDateString("en-GB")}.`
-          );
+          const serviceName = formData.service === "not_sure"
+            ? t("appointment.generalOpd")
+            : (selectedServiceObject
+              ? (pick(selectedServiceObject, "title") || pick(selectedServiceObject, "name") || formData.service)
+              : (formData.service || t("appointment.selectedServiceFallback")));
+          setNoticeMessage({
+            key: "appointment.dateResetNotice",
+            params: { service: serviceName, date: minSelectableDate.toLocaleDateString("en-GB") },
+          });
         }
       }
     }
@@ -335,50 +342,50 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
 
   const validateForm = () => {
     let tempErrors = {};
-    if (!formData.name.trim()) tempErrors.name = "Patient Full Name is required";
+    if (!formData.name.trim()) tempErrors.name = "appointment.errPatientName";
 
     if (formData.patientCnic.trim() && formData.patientCnic.length < 15) {
-      tempErrors.patientCnic = "CNIC format must be XXXXX-XXXXXXX-X (13 digits)";
+      tempErrors.patientCnic = "appointment.errCnic";
     }
 
     const phoneClean = formData.phone.replace(/\D/g, "");
     if (!formData.phone.trim()) {
-      tempErrors.phone = "Phone number is required";
+      tempErrors.phone = "appointment.errPhoneRequired";
     } else if (phoneClean.length !== 11) {
-      tempErrors.phone = "Phone number must be exactly 11 digits (e.g. 03XX-XXXXXXX)";
+      tempErrors.phone = "appointment.errPhoneDigits";
     }
 
     // Guardian details required if "Someone Else"
     if (appointmentFor === "Someone Else") {
       if (!formData.guardianName.trim()) {
-        tempErrors.guardianName = "Guardian Full Name is required";
+        tempErrors.guardianName = "appointment.errGuardianName";
       }
       const gPhoneClean = formData.guardianPhone.replace(/\D/g, "");
       if (!formData.guardianPhone.trim()) {
-        tempErrors.guardianPhone = "Guardian Phone number is required";
+        tempErrors.guardianPhone = "appointment.errGuardianPhoneRequired";
       } else if (gPhoneClean.length !== 11) {
-        tempErrors.guardianPhone = "Guardian Phone number must be exactly 11 digits (e.g. 03XX-XXXXXXX)";
+        tempErrors.guardianPhone = "appointment.errGuardianPhoneDigits";
       }
 
       if (formData.guardianCnic.trim() && formData.guardianCnic.length < 15) {
-        tempErrors.guardianCnic = "CNIC format must be XXXXX-XXXXXXX-X (13 digits)";
+        tempErrors.guardianCnic = "appointment.errCnic";
       }
     }
 
     if (formData.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
-      tempErrors.email = "Please enter a valid email address";
+      tempErrors.email = "appointment.errEmail";
     }
 
     if (!formData.dob) {
-      tempErrors.dob = "Date of Birth is required";
+      tempErrors.dob = "appointment.errDob";
     }
 
     if (!formData.gender) {
-      tempErrors.gender = "Gender is required";
+      tempErrors.gender = "appointment.errGender";
     }
 
     if (!formData.date) {
-      tempErrors.date = "Please choose a date";
+      tempErrors.date = "appointment.errDate";
     }
 
     setErrors(tempErrors);
@@ -397,7 +404,7 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
       }));
       setShowFeatures(false);
       if (errors.service) setErrors((prev) => ({ ...prev, service: "" }));
-      if (noticeMessage) setNoticeMessage("");
+      if (noticeMessage) setNoticeMessage(null);
       return;
     }
     if (name === "dob") {
@@ -424,7 +431,7 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: "" }));
     }
-    if (noticeMessage) setNoticeMessage("");
+    if (noticeMessage) setNoticeMessage(null);
   };
 
   const handleFeatureToggle = (featureTitle) => {
@@ -448,7 +455,7 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
         const isStillValid = nextFilteredDocs.some((d) => d.name === prev.doctor || d.id === prev.doctor);
         if (!isStillValid) {
           newDoctor = "";
-          setNoticeMessage("Doctor selection reset: The previously selected doctor does not perform all currently selected treatment features.");
+          setNoticeMessage({ key: "appointment.doctorResetNotice" });
         }
       }
 
@@ -491,7 +498,7 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
     }
 
     if (shouldReset && (formData.date || formData.time)) {
-      setNoticeMessage("Please reselect date/time based on doctor's availability.");
+      setNoticeMessage({ key: "appointment.reselectDateTimeNotice" });
       setFormData((prev) => ({
         ...prev,
         doctor: newDocVal,
@@ -648,9 +655,7 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
       // fake success screen with a demo ID and a PDF for a booking the
       // hospital never received.)
       console.error("Appointment booking failed:", error);
-      setSubmitError(
-        "Your appointment could not be submitted — it has NOT been booked. Please check your internet connection and try again, or call the hospital to book by phone."
-      );
+      setSubmitError("appointment.submitError");
       setIsSubmitting(false);
     }
   };
@@ -686,7 +691,7 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
           <button
             onClick={closeModal}
             className="absolute top-5 right-5 p-2 rounded-full bg-[var(--fog)] text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-colors cursor-pointer"
-            aria-label="Close form"
+            aria-label={t("appointment.closeForm")}
           >
             <X className="w-5 h-5" />
           </button>
@@ -694,13 +699,13 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
           {/* Modal Header */}
           <div className="text-center max-w-lg mx-auto mb-6 sm:mb-8">
             <span className="text-[11px] font-bold tracking-widest text-[var(--iris)] uppercase bg-[var(--fog)] px-3 py-1 rounded-full border border-[var(--line)]">
-              Appointment Desk
+              {t("appointment.desk")}
             </span>
             <h2 className="mt-3 text-2xl sm:text-3xl font-extrabold text-[#2B1F1A] tracking-tight">
-              Book Doctor Consultation
+              {t("appointment.title")}
             </h2>
             <p className="mt-2 text-xs sm:text-sm text-[var(--slate)] font-medium">
-              Submit your request. Our hospital coordinator will verify the slot and notify the surgeon.
+              {t("appointment.subtitle")}
             </p>
           </div>
 
@@ -717,7 +722,7 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                 {/* ================= TOP TOGGLE: SELF / SOMEONE ELSE ================= */}
                 <div className="bg-[var(--fog)] p-2 rounded-2xl border border-[var(--line)]">
                   <label className="text-[11px] font-bold text-[var(--slate)] uppercase tracking-wider block mb-1 px-1">
-                    Who is this appointment for?
+                    {t("appointment.whoFor")}
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     <button
@@ -732,7 +737,7 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                         }`}
                     >
                       <User className="w-4 h-4" />
-                      <span>Self</span>
+                      <span>{t("appointment.self")}</span>
                     </button>
                     <button
                       type="button"
@@ -743,7 +748,7 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                         }`}
                     >
                       <Users className="w-4 h-4" />
-                      <span>Someone Else</span>
+                      <span>{t("appointment.someoneElse")}</span>
                     </button>
                   </div>
                 </div>
@@ -752,7 +757,7 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                 {noticeMessage && (
                   <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold flex items-center gap-2">
                     <Info className="w-4 h-4 text-amber-600 shrink-0" />
-                    <span>{noticeMessage}</span>
+                    <span>{t(noticeMessage.key, noticeMessage.params)}</span>
                   </div>
                 )}
 
@@ -761,7 +766,7 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                 {submitError && (
                   <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-center gap-2" role="alert">
                     <Info className="w-4 h-4 text-red-500 shrink-0" />
-                    <span>{submitError}</span>
+                    <span>{t(submitError)}</span>
                   </div>
                 )}
 
@@ -769,14 +774,14 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                   {/* ================= PORTION 1: PATIENT INFORMATION ================= */}
                   <div className="md:col-span-2 pt-1 pb-1 border-b border-[var(--line)] flex items-center justify-between">
                     <span className="text-[11px] font-extrabold tracking-wider text-[var(--iris)] uppercase flex items-center gap-1.5">
-                      <User className="w-3.5 h-3.5" /> 1. Patient Details
+                      <User className="w-3.5 h-3.5" /> {t("appointment.patientDetails")}
                     </span>
                   </div>
 
                   {/* Patient Full Name */}
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">
-                      Patient Full Name *
+                      {t("appointment.patientName")}
                     </label>
                     <div className="relative">
                       <User className="absolute left-4 top-3.5 w-4 h-4 text-slate-400" />
@@ -794,20 +799,21 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                       />
                     </div>
                     {errors.name && (
-                      <p className="text-[11px] text-red-500 font-semibold">{errors.name}</p>
+                      <p className="text-[11px] text-red-500 font-semibold">{t(errors.name)}</p>
                     )}
                   </div>
 
                   {/* Patient Phone Number */}
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">
-                      Phone Number *
+                      {t("appointment.phone")}
                     </label>
                     <div className="relative">
                       <Phone className="absolute left-4 top-3.5 w-4 h-4 text-slate-400" />
                       <input
                         type="tel"
                         name="phone"
+                        dir="ltr"
                         value={formData.phone}
                         onChange={handleChange}
                         placeholder=""
@@ -820,14 +826,14 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                       />
                     </div>
                     {errors.phone && (
-                      <p className="text-[11px] text-red-500 font-semibold">{errors.phone}</p>
+                      <p className="text-[11px] text-red-500 font-semibold">{t(errors.phone)}</p>
                     )}
                   </div>
 
                   {/* Patient Residential Address */}
                   <div className="space-y-1.5 md:col-span-2">
                     <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">
-                      Residential Address
+                      {t("appointment.address")}
                     </label>
                     <div className="relative">
                       <MapPin className="absolute left-4 top-3.5 w-4 h-4 text-slate-400" />
@@ -847,9 +853,9 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                     {/* Date of Birth Calendar */}
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block whitespace-nowrap">
-                        Date of Birth * {formData.age ? `(${formData.age} Yrs)` : ""}
+                        {t("appointment.dob")}{formData.age ? ` ${t("appointment.dobAge", { age: formData.age })}` : " "}
                       </label>
-                      <div className="relative">
+                      <div className="relative" dir="ltr">
                         <Calendar className="absolute left-3.5 top-3.5 w-4 h-4 text-slate-400 z-10 pointer-events-none" />
                         <DatePicker
                           selected={parseYYYYMMDDToLocalDate(formData.dob)}
@@ -891,7 +897,7 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                           yearDropdownItemNumber={100}
                           scrollableYearDropdown
                           dateFormat="dd MMMM yyyy"
-                          placeholderText="Select date of birth"
+                          placeholderText={t("appointment.dobPlaceholder")}
                           required
                           className={`w-full bg-[var(--fog)] border ${errors.dob
                             ? "border-red-300 focus:ring-red-200"
@@ -900,13 +906,13 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                         />
                       </div>
                       {errors.dob && (
-                        <p className="text-[11px] text-red-500 font-semibold">{errors.dob}</p>
+                        <p className="text-[11px] text-red-500 font-semibold">{t(errors.dob)}</p>
                       )}
                     </div>
 
                     {/* Gender */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">Gender</label>
+                      <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">{t("appointment.gender")}</label>
                       <div className="relative">
                         <User className="absolute left-3.5 top-3.5 w-4 h-4 text-slate-400 pointer-events-none" />
                         <select
@@ -919,26 +925,27 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                             : "border-[var(--line)] focus:border-[var(--iris)] focus:ring-[var(--iris)]/20"
                             } rounded-xl pl-10 pr-2 py-3.5 text-xs sm:text-sm text-[#2B1F1A] font-semibold focus:outline-none focus:ring-4 transition-all appearance-none`}
                         >
-                          <option value="Male">Male</option>
-                          <option value="Female">Female</option>
-                          <option value="Other">Other</option>
+                          <option value="Male">{t("appointment.male")}</option>
+                          <option value="Female">{t("appointment.female")}</option>
+                          <option value="Other">{t("appointment.other")}</option>
                         </select>
                       </div>
                       {errors.gender && (
-                        <p className="text-[11px] text-red-500 font-semibold">{errors.gender}</p>
+                        <p className="text-[11px] text-red-500 font-semibold">{t(errors.gender)}</p>
                       )}
                     </div>
 
                     {/* Patient CNIC / B-Form Number */}
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">
-                        Patient CNIC / B-Form No.
+                        {t("appointment.patientCnic")}
                       </label>
                       <div className="relative">
                         <CreditCard className="absolute left-4 top-3.5 w-4 h-4 text-slate-400 pointer-events-none" />
                         <input
                           type="text"
                           name="patientCnic"
+                          dir="ltr"
                           value={formData.patientCnic}
                           onChange={handleChange}
                           maxLength={15}
@@ -950,7 +957,7 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                         />
                       </div>
                       {errors.patientCnic && (
-                        <p className="text-[11px] text-red-500 font-semibold">{errors.patientCnic}</p>
+                        <p className="text-[11px] text-red-500 font-semibold">{t(errors.patientCnic)}</p>
                       )}
                     </div>
                   </div>
@@ -958,13 +965,14 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                   {/* Email Address */}
                   <div className="space-y-1.5 md:col-span-2">
                     <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">
-                      Email Address
+                      {t("appointment.email")}
                     </label>
                     <div className="relative">
                       <Mail className="absolute left-4 top-3.5 w-4 h-4 text-slate-400" />
                       <input
                         type="email"
                         name="email"
+                        dir="ltr"
                         value={formData.email}
                         onChange={handleChange}
                         placeholder=""
@@ -975,7 +983,7 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                       />
                     </div>
                     {errors.email && (
-                      <p className="text-[11px] text-red-500 font-semibold">{errors.email}</p>
+                      <p className="text-[11px] text-red-500 font-semibold">{t(errors.email)}</p>
                     )}
                   </div>
 
@@ -984,14 +992,14 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                     <>
                       <div className="md:col-span-2 pt-3 pb-1 border-b border-[var(--line)] flex items-center justify-between">
                         <span className="text-[11px] font-extrabold tracking-wider text-[var(--iris)] uppercase flex items-center gap-1.5">
-                          <Users className="w-3.5 h-3.5" /> 2. Guardian Details
+                          <Users className="w-3.5 h-3.5" /> {t("appointment.guardianDetails")}
                         </span>
                       </div>
 
                       {/* Guardian Name */}
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">
-                          Guardian Full Name *
+                          {t("appointment.guardianName")}
                         </label>
                         <div className="relative">
                           <Users className="absolute left-4 top-3.5 w-4 h-4 text-slate-400" />
@@ -1009,20 +1017,21 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                           />
                         </div>
                         {errors.guardianName && (
-                          <p className="text-[11px] text-red-500 font-semibold">{errors.guardianName}</p>
+                          <p className="text-[11px] text-red-500 font-semibold">{t(errors.guardianName)}</p>
                         )}
                       </div>
 
                       {/* Guardian Phone Number (REQUIRED) */}
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">
-                          Guardian Phone *
+                          {t("appointment.guardianPhone")}
                         </label>
                         <div className="relative">
                           <Phone className="absolute left-4 top-3.5 w-4 h-4 text-slate-400" />
                           <input
                             type="tel"
                             name="guardianPhone"
+                            dir="ltr"
                             value={formData.guardianPhone}
                             onChange={handleChange}
                             placeholder=""
@@ -1035,14 +1044,14 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                           />
                         </div>
                         {errors.guardianPhone && (
-                          <p className="text-[11px] text-red-500 font-semibold">{errors.guardianPhone}</p>
+                          <p className="text-[11px] text-red-500 font-semibold">{t(errors.guardianPhone)}</p>
                         )}
                       </div>
 
                       {/* Guardian Address */}
                       <div className="space-y-1.5 md:col-span-2">
                         <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">
-                          Guardian Address
+                          {t("appointment.guardianAddress")}
                         </label>
                         <div className="relative">
                           <MapPin className="absolute left-4 top-3.5 w-4 h-4 text-slate-400" />
@@ -1060,7 +1069,7 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                       {/* Guardian Relation */}
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">
-                          Guardian Relation
+                          {t("appointment.guardianRelation")}
                         </label>
                         <div className="relative">
                           <User className="absolute left-4 top-3.5 w-4 h-4 text-slate-400" />
@@ -1070,12 +1079,12 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                             onChange={handleChange}
                             className="w-full bg-[var(--fog)] border border-[var(--line)] focus:border-[var(--iris)] focus:ring-[var(--iris)]/20 rounded-xl pl-11 pr-4 py-3 text-xs sm:text-sm text-[#2B1F1A] font-semibold focus:outline-none focus:ring-4 transition-all appearance-none"
                           >
-                            <option value="Father">Father</option>
-                            <option value="Husband">Husband</option>
-                            <option value="Mother">Mother</option>
-                            <option value="Brother/Sister">Brother / Sister</option>
-                            <option value="Son/Daughter">Son / Daughter</option>
-                            <option value="Legal Guardian">Legal Guardian</option>
+                            <option value="Father">{t("appointment.relationFather")}</option>
+                            <option value="Husband">{t("appointment.relationHusband")}</option>
+                            <option value="Mother">{t("appointment.relationMother")}</option>
+                            <option value="Brother/Sister">{t("appointment.relationBrotherSister")}</option>
+                            <option value="Son/Daughter">{t("appointment.relationSonDaughter")}</option>
+                            <option value="Legal Guardian">{t("appointment.relationLegalGuardian")}</option>
                           </select>
                         </div>
                       </div>
@@ -1083,13 +1092,14 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                       {/* Guardian CNIC Number */}
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">
-                          Guardian CNIC Number
+                          {t("appointment.guardianCnic")}
                         </label>
                         <div className="relative">
                           <CreditCard className="absolute left-4 top-3.5 w-4 h-4 text-slate-400" />
                           <input
                             type="text"
                             name="guardianCnic"
+                            dir="ltr"
                             value={formData.guardianCnic}
                             onChange={handleChange}
                             maxLength={15}
@@ -1101,7 +1111,7 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                           />
                         </div>
                         {errors.guardianCnic && (
-                          <p className="text-[11px] text-red-500 font-semibold">{errors.guardianCnic}</p>
+                          <p className="text-[11px] text-red-500 font-semibold">{t(errors.guardianCnic)}</p>
                         )}
                       </div>
                     </>
@@ -1110,14 +1120,14 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                   {/* ================= PORTION 3: APPOINTMENT DETAILS (ALWAYS VISIBLE) ================= */}
                   <div className="md:col-span-2 pt-3 pb-1 border-b border-[var(--line)] flex items-center justify-between">
                     <span className="text-[11px] font-extrabold tracking-wider text-[var(--iris)] uppercase flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5" /> {appointmentFor === "Someone Else" ? "3." : "2."} Appointment Details
+                      <Calendar className="w-3.5 h-3.5" /> {t("appointment.appointmentDetails", { n: appointmentFor === "Someone Else" ? "3" : "2" })}
                     </span>
                   </div>
 
                   {/* Eye Treatment / Service */}
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">
-                      Eye Treatment / Service
+                      {t("appointment.serviceLabel")}
                     </label>
                     <div className="relative">
                       <Stethoscope className="absolute left-4 top-3.5 w-4 h-4 text-slate-400" />
@@ -1136,13 +1146,13 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                           </option>
                         ) : (
                           <>
-                            <option value="">Select Treatment</option>
+                            <option value="">{t("appointment.selectTreatment")}</option>
                             <option value="not_sure" className="font-bold text-[var(--iris)]">
-                              Not Sure / Let Front Desk Decide
+                              {t("appointment.notSure")}
                             </option>
                             {servicesList.map((s) => (
                               <option key={s.id || s.title} value={s.title || s.name}>
-                                {s.title || s.name}
+                                {pick(s, "title") || pick(s, "name")}
                               </option>
                             ))}
                           </>
@@ -1153,18 +1163,18 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                       <div className="mt-1.5 p-2 rounded-xl bg-blue-50/90 border border-blue-200 text-blue-900 text-[11px] font-semibold flex items-center justify-between gap-2 shadow-xs">
                         <span className="flex items-center gap-1 font-bold">
                           <Calendar className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                          Earliest Bookable Date:
+                          {t("appointment.earliestBookable")}
                         </span>
                         <span className="font-black text-blue-700">
                           {minSelectableDate.toLocaleDateString("en-GB")}
                           {maxSelectableDate
-                            ? ` — ${maxSelectableDate.toLocaleDateString("en-GB")} (${rawMaxBookingDays} total days)`
-                            : " onwards"}
+                            ? t("appointment.bookableUntil", { date: maxSelectableDate.toLocaleDateString("en-GB"), days: rawMaxBookingDays })
+                            : t("appointment.bookableOnwards")}
                         </span>
                       </div>
                     )}
                     {errors.service && (
-                      <p className="text-[11px] text-red-500 font-semibold">{errors.service}</p>
+                      <p className="text-[11px] text-red-500 font-semibold">{t(errors.service)}</p>
                     )}
                   </div>
 
@@ -1178,21 +1188,24 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                           className="text-xs font-extrabold text-[var(--iris)] hover:text-[var(--ink)] uppercase tracking-wider flex items-center gap-1.5 cursor-pointer focus:outline-none transition-colors"
                         >
                           <CheckCircle2 className="w-4 h-4 text-[var(--iris)]" />
-                          <span>{showFeatures ? "Hide Treatment Options ▴" : "Select Specific Treatment(s) ▾"}</span>
+                          <span>{showFeatures ? t("appointment.hideOptions") : t("appointment.selectOptions")}</span>
                           {formData.selectedFeatures && formData.selectedFeatures.length > 0 && (
                             <span className="text-[10px] font-bold text-white bg-[var(--iris)] px-2 py-0.5 rounded-full ml-1 normal-case">
-                              {formData.selectedFeatures.length} Selected
+                              {t("appointment.selectedCount", { n: formData.selectedFeatures.length })}
                             </span>
                           )}
                         </button>
                         <span className="text-[10px] font-bold text-slate-500 bg-white px-2 py-0.5 rounded-full border border-[var(--line)]">
-                          Optional / Multi-select
+                          {t("appointment.optionalMulti")}
                         </span>
                       </div>
                       {showFeatures && (
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 transition-all">
                           {availableServiceFeatures.map((feat, fIdx) => {
                             const isChecked = (formData.selectedFeatures || []).includes(feat);
+                            const featLabel = lang === "ur" && Array.isArray(selectedServiceObject?.featuresUr) && selectedServiceObject.featuresUr[fIdx]
+                              ? selectedServiceObject.featuresUr[fIdx]
+                              : feat;
                             return (
                               <label
                                 key={fIdx}
@@ -1207,7 +1220,7 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                                   onChange={() => handleFeatureToggle(feat)}
                                   className="mt-0.5 rounded border-slate-300 text-[var(--iris)] focus:ring-[var(--iris)] cursor-pointer w-4 h-4"
                                 />
-                                <span className="leading-snug">{feat}</span>
+                                <span className="leading-snug">{featLabel}</span>
                               </label>
                             );
                           })}
@@ -1219,9 +1232,9 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                         <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs font-semibold flex items-start gap-2.5 shadow-xs mt-3">
                           <Info className="w-4.5 h-4.5 text-rose-600 shrink-0 mt-0.5" />
                           <div className="space-y-0.5">
-                            <p className="font-extrabold text-rose-950 text-xs">No Single Doctor Available for All Selected Treatments</p>
+                            <p className="font-extrabold text-rose-950 text-xs">{t("appointment.noDoctorTitle")}</p>
                             <p className="text-[11px] text-rose-800/90 font-medium leading-relaxed">
-                              No single doctor is available for all the treatments you've selected together. Please either select fewer treatments, or contact our front desk at <strong className="text-rose-950">051-8444400</strong> to arrange a combined appointment.
+                              {t("appointment.noDoctorBodyBefore")}<strong className="text-rose-950" dir="ltr">051-8444400</strong>{t("appointment.noDoctorBodyAfter")}
                             </p>
                           </div>
                         </div>
@@ -1233,7 +1246,7 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                   {shouldShowDoctorField && (
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">
-                        Selected Doctor / Surgeon
+                        {t("appointment.doctorLabel")}
                       </label>
                       <div className="relative">
                         <Stethoscope className="absolute left-4 top-3.5 w-4 h-4 text-slate-400" />
@@ -1248,11 +1261,11 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                             } rounded-xl pl-11 pr-4 py-3 text-xs sm:text-sm text-[#2B1F1A] font-semibold focus:outline-none focus:ring-4 transition-all appearance-none disabled:opacity-60 disabled:cursor-not-allowed`}
                         >
                           <option value="">
-                            {hasEmptyDoctorIntersection ? "-- No Matching Doctor --" : "Select Doctor"}
+                            {hasEmptyDoctorIntersection ? t("appointment.noMatchingDoctor") : t("appointment.selectDoctor")}
                           </option>
                           {!hasEmptyDoctorIntersection && (
                             <option value="not_sure" className="font-bold text-[var(--iris)]">
-                              Not Sure / Let Front Desk Decide
+                              {t("appointment.notSure")}
                             </option>
                           )}
                           {eventContext.isEvent && eventContext.assignedDoctors && eventContext.assignedDoctors.length > 0 ? (
@@ -1260,20 +1273,20 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                               .filter((d) => eventContext.assignedDoctors.includes(d.name) || eventContext.assignedDoctors.includes(d.id))
                               .map((d) => (
                                 <option key={d.id || d.name} value={d.name}>
-                                  {d.name} {d.specialty ? `(${d.specialty})` : ""}
+                                  {pick(d, "name") || d.name} {pick(d, "specialty") ? `(${pick(d, "specialty")})` : ""}
                                 </option>
                               ))
                           ) : (
                             filteredDoctors.map((d) => (
                               <option key={d.id || d.name} value={d.name}>
-                                {d.name} {d.specialty ? `(${d.specialty})` : ""}
+                                {pick(d, "name") || d.name} {pick(d, "specialty") ? `(${pick(d, "specialty")})` : ""}
                               </option>
                             ))
                           )}
                         </select>
                       </div>
                       {errors.doctor && (
-                        <p className="text-[11px] text-red-500 font-semibold">{errors.doctor}</p>
+                        <p className="text-[11px] text-red-500 font-semibold">{t(errors.doctor)}</p>
                       )}
                     </div>
                   )}
@@ -1281,13 +1294,14 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                   {/* Date & Time Slot */}
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">
-                      {eventContext.isEvent ? "Event Date (Fixed)" : "Preferred Date * (Mon - Sat)"}
+                      {eventContext.isEvent ? t("appointment.eventDateFixed") : t("appointment.preferredDate")}
                     </label>
-                    <div className="relative">
+                    <div className="relative" dir="ltr">
                       <Calendar className="absolute left-4 top-3.5 w-4 h-4 text-slate-400 z-10 pointer-events-none" />
                       {eventContext.isEvent && (eventContext.eventDate || formData.date) ? (
                         <input
                           type="text"
+                          dir="ltr"
                           readOnly
                           value={formData.date || eventContext.eventDate}
                           className="w-full bg-[var(--fog)] border border-[var(--iris)]/40 rounded-xl pl-11 pr-4 py-3 text-xs sm:text-sm text-[var(--iris)] font-extrabold cursor-not-allowed select-none"
@@ -1303,7 +1317,7 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                             const dateStr = formatLocalDateToYYYYMMDD(date);
                             setFormData((prev) => ({ ...prev, date: dateStr }));
                             if (errors.date) setErrors((prev) => ({ ...prev, date: "" }));
-                            if (noticeMessage) setNoticeMessage("");
+                            if (noticeMessage) setNoticeMessage(null);
                           }}
                           onChangeRaw={(e) => {
                             const rawVal = e.target.value;
@@ -1314,14 +1328,14 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                             if (validDate) {
                               setFormData((prev) => ({ ...prev, date: validDate }));
                               if (errors.date) setErrors((prev) => ({ ...prev, date: "" }));
-                              if (noticeMessage) setNoticeMessage("");
+                              if (noticeMessage) setNoticeMessage(null);
                             }
                           }}
                           filterDate={filterAvailableDates}
                           minDate={minSelectableDate}
                           maxDate={maxSelectableDate || undefined}
                           dateFormat="dd MMMM yyyy"
-                          placeholderText="Select appointment date"
+                          placeholderText={t("appointment.datePlaceholder")}
                           disabled={hasEmptyDoctorIntersection || hasNoTimeOverlap}
                           required
                           className={`w-full bg-[var(--fog)] border ${errors.date
@@ -1332,13 +1346,13 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                       )}
                     </div>
                     {errors.date && (
-                      <p className="text-[11px] text-red-500 font-semibold">{errors.date}</p>
+                      <p className="text-[11px] text-red-500 font-semibold">{t(errors.date)}</p>
                     )}
                   </div>
 
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold text-[#2B1F1A] uppercase tracking-wider block">
-                      {eventContext.isEvent ? "Event Time Slot" : "Preferred Slot (Optional)"}
+                      {eventContext.isEvent ? t("appointment.eventTimeSlot") : t("appointment.preferredSlot")}
                     </label>
                     <div className="relative">
                       <Clock className="absolute left-4 top-3.5 w-4 h-4 text-slate-400" />
@@ -1358,7 +1372,7 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                           </option>
                         ) : (
                           <>
-                            <option value="">Time Slot</option>
+                            <option value="">{t("appointment.timeSlot")}</option>
                             {availableTimeSlots.map((slot) => (
                               <option key={slot} value={slot}>
                                 {slot}
@@ -1369,7 +1383,7 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                       </select>
                     </div>
                     {errors.time && (
-                      <p className="text-[11px] text-red-500 font-semibold">{errors.time}</p>
+                      <p className="text-[11px] text-red-500 font-semibold">{t(errors.time)}</p>
                     )}
                   </div>
 
@@ -1378,9 +1392,9 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                     <div className="md:col-span-2 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold flex items-start gap-2.5 shadow-xs my-1">
                       <Info className="w-4.5 h-4.5 text-amber-600 shrink-0 mt-0.5" />
                       <div className="space-y-0.5">
-                        <p className="font-extrabold text-amber-950 text-xs">No Overlapping Operating Hours</p>
+                        <p className="font-extrabold text-amber-950 text-xs">{t("appointment.noOverlapTitle")}</p>
                         <p className="text-[11px] text-amber-900/90 font-medium leading-relaxed">
-                          This doctor's available times for these selected treatments do not overlap. Please select fewer treatments or contact us directly.
+                          {t("appointment.noOverlapBody")}
                         </p>
                       </div>
                     </div>
@@ -1399,11 +1413,11 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                     {isSubmitting ? (
                       <>
                         <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        Submitting Appointment...
+                        {t("appointment.submitting")}
                       </>
                     ) : (
                       <>
-                        <span>Request for Appointment</span>
+                        <span>{t("appointment.request")}</span>
                         <ChevronRight className="w-5 h-5" />
                       </>
                     )}
@@ -1412,10 +1426,10 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                   <a
                     href={`tel:${(contactInfo.uanNumber || contactInfo.callNumber || contactInfo.emergencyNumber || "111333456")?.replace(/\s+/g, "")}`}
                     className="w-full sm:w-auto flex items-center justify-center gap-2 bg-white text-[#1A1A1A] border-2 border-[#1A1A1A] hover:bg-[#1A1A1A] hover:text-white py-3.5 px-6 rounded-xl text-sm font-extrabold shadow-xs transition-colors cursor-pointer whitespace-nowrap"
-                    title={`Call UAN Helpline: ${contactInfo.uanNumber || "111 333 456"}`}
+                    title={t("appointment.callUanTitle", { number: contactInfo.uanNumber || "111 333 456" })}
                   >
                     <Phone className="w-4 h-4 text-red-600 group-hover:text-white flex-shrink-0" />
-                    <span>Call Now</span>
+                    <span>{t("nav.callNow")}</span>
                   </a>
                 </div>
               </motion.form>
@@ -1433,18 +1447,18 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
 
                 <div className="space-y-1.5">
                   <h3 className="text-xl font-extrabold text-slate-800">
-                    Appointment Request Sent!
+                    {t("appointment.successTitle")}
                   </h3>
                   <p className="text-xs text-slate-600 font-medium">
-                    Thank you, <strong className="text-slate-800">{formData.name}</strong>. Your request for{" "}
-                    <strong>{formData.doctor === "not_sure" ? "Assigned Specialist (Front Desk Decision)" : formData.doctor}</strong> on <strong>{formData.date} ({formData.time})</strong> has been logged.
+                    {t("appointment.successThanks")}<strong className="text-slate-800">{formData.name}</strong>{t("appointment.successRequestFor")}
+                    <strong>{formData.doctor === "not_sure" ? t("appointment.assignedSpecialist") : (pick(activeDoctorObj, "name") || formData.doctor)}</strong>{t("appointment.successOn")}<strong dir="ltr">{formData.date} ({formData.time})</strong>{t("appointment.successLogged")}
                   </p>
                 </div>
 
 
                 {emailWarning && (
                     <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold" role="note">
-                      Note: your booking is saved, but the email confirmation could not be sent. Please note your appointment details or take a screenshot — the hospital desk will still contact you by phone.
+                      {t("appointment.emailWarning")}
                     </div>
                   )}
                 <div className="pt-3 flex items-center justify-center">
@@ -1452,7 +1466,7 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                     onClick={closeModal}
                     className="bg-[var(--ink)] text-white hover:bg-[#1A1310] text-xs font-bold px-6 py-3 rounded-xl transition-all cursor-pointer shadow-sm"
                   >
-                    Close Window
+                    {t("appointment.closeWindow")}
                   </button>
                 </div>
               </motion.div>

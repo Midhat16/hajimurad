@@ -8,11 +8,18 @@ import { db } from "@/lib/firebase";
 import { ArrowLeft, Save, GraduationCap, Building2, Clock, Users, FileText, CheckCircle2, Plus, Trash2, Sparkles, AlertCircle, Quote } from "lucide-react";
 import ImagePicker from "@/components/admin/ImagePicker";
 import MultiImagePicker from "@/components/admin/MultiImagePicker";
+import UrduField from "@/components/admin/UrduField";
 
 export default function AdminNewInternshipPage() {
   const router = useRouter();
 
   const [title, setTitle] = useState("");
+  const [titleUr, setTitleUr] = useState("");
+  const [departmentUr, setDepartmentUr] = useState("");
+  const [durationUr, setDurationUr] = useState("");
+  const [timingUr, setTimingUr] = useState("");
+  const [descriptionUr, setDescriptionUr] = useState("");
+  const [requirementsUr, setRequirementsUr] = useState("");
   const [department, setDepartment] = useState("Ophthalmology");
   const [customDept, setCustomDept] = useState("");
   const [duration, setDuration] = useState("3 Months");
@@ -25,20 +32,20 @@ export default function AdminNewInternshipPage() {
   const [galleryImages, setGalleryImages] = useState([]);
 
   const [highlights, setHighlights] = useState([
-    { title: "Refraction", description: "A balanced programme combining theory, practical training, patient exposure, and regular evaluation." },
-    { title: "Retinoscopy", description: "" },
+    { title: "Refraction", titleUr: "", description: "A balanced programme combining theory, practical training, patient exposure, and regular evaluation.", descriptionUr: "" },
+    { title: "Retinoscopy", titleUr: "", description: "", descriptionUr: "" },
   ]);
 
   const [quotes, setQuotes] = useState([
-    { title: "100% FREE Internship Program" },
-    { title: "Structured Practical Exposure" },
+    { title: "100% FREE Internship Program", titleUr: "" },
+    { title: "Structured Practical Exposure", titleUr: "" },
   ]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
 
   const handleAddHighlight = () => {
-    setHighlights((prev) => [...prev, { title: "", description: "" }]);
+    setHighlights((prev) => [...prev, { title: "", titleUr: "", description: "", descriptionUr: "" }]);
   };
 
   const handleRemoveHighlight = (index) => {
@@ -54,7 +61,7 @@ export default function AdminNewInternshipPage() {
   };
 
   const handleAddQuote = () => {
-    setQuotes((prev) => [...prev, { title: "" }]);
+    setQuotes((prev) => [...prev, { title: "", titleUr: "" }]);
   };
 
   const handleRemoveQuote = (index) => {
@@ -69,6 +76,18 @@ export default function AdminNewInternshipPage() {
     });
   };
 
+  const handleGalleryCaptionUrChange = (index, value) => {
+    setGalleryImages((prev) => {
+      const updated = [...prev];
+      const current = updated[index];
+      updated[index] =
+        current && typeof current === "object"
+          ? { ...current, captionUr: value }
+          : { url: current || "", caption: "", captionUr: value };
+      return updated;
+    });
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -79,28 +98,40 @@ export default function AdminNewInternshipPage() {
       const finalDept = department === "Other" ? customDept.trim() || "General" : department;
 
       const formattedHighlights = highlights
-        .filter((h) => (h.title && h.title.trim()) || (h.description && h.description.trim()))
+        .filter(
+          (h) =>
+            (h.title && h.title.trim()) ||
+            (h.description && h.description.trim()) ||
+            (h.titleUr && h.titleUr.trim()) ||
+            (h.descriptionUr && h.descriptionUr.trim())
+        )
         .map((h) => ({
+          ...h,
           title: (h.title || "").trim(),
+          titleUr: (h.titleUr || "").trim(),
           description: (h.description || "").trim(),
+          descriptionUr: (h.descriptionUr || "").trim(),
         }));
 
       const formattedQuotes = quotes
-        .filter((q) => q.title && q.title.trim())
+        .filter((q) => (q.title && q.title.trim()) || (q.titleUr && q.titleUr.trim()))
         .map((q) => ({
-          title: q.title.trim(),
+          ...q,
+          title: (q.title || "").trim(),
+          titleUr: (q.titleUr || "").trim(),
         }));
 
       const formattedGallery = galleryImages
         .map((img) => {
           if (typeof img === "string") {
             const url = img.trim();
-            return url ? { url, caption: "" } : null;
+            return url ? { url, caption: "", captionUr: "" } : null;
           }
           if (img && typeof img === "object") {
             const url = (img.url || img.imageUrl || "").trim();
             const caption = (img.caption || "").trim();
-            return url ? { url, caption } : null;
+            const captionUr = (img.captionUr || "").trim();
+            return url ? { ...img, url, caption, captionUr } : null;
           }
           return null;
         })
@@ -108,13 +139,19 @@ export default function AdminNewInternshipPage() {
 
       const newProgramPayload = {
         title: title.trim(),
+        titleUr: titleUr.trim(),
         department: finalDept,
+        departmentUr: departmentUr.trim(),
         duration: duration.trim() || "3 Months",
+        durationUr: durationUr.trim(),
         timing: timing.trim() || "08:00 AM - 02:00 PM",
+        timingUr: timingUr.trim(),
         order: Number(order) || 1,
         isActive: isActive,
         description: description.trim(),
+        descriptionUr: descriptionUr.trim(),
         requirements: requirements.trim(),
+        requirementsUr: requirementsUr.trim(),
         videoUrl: videoUrl.trim(),
         galleryImages: formattedGallery,
         highlights: formattedHighlights,
@@ -137,6 +174,13 @@ export default function AdminNewInternshipPage() {
         await setDoc(doc(db, "internships", newProgramObj.id), newProgramObj);
       } catch (rootDocErr) {
         console.warn("Notice saving root doc:", rootDocErr);
+      }
+
+      // Third stored copy (public list merges it last) — keep Urdu fields in sync.
+      try {
+        await setDoc(doc(db, "internships", "internshipdetail", "programs", newProgramObj.id), newProgramObj);
+      } catch (subDocErr) {
+        console.warn("Notice saving program subcollection copy:", subDocErr);
       }
 
       router.push("/admin/internships");
@@ -201,6 +245,10 @@ export default function AdminNewInternshipPage() {
               />
             </div>
 
+            <div className="sm:col-span-2">
+              <UrduField label="Program Title (Urdu)" name="titleUr" value={titleUr} onChange={(e) => setTitleUr(e.target.value)} englishValue={title} />
+            </div>
+
             <div>
               <label className="text-xs font-bold text-[#2B1F1A] block mb-1">Department</label>
               <select
@@ -254,6 +302,18 @@ export default function AdminNewInternshipPage() {
             </div>
 
             <div>
+              <UrduField label="Department (Urdu)" name="departmentUr" value={departmentUr} onChange={(e) => setDepartmentUr(e.target.value)} englishValue={department === "Other" ? customDept : department} />
+            </div>
+
+            <div>
+              <UrduField label="Duration (Urdu)" name="durationUr" value={durationUr} onChange={(e) => setDurationUr(e.target.value)} englishValue={duration} />
+            </div>
+
+            <div>
+              <UrduField label="Program Timing (Urdu)" name="timingUr" value={timingUr} onChange={(e) => setTimingUr(e.target.value)} englishValue={timing} />
+            </div>
+
+            <div>
               <label className="text-xs font-bold text-[#2B1F1A] block mb-1">Display Priority Order</label>
               <input
                 type="number"
@@ -292,6 +352,8 @@ export default function AdminNewInternshipPage() {
             />
           </div>
 
+          <UrduField label="Program Description & Overview (Urdu)" name="descriptionUr" value={descriptionUr} onChange={(e) => setDescriptionUr(e.target.value)} englishValue={description} rows={4} />
+
           <div className="space-y-3 pt-2 border-t border-slate-100">
             <MultiImagePicker
               values={galleryImages}
@@ -299,6 +361,20 @@ export default function AdminNewInternshipPage() {
               showCaptions={true}
               label="Program & Practical Training Media Gallery (Upload Multiple Images with Captions)"
             />
+            {galleryImages.length > 0 && (
+              <div className="space-y-3">
+                {galleryImages.map((img, idx) => (
+                  <UrduField
+                    key={idx}
+                    label={`Gallery Image #${idx + 1} Caption (Urdu)`}
+                    name={`galleryCaptionUr-${idx}`}
+                    value={img && typeof img === "object" ? img.captionUr || "" : ""}
+                    onChange={(e) => handleGalleryCaptionUrChange(idx, e.target.value)}
+                    englishValue={img && typeof img === "object" ? img.caption || "" : ""}
+                  />
+                ))}
+              </div>
+            )}
           </div>
 
 
@@ -353,6 +429,14 @@ export default function AdminNewInternshipPage() {
                       />
                     </div>
 
+                    <UrduField
+                      label="Highlight Title (Urdu)"
+                      name={`highlightTitleUr-${idx}`}
+                      value={h.titleUr || ""}
+                      onChange={(e) => handleHighlightChange(idx, "titleUr", e.target.value)}
+                      englishValue={h.title}
+                    />
+
                     <div>
                       <label className="text-[11px] font-bold text-[#2B1F1A] block mb-1">Highlight Description (Optional)</label>
                       <textarea
@@ -363,6 +447,15 @@ export default function AdminNewInternshipPage() {
                         className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[var(--iris)] bg-white resize-none"
                       />
                     </div>
+
+                    <UrduField
+                      label="Highlight Description (Urdu)"
+                      name={`highlightDescriptionUr-${idx}`}
+                      value={h.descriptionUr || ""}
+                      onChange={(e) => handleHighlightChange(idx, "descriptionUr", e.target.value)}
+                      englishValue={h.description || ""}
+                      rows={2}
+                    />
                   </div>
                 </div>
               ))}
@@ -418,6 +511,14 @@ export default function AdminNewInternshipPage() {
                         className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[var(--iris)] bg-white"
                       />
                     </div>
+
+                    <UrduField
+                      label="Quote Box Title / Headline (Urdu)"
+                      name={`quoteTitleUr-${idx}`}
+                      value={q.titleUr || ""}
+                      onChange={(e) => handleQuoteChange(idx, "titleUr", e.target.value)}
+                      englishValue={q.title}
+                    />
                   </div>
                 </div>
               ))}
@@ -437,6 +538,8 @@ export default function AdminNewInternshipPage() {
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[var(--iris)] bg-[var(--fog)] resize-none"
             />
           </div>
+
+          <UrduField label="Eligibility & Skill Requirements (Urdu)" name="requirementsUr" value={requirementsUr} onChange={(e) => setRequirementsUr(e.target.value)} englishValue={requirements} rows={4} />
 
           {/* Submit */}
           <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
