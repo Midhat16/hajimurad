@@ -4,8 +4,10 @@ import React, { useEffect, useRef } from "react";
 import Hero from "@/components/Hero";
 import EyeGallery from "@/components/EyeGallery";
 import WhyChooseUs from "@/components/WhyChooseUs";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function HomeGalleryStickyWrapper() {
+  const { lang } = useLanguage();
   const containerRef = useRef(null);
   const galleryBoxRef = useRef(null);
 
@@ -59,17 +61,23 @@ export default function HomeGalleryStickyWrapper() {
         newTop = `${bottomOffset}px`;
       }
 
-      // Direct DOM style updates for zero-lag 60fps/120fps performance
+      // Direct DOM style updates for zero-lag 60fps/120fps performance.
+      // In RTL the text column flips to the right, so the gallery mirrors
+      // to the left blank column instead of overlaying the headline.
       const element = galleryBoxRef.current;
+      const isRtl = lang === "ur";
       if (
         lastState !== newState ||
         lastRight !== targetRight ||
-        lastTop !== newTop
+        lastTop !== newTop ||
+        element.dataset.rtl !== String(isRtl)
       ) {
         element.style.transition = "none";
         element.style.position = newPosition;
         element.style.top = newTop;
-        element.style.right = targetRight;
+        element.style.right = isRtl ? "auto" : targetRight;
+        element.style.left = isRtl ? targetRight : "auto";
+        element.dataset.rtl = String(isRtl);
 
         lastState = newState;
         lastRight = targetRight;
@@ -89,6 +97,7 @@ export default function HomeGalleryStickyWrapper() {
 
     window.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("resize", handleScroll, { passive: true });
+    // Re-run when language flips so the gallery mirrors immediately.
 
     // Initial positioning check
     updateGalleryPosition();
@@ -97,7 +106,7 @@ export default function HomeGalleryStickyWrapper() {
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", handleScroll);
     };
-  }, []);
+  }, [lang]);
 
   return (
     <div ref={containerRef} className="relative w-full overflow-visible">

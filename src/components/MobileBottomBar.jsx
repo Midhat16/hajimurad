@@ -4,8 +4,10 @@ import React, { useState, useEffect } from "react";
 import { PhoneCall, Calendar, MapPin } from "lucide-react";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function MobileBottomBar() {
+  const { t } = useLanguage();
   const [contactInfo, setContactInfo] = useState({
     uanNumber: "111 333 456",
     address: "Upper Chanab, Canal Bank, G.T Road, Gujranwala",
@@ -44,11 +46,11 @@ export default function MobileBottomBar() {
         <a
           href={`tel:${cleanUan}`}
           className="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition-all text-center group cursor-pointer border border-white/10"
-          title={`Call UAN: ${contactInfo.uanNumber || "111 333 456"}`}
+          title={t("mobile.callUanTitle", { number: contactInfo.uanNumber || "111 333 456" })}
         >
           <PhoneCall className="w-4 h-4 text-red-400 group-hover:scale-110 transition-transform mb-0.5" />
           <span className="text-[10px] font-black tracking-tight text-white leading-none uppercase">
-            Call UAN
+            {t("mobile.callUan")}
           </span>
           <span dir="ltr" className="text-[9px] font-semibold text-slate-300 leading-none mt-0.5 truncate max-w-full">
             {contactInfo.uanNumber || "111 333 456"}
@@ -63,10 +65,10 @@ export default function MobileBottomBar() {
         >
           <Calendar className="w-4 h-4 text-white mb-0.5" />
           <span className="text-[10px] font-black tracking-tight text-white leading-none uppercase">
-            Appointment
+            {t("mobile.appointment")}
           </span>
           <span className="text-[9px] font-medium text-white/90 leading-none mt-0.5">
-            Book Slot
+            {t("mobile.bookSlot")}
           </span>
         </button>
 
@@ -76,14 +78,14 @@ export default function MobileBottomBar() {
           target="_blank"
           rel="noopener noreferrer"
           className="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition-all text-center group cursor-pointer border border-white/10"
-          title="Get Directions on Google Maps"
+          title={t("mobile.directionsTitle")}
         >
           <MapPin className="w-4 h-4 text-[#5EEAD4] group-hover:scale-110 transition-transform mb-0.5" />
           <span className="text-[10px] font-black tracking-tight text-white leading-none uppercase">
-            Directions
+            {t("mobile.directions")}
           </span>
           <span className="text-[9px] font-semibold text-slate-300 leading-none mt-0.5">
-            Google Maps
+            {t("mobile.googleMaps")}
           </span>
         </a>
 

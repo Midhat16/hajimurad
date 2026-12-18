@@ -28,10 +28,11 @@ export const getWhatsAppContactReplyUrl = (msg) => {
   return `https://wa.me/${phone}?text=${encodeURIComponent(defaultText)}`;
 };
 
-export const getPublicWhatsAppUrl = (number) => {
+export const getPublicWhatsAppUrl = (number, customMessage) => {
   const phone = formatWhatsAppPhone(number || "");
   if (!phone) return "";
   const message =
+    customMessage ||
     "Assalam-o-Alaikum, I would like to inquire about Haji Murad Eye Hospital Trust Gujranwala.";
   return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 };

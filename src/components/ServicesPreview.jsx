@@ -5,71 +5,17 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { Eye, Activity, Zap, Stethoscope, Check, ArrowRight } from "lucide-react";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const SERVICES_DATA = [
-  {
-    id: "opd",
-    title: "OPD Services",
-    tabLabel: "OPD Services",
-    icon: Eye,
-    description:
-      "Comprehensive outpatient consultations, visual acuity assessments, and specialized pediatric and adult eye examinations.",
-    features: [
-      "Qualitative & Quantitative Vision Assessment",
-      "Orthoptic Assessment",
-      "Consultation",
-    ],
-    image: "/images/service-opd.jpg",
-    alt: "OPD Services Consultation & Assessment",
-  },
-  {
-    id: "diagnostic",
-    title: "Diagnostic Services",
-    tabLabel: "Diagnostic Services",
-    icon: Activity,
-    description:
-      "High-precision diagnostic imaging and non-invasive ocular testing for accurate detection of retinal, macular, and corneal conditions.",
-    features: [
-      "OCT Macula/RNFL",
-      "B-SCAN",
-      "Biometry",
-    ],
-    image: "/images/service-diagnostic.jpg",
-    alt: "Diagnostic Services High-Precision Imaging",
-  },
-  {
-    id: "laser",
-    title: "Laser Services",
-    tabLabel: "Laser Services",
-    icon: Zap,
-    description:
-      "State-of-the-art retinal and anterior segment laser procedures designed for outpatient precision and rapid visual recovery.",
-    features: [
-      "YAG Laser Capsulotomy",
-      "PRP",
-      "360 Degree Laser Barrage",
-    ],
-    image: "/images/service-laser.jpg",
-    alt: "Laser Services Ophthalmic Laser Treatment",
-  },
-  {
-    id: "therapeutic",
-    title: "Therapeutic Services",
-    tabLabel: "Therapeutic Services",
-    icon: Stethoscope,
-    description:
-      "Advanced medical and surgical therapies dedicated to resolving complex ocular diseases, cataracts, and vitreoretinal disorders.",
-    features: [
-      "Cataract Surgery",
-      "Diabetic Retinopathy Treatment",
-      "Vitreoretinal Surgery",
-    ],
-    image: "/images/service-therapeutic.jpg",
-    alt: "Therapeutic Services Surgical Suite",
-  },
+  { id: "opd", icon: Eye, image: "/images/service-opd.jpg", alt: "OPD Services Consultation & Assessment" },
+  { id: "diagnostic", icon: Activity, image: "/images/service-diagnostic.jpg", alt: "Diagnostic Services High-Precision Imaging" },
+  { id: "laser", icon: Zap, image: "/images/service-laser.jpg", alt: "Laser Services Ophthalmic Laser Treatment" },
+  { id: "therapeutic", icon: Stethoscope, image: "/images/service-therapeutic.jpg", alt: "Therapeutic Services Surgical Suite" },
 ];
 
 export default function ServicesPreview() {
+  const { t } = useLanguage();
   const [activeTabId, setActiveTabId] = useState("opd");
 
   const activeService =
@@ -92,14 +38,14 @@ export default function ServicesPreview() {
           >
             <div className="mb-2">
               <span className="inline-block text-[11px] font-bold tracking-widest text-[var(--iris)] uppercase bg-white px-4 py-1.5 rounded-full border border-[var(--line)] shadow-xs">
-                Specialized Care
+                {t("servicesPreview.badge")}
               </span>
             </div>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#2B1F1A] tracking-tight leading-tight my-2">
-              Our Core Clinical Services
+              {t("servicesPreview.heading")}
             </h2>
             <p className="text-sm sm:text-base text-[var(--slate)] font-medium leading-relaxed max-w-2xl mx-auto mt-2">
-              Explore our primary ophthalmic departments offering advanced diagnostic, laser, and therapeutic solutions for complete eye wellness.
+              {t("servicesPreview.sub")}
             </p>
           </motion.div>
         </div>
@@ -144,7 +90,7 @@ export default function ServicesPreview() {
                         isActive ? "text-white" : "text-[#2B1F1A] group-hover:text-white"
                       }`}
                     >
-                      {service.tabLabel}
+                      {t(`servicesPreview.${service.id}.title`)}
                     </span>
                   </button>
 
@@ -178,29 +124,29 @@ export default function ServicesPreview() {
               <div className="lg:col-span-7 space-y-6">
                 <div className="space-y-3">
                   <span className="inline-block text-xs font-bold uppercase tracking-wider text-[var(--iris)] bg-[var(--iris)]/10 px-3.5 py-1.5 rounded-md mb-1">
-                    Department Overview
+                    {t("servicesPreview.deptOverview")}
                   </span>
                   <h3 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#2B1F1A] tracking-tight">
-                    {activeService.title}
+                    {t(`servicesPreview.${activeService.id}.title`)}
                   </h3>
                 </div>
 
                 <p className="text-sm sm:text-base lg:text-lg text-[var(--slate)] font-medium leading-relaxed">
-                  {activeService.description}
+                  {t(`servicesPreview.${activeService.id}.description`)}
                 </p>
 
                 {/* Limited Bullet-Point List of ONLY 3 features */}
                 <div className="pt-2 space-y-3.5">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
-                    Key Highlights & Services
+                    {t("servicesPreview.highlights")}
                   </h4>
                   <ul className="space-y-3.5">
-                    {activeService.features.map((feature, idx) => (
+                    {[1, 2, 3].map((featureNo, idx) => (
                       <li key={idx} className="flex items-start gap-3.5 text-sm sm:text-base lg:text-lg font-semibold text-[#2B1F1A]">
                         <div className="w-6.5 h-6.5 rounded-full bg-[var(--iris)]/10 text-[var(--iris)] flex items-center justify-center flex-shrink-0 mt-0.5 border border-[var(--iris)]/20">
                           <Check className="w-4 h-4 text-[var(--iris)] stroke-[3]" />
                         </div>
-                        <span>{feature}</span>
+                        <span>{t(`servicesPreview.${activeService.id}.feature${featureNo}`)}</span>
                       </li>
                     ))}
                   </ul>
@@ -212,8 +158,8 @@ export default function ServicesPreview() {
                     href="/services"
                     className="inline-flex items-center gap-2 text-sm sm:text-base font-extrabold text-[var(--iris)] hover:text-[#E63946] transition-colors cursor-pointer group"
                   >
-                    <span>View All Services</span>
-                    <ArrowRight className="w-4.5 h-4.5 group-hover:translate-x-1.5 transition-transform" />
+                    <span>{t("servicesPreview.viewAll")}</span>
+                    <ArrowRight className="w-4.5 h-4.5 group-hover:translate-x-1.5 rtl:group-hover:-translate-x-1.5 rtl:-scale-x-100 transition-transform" />
                   </Link>
                 </div>
               </div>

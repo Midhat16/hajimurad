@@ -4,53 +4,55 @@ import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, ChevronLeft, ChevronRight, Activity } from "lucide-react";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const GALLERY_IMAGES = [
   {
     id: 1,
     src: "/images/haji-murad-main-campus.webp",
     alt: "Haji Murad Eye Hospital Trust Gujranwala Main Campus Building",
-    caption: "Haji Murad Eye Hospital Trust Gujranwala Campus",
-    tag: "Hospital Campus",
+    captionKey: "gallery.campusCaption",
+    tagKey: "gallery.campusTag",
   },
   {
     id: 2,
     src: "/images/gallery-visual-field.jpg",
     alt: "Visual field Testing",
-    caption: "Visual field Testing",
-    tag: "Diagnostics",
+    captionKey: "gallery.visualFieldCaption",
+    tagKey: "gallery.diagnosticsTag",
   },
   {
     id: 3,
     src: "/images/gallery-biometry.jpg",
     alt: "Biometry performing",
-    caption: "Biometry performing",
-    tag: "Doctor Clinic",
+    captionKey: "gallery.biometryCaption",
+    tagKey: "gallery.doctorClinicTag",
   },
   {
     id: 4,
     src: "/images/gallery-oct.jpg",
     alt: "OCT Performing",
-    caption: "OCT Performing",
-    tag: "Diagnostics",
+    captionKey: "gallery.octCaption",
+    tagKey: "gallery.diagnosticsTag",
   },
   {
     id: 5,
     src: "/images/gallery-yag-1.jpg",
     alt: "YAG Capsulotomy",
-    caption: "YAG Capsulotomy",
-    tag: "Laser Procedure",
+    captionKey: "gallery.yagCaption",
+    tagKey: "gallery.laserTag",
   },
   {
     id: 6,
     src: "/images/gallery-zeiss.jpg",
     alt: "Advanced ZEISS Ophthalmic Diagnostics",
-    caption: "Advanced ZEISS Ophthalmic Diagnostics",
-    tag: "Specialized Care",
+    captionKey: "gallery.zeissCaption",
+    tagKey: "gallery.specializedTag",
   },
 ];
 
 export default function EyeGallery() {
+  const { t } = useLanguage();
   const [activeIndex, setActiveIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -88,6 +90,7 @@ export default function EyeGallery() {
 
   return (
     <div
+      dir="ltr"
       className="relative w-full max-w-[360px] min-h-[260px] sm:min-h-[320px] lg:min-h-[360px] flex flex-col items-center justify-center select-none mx-auto overflow-visible z-30 mt-[30px]"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
@@ -231,12 +234,12 @@ export default function EyeGallery() {
         <div className="w-8 h-8 rounded-xl bg-[var(--fog)] flex items-center justify-center text-[var(--iris)] flex-shrink-0">
           <Activity className="w-4 h-4 animate-pulse" />
         </div>
-        <div className="text-left overflow-hidden">
+        <div className="text-start overflow-hidden">
           <span className="text-[9px] font-bold text-[var(--iris)] uppercase tracking-widest block truncate">
-            {activeImage.tag}
+            {t(activeImage.tagKey)}
           </span>
           <span className="text-xs font-bold text-[#2B1F1A] block truncate leading-snug">
-            {activeImage.caption}
+            {t(activeImage.captionKey)}
           </span>
         </div>
       </motion.div>
@@ -246,7 +249,7 @@ export default function EyeGallery() {
         <button
           onClick={handlePrev}
           className="p-1 rounded-full border border-[var(--line)] bg-white text-[#2B1F1A] hover:text-[var(--iris)] hover:border-[var(--iris)] shadow-xs transition-colors cursor-pointer"
-          aria-label="Previous photo"
+          aria-label={t("gallery.prevPhoto")}
         >
           <ChevronLeft className="w-3.5 h-3.5" />
         </button>
@@ -260,7 +263,7 @@ export default function EyeGallery() {
                 ? "w-5 bg-[var(--ink)]"
                 : "w-2 bg-[var(--line)] hover:bg-[var(--iris)]"
                 }`}
-              aria-label={`Go to photo ${idx + 1}`}
+              aria-label={t("gallery.goToPhoto", { n: idx + 1 })}
             />
           ))}
         </div>
@@ -268,7 +271,7 @@ export default function EyeGallery() {
         <button
           onClick={handleNext}
           className="p-1 rounded-full border border-[var(--line)] bg-white text-[#2B1F1A] hover:text-[var(--iris)] hover:border-[var(--iris)] shadow-xs transition-colors cursor-pointer"
-          aria-label="Next photo"
+          aria-label={t("gallery.nextPhoto")}
         >
           <ChevronRight className="w-3.5 h-3.5" />
         </button>

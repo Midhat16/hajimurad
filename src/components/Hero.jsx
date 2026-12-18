@@ -5,6 +5,8 @@ import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { ShieldCheck, HeartHandshake, Eye, Award, Clock, Activity } from "lucide-react";
 import EyeGallery from "./EyeGallery";
+import { useLanguage } from "@/lib/language/LanguageProvider";
+import { useHospitalProfile, getLocalizedHospitalName } from "@/lib/useHospitalProfile";
 
 const HERO_BANNER_IMAGES = [
   {
@@ -30,6 +32,8 @@ const HERO_BANNER_IMAGES = [
 ];
 
 export default function Hero() {
+  const { t, lang } = useLanguage();
+  const { profile } = useHospitalProfile();
   const [bgIndex, setBgIndex] = useState(0);
   const galleryRef = useRef(null);
 
@@ -97,12 +101,12 @@ export default function Hero() {
   }, []);
 
   const marqueeItems = [
-    { icon: Activity, text: "24/7 Emergency Eye Care", badge: "Urgent Care" },
-    { icon: Eye, text: "Advanced Femto LASIK & Cataract", badge: "Specialized" },
-    { icon: Clock, text: "OPD: Mon-Sat 9AM-8PM", badge: "Timing" },
-    { icon: ShieldCheck, text: "Certified Ophthalmic Surgeons", badge: "Trust" },
-    { icon: Award, text: "44+ Years Vision Excellence", badge: "Legacy" },
-    { icon: HeartHandshake, text: "Free Welfare Vision Camps", badge: "Community" },
+    { icon: Activity, textKey: "hero.marquee.emergency", badgeKey: "hero.marquee.emergencyBadge" },
+    { icon: Eye, textKey: "hero.marquee.lasik", badgeKey: "hero.marquee.lasikBadge" },
+    { icon: Clock, textKey: "hero.marquee.opd", badgeKey: "hero.marquee.opdBadge" },
+    { icon: ShieldCheck, textKey: "hero.marquee.surgeons", badgeKey: "hero.marquee.surgeonsBadge" },
+    { icon: Award, textKey: "hero.marquee.years", badgeKey: "hero.marquee.yearsBadge" },
+    { icon: HeartHandshake, textKey: "hero.marquee.camps", badgeKey: "hero.marquee.campsBadge" },
   ];
 
   const containerVariants = {
@@ -169,7 +173,7 @@ export default function Hero() {
             variants={containerVariants}
             initial="hidden"
             animate="visible"
-            className="lg:col-span-7 text-center lg:text-left flex flex-col items-center lg:items-start space-y-4 pr-0 lg:pr-4"
+            className="lg:col-span-7 text-center lg:text-start flex flex-col items-center lg:items-start space-y-4 pe-0 lg:pe-4"
           >
             <motion.div
               variants={itemVariants}
@@ -177,7 +181,7 @@ export default function Hero() {
             >
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
               <span className="text-xs font-semibold tracking-wide text-white/95">
-                Haji Murad Eye Hospital Trust Gujranwala
+                {getLocalizedHospitalName(profile, lang, t)}
               </span>
             </motion.div>
 
@@ -185,9 +189,9 @@ export default function Hero() {
               variants={itemVariants}
               className="text-2xl sm:text-4xl lg:text-5xl xl:text-6xl font-extrabold tracking-tight text-white leading-[1.15] drop-shadow-md max-w-2xl mx-auto lg:mx-0"
             >
-              Advanced Eye Care{" "}
+              {t("hero.title1")}{" "}
               <span className="text-white block sm:inline mt-1 sm:mt-0">
-                in Gujranwala
+                {t("hero.title2")}
               </span>
             </motion.h1>
 
@@ -195,7 +199,7 @@ export default function Hero() {
               variants={itemVariants}
               className="text-sm sm:text-base lg:text-lg font-medium text-white leading-relaxed max-w-xl mx-auto lg:mx-0 drop-shadow-md"
             >
-              Comprehensive eye examinations, cataract surgery, laser treatment and specialized ophthalmic care delivered by experienced eye-care professionals.
+              {t("hero.subtitle")}
             </motion.p>
           </motion.div>
 
@@ -212,24 +216,24 @@ export default function Hero() {
         </div>
 
         {/* Infinite Right-to-Left Scrolling Marquee Banner Positioned Lower at Hero Image Boundary */}
-        <div className="mt-8 sm:mt-10 lg:mt-12 pt-3 border-t border-white/15 overflow-hidden w-full max-w-full relative z-20 marquee-gradient-mask -mb-6 sm:-mb-7 lg:-mb-8 translate-y-6 sm:translate-y-7 lg:translate-y-8">
+        <div dir="ltr" className="mt-8 sm:mt-10 lg:mt-12 pt-3 border-t border-white/15 overflow-hidden w-full max-w-full relative z-20 marquee-gradient-mask -mb-6 sm:-mb-7 lg:-mb-8 translate-y-6 sm:translate-y-7 lg:translate-y-8">
           <div className="flex w-max animate-marquee gap-3">
             {[...marqueeItems, ...marqueeItems].map((item, idx) => {
               const IconComp = item.icon;
               return (
                 <div
                   key={idx}
-                  className="flex items-center gap-2.5 bg-white/90 border border-white/30 rounded-xl px-3.5 py-2 shadow-sm hover:bg-white transition-colors cursor-pointer select-none backdrop-blur-md"
+                  className="flex items-center gap-2.5 bg-white/90 border border-white/30 rounded-xl px-3.5 py-2 rtl:py-3 shadow-sm hover:bg-white transition-colors cursor-pointer select-none backdrop-blur-md"
                 >
                   <div className="w-7 h-7 rounded-lg bg-[var(--fog)] flex items-center justify-center text-[var(--iris)] flex-shrink-0">
                     <IconComp className="w-3.5 h-3.5" />
                   </div>
                   <div className="flex flex-col text-left">
                     <span className="text-[9px] font-bold text-[var(--iris)] uppercase tracking-widest leading-none">
-                      {item.badge}
+                      {t(item.badgeKey)}
                     </span>
                     <span className="text-[11px] font-bold text-[#2B1F1A] whitespace-nowrap mt-0.5">
-                      {item.text}
+                      {t(item.textKey)}
                     </span>
                   </div>
                 </div>

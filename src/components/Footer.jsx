@@ -6,7 +6,8 @@ import Image from "next/image";
 import { motion } from "framer-motion";
 import { collection, doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { useHospitalProfile, formatBrandName } from "@/lib/useHospitalProfile";
+import { useHospitalProfile, getLocalizedBrand, getLocalizedHospitalName } from "@/lib/useHospitalProfile";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Custom SVG components for brand icons
 const FacebookIcon = (props) => (
@@ -97,7 +98,12 @@ export default function Footer() {
   const [services, setServices] = useState([]);
   const [contactInfo, setContactInfo] = useState(DEFAULT_CONTACT_INFO);
   const { profile } = useHospitalProfile();
-  const brand = formatBrandName(profile.hospitalName);
+  const { t, lang, pick } = useLanguage();
+  const brand = getLocalizedBrand(profile, lang, t);
+  const displayAddress =
+    lang === "ur" && !contactInfo.addressUr && contactInfo.address === DEFAULT_CONTACT_INFO.address
+      ? t("footer.defaultAddress")
+      : pick(contactInfo, "address") || DEFAULT_CONTACT_INFO.address;
 
   useEffect(() => {
     // 1. Live subscription to Firestore services collection
@@ -141,7 +147,7 @@ export default function Footer() {
   };
 
   return (
-    <footer suppressHydrationWarning className="bg-[#F7F3EA] text-[#1A1A1A] border-t border-[#2B1F1A]/10 pt-8 pb-6 lg:pt-10 lg:pb-6 text-left relative z-10 select-none">
+    <footer suppressHydrationWarning className="bg-[#F7F3EA] text-[#1A1A1A] border-t border-[#2B1F1A]/10 pt-8 pb-6 lg:pt-10 lg:pb-6 text-start relative z-10 select-none">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-6 pb-10 border-b border-[#2B1F1A]/10">
@@ -151,7 +157,7 @@ export default function Footer() {
               <div className="relative h-13 w-13 sm:h-14 sm:w-14 md:h-15 md:w-15 flex-shrink-0 overflow-hidden">
                 <Image
                   src={profile.logoUrl || "/images/logo.png"}
-                  alt={`${profile.hospitalName || "Haji Murad Eye Hospital"} - Eye Specialist Hospital Gujranwala`}
+                  alt={`${getLocalizedHospitalName(profile, lang, t)} - Eye Specialist Hospital Gujranwala`}
                   width={60}
                   height={60}
                   className="w-full h-full object-contain"
@@ -179,7 +185,7 @@ export default function Footer() {
             </Link>
 
             <p className="text-sm text-[#4A4A4A] leading-relaxed font-medium max-w-sm">
-              We coordinate premier surgical expertise with advanced diagnostics to restore visual clarity. Safeguarding your vision is our lifelong hospital focus.
+              {t("footer.slogan")}
             </p>
 
             {/* Social Icons list */}
@@ -220,7 +226,7 @@ export default function Footer() {
                     href={social.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`Visit our ${social.label} page`}
+                    aria-label={t("footer.visitSocial", { label: social.label })}
                     className="w-10 h-10 rounded-full bg-[var(--ink)] text-white hover:bg-[var(--iris)] flex items-center justify-center shadow-md cursor-pointer transition-colors"
                   >
                     <IconComponent className="w-4 h-4" />
@@ -233,25 +239,25 @@ export default function Footer() {
           {/* Quick Links Column */}
           <div className="lg:col-span-2 space-y-4">
             <h4 style={{ fontFamily: "var(--font-heading)" }} className="text-xs font-extrabold text-red-600 hover:text-[#1E1433] transition-colors duration-200 cursor-pointer uppercase tracking-widest">
-              Quick Links
+              {t("footer.quickLinks")}
             </h4>
             <ul className="space-y-2.5">
               {[
-                { label: "Home", href: "/" },
-                { label: "Specialty Services", href: "/services" },
-                { label: "Medical Surgeons", href: "/doctors" },
-                { label: "Clinic Equipment", href: "/technologies" },
-                { label: "Blog & Articles", href: "/patient-education" },
-                { label: "About Us", href: "/about" },
-                { label: "FAQs", href: "/about/faqs" },
-                { label: "Contact Us", href: "/contact" },
+                { label: "Home", labelKey: "nav.home", href: "/" },
+                { label: "Specialty Services", labelKey: "footer.specialtyServices", href: "/services" },
+                { label: "Medical Surgeons", labelKey: "footer.medicalSurgeons", href: "/doctors" },
+                { label: "Clinic Equipment", labelKey: "footer.clinicEquipment", href: "/technologies" },
+                { label: "Blog & Articles", labelKey: "nav.blogArticles", href: "/patient-education" },
+                { label: "About Us", labelKey: "footer.aboutUs", href: "/about" },
+                { label: "FAQs", labelKey: "nav.faqs", href: "/about/faqs" },
+                { label: "Contact Us", labelKey: "nav.contactUs", href: "/contact" },
               ].map((link) => (
                 <li key={link.label}>
                   <Link
                     href={link.href}
                     className="text-xs sm:text-sm font-semibold text-[#4A4A4A] hover:text-[var(--ink)] transition-colors"
                   >
-                    {link.label}
+                    {link.labelKey ? t(link.labelKey) : link.label}
                   </Link>
                 </li>
               ))}
@@ -262,7 +268,7 @@ export default function Footer() {
           <div className="lg:col-span-3 space-y-4">
             <h4 style={{ fontFamily: "var(--font-heading)" }} className="text-xs font-extrabold text-red-600 hover:text-[#1E1433] transition-colors duration-200 cursor-pointer uppercase tracking-widest">
               <Link href="/services" style={{ fontFamily: "var(--font-heading)" }} className="text-red-600 hover:text-[#1E1433] transition-colors duration-200 uppercase tracking-widest">
-                Ophthalmic Services
+                {t("footer.ophthalmicServices")}
               </Link>
             </h4>
             <ul className="space-y-2.5">
@@ -272,7 +278,7 @@ export default function Footer() {
                     href={`/services?id=${encodeURIComponent(serv.id || serv.title)}`}
                     className="text-xs sm:text-sm font-semibold text-[#4A4A4A] hover:text-[var(--ink)] transition-colors block truncate"
                   >
-                    {serv.title || serv.name}
+                    {pick(serv, "title") || pick(serv, "name")}
                   </Link>
                 </li>
               ))}
@@ -282,48 +288,48 @@ export default function Footer() {
           {/* Contact Details Column - Dynamic Firestore Info */}
           <div className="lg:col-span-3 space-y-4">
             <h4 style={{ fontFamily: "var(--font-heading)" }} className="text-xs font-extrabold text-red-600 hover:text-[#1E1433] transition-colors duration-200 cursor-pointer uppercase tracking-widest">
-              Immediate Help
+              {t("footer.immediateHelp")}
             </h4>
             <ul className="space-y-2.5 text-xs sm:text-sm text-[#4A4A4A] font-medium">
               <li>
                 UAN:{" "}
                 <a
                   href={`tel:${(contactInfo.uanNumber || contactInfo.mainDeskNumber)?.replace(/\s+/g, "")}`}
-                  className="text-[#1A1A1A] font-extrabold hover:text-[var(--ink)] transition-colors"
+                  dir="ltr" className="text-[#1A1A1A] font-extrabold hover:text-[var(--ink)] transition-colors"
                 >
                   {contactInfo.uanNumber || contactInfo.mainDeskNumber}
                 </a>
               </li>
               <li>
-                Call #:{" "}
+                {t("footer.call")}:{" "}
                 <a
                   href={`tel:${(contactInfo.callNumber || contactInfo.emergencyNumber)?.replace(/\s+/g, "")}`}
-                  className="text-rose-600 font-extrabold hover:underline"
+                  dir="ltr" className="text-rose-600 font-extrabold hover:underline"
                 >
                   {contactInfo.callNumber || contactInfo.emergencyNumber}
                 </a>
               </li>
               <li>
-                Email:{" "}
+                {t("footer.email")}:{" "}
                 <a
                   href={`mailto:${contactInfo.email}`}
-                  className="text-[#1A1A1A] font-extrabold hover:text-[var(--ink)] transition-colors"
+                  dir="ltr" className="text-[#1A1A1A] font-extrabold hover:text-[var(--ink)] transition-colors"
                 >
                   {contactInfo.email}
                 </a>
               </li>
               <li className="leading-relaxed">
-                Address: {contactInfo.address}
+                {t("footer.address")}: {displayAddress}
               </li>
               <li className="pt-3">
                 <a
                   href={`tel:${(contactInfo.uanNumber || contactInfo.mainDeskNumber)?.replace(/\s+/g, "")}`}
-                  title={`Call 24/7 Emergency Helpline: ${contactInfo.uanNumber || "111 333 456"}`}
+                  title={t("footer.callEmergencyTitle", { number: contactInfo.uanNumber || "111 333 456" })}
                   className="inline-flex items-center gap-3 p-2.5 sm:p-3 rounded-2xl bg-white border-2 border-red-500 shadow-xs hover:shadow-md hover:border-red-600 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer group"
                 >
                   <Image
                     src="/images/emergency-badge.png"
-                    alt={`24/7 Emergency Service - Call ${contactInfo.uanNumber || "111 333 456"}`}
+                    alt={`${t("nav.emergencyAlt")} - ${contactInfo.uanNumber || "111 333 456"}`}
                     width={40}
                     height={40}
                     className="h-9 sm:h-10 w-auto object-contain flex-shrink-0"
@@ -331,9 +337,9 @@ export default function Footer() {
                   />
                   <div className="flex flex-col text-left">
                     <span className="text-[11px] font-extrabold text-red-600 uppercase tracking-wider leading-tight">
-                      24/7 UAN Helpline
+                      {t("footer.uanHelpline")}
                     </span>
-                    <span className="text-xs sm:text-sm font-black text-slate-900 leading-tight">
+                    <span dir="ltr" className="text-xs sm:text-sm font-black text-slate-900 leading-tight">
                       {contactInfo.uanNumber || contactInfo.mainDeskNumber}
                     </span>
                   </div>
@@ -346,7 +352,7 @@ export default function Footer() {
         {/* Bottom copyright */}
         <div className="pt-6 flex items-center justify-center text-center text-xs sm:text-sm text-[#4A4A4A] font-medium">
           <p className="text-center">
-            Copyright © {new Date().getFullYear()} {profile.hospitalName} | Developed By:{" "}
+            {t("footer.copyright")} © {new Date().getFullYear()} {getLocalizedHospitalName(profile, lang, t)} | {t("footer.developedBy")}:{" "}
             <a
               href="https://bizdevit.com"
               target="_blank"

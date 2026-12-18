@@ -6,7 +6,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Calendar, ChevronDown, GraduationCap, Info, UserCheck, Building2, PhoneCall, FileText, FileCheck, Newspaper, Image as ImageIcon, HeartHandshake, CalendarDays, Phone, HelpCircle, BookOpen, Award } from "lucide-react";
-import { useHospitalProfile, formatBrandName } from "@/lib/useHospitalProfile";
+import { useHospitalProfile, getLocalizedBrand, getLocalizedHospitalName } from "@/lib/useHospitalProfile";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 import LanguageToggle from "@/components/LanguageToggle";
 import { doc, onSnapshot } from "firebase/firestore";
@@ -21,36 +21,36 @@ const NAV_LINKS = [
     label: "Academics", labelKey: "nav.academics",
     key: "academics",
     dropdown: [
-      { label: "Get Internship", href: "/academics/internships", icon: GraduationCap, subtitle: "Internship Program" }
+      { label: "Get Internship", labelKey: "nav.getInternship", href: "/academics/internships", icon: GraduationCap, subtitle: "Internship Program", subtitleKey: "nav.internshipProgram" }
     ]
   },
   {
     label: "Media", labelKey: "nav.media",
     key: "media",
     dropdown: [
-      { label: "Newsletters", href: "/media/newsletters", icon: Newspaper, subtitle: "Latest Updates" },
-      { label: "Gallery", href: "/media/gallery", icon: ImageIcon, subtitle: "Photos & Moments" },
-      { label: "Success Stories", href: "/media/success-stories", icon: HeartHandshake, subtitle: "Patient Testimonials" },
-      { label: "Upcoming Events", href: "/media/upcoming-events", icon: CalendarDays, subtitle: "Camps & Seminars" },
+      { label: "Newsletters", labelKey: "nav.newsletters", href: "/media/newsletters", icon: Newspaper, subtitle: "Latest Updates", subtitleKey: "nav.latestUpdates" },
+      { label: "Gallery", labelKey: "nav.gallery", href: "/media/gallery", icon: ImageIcon, subtitle: "Photos & Moments", subtitleKey: "nav.photosMoments" },
+      { label: "Success Stories", labelKey: "nav.successStories", href: "/media/success-stories", icon: HeartHandshake, subtitle: "Patient Testimonials", subtitleKey: "nav.patientTestimonials" },
+      { label: "Upcoming Events", labelKey: "nav.upcomingEvents", href: "/media/upcoming-events", icon: CalendarDays, subtitle: "Camps & Seminars", subtitleKey: "nav.campsSeminars" },
     ]
   },
   {
     label: "About", labelKey: "nav.about",
     key: "about",
     dropdown: [
-      { label: "About Hospital", href: "/about", icon: Building2, subtitle: "Our History, Vision & Mission" },
-      { label: "Blog & Articles", href: "/patient-education", icon: BookOpen, subtitle: "Eye Care Guides & Articles" },
-      { label: "Messages", href: "/about/hospital-message", icon: UserCheck, subtitle: "Leadership & Management Vision" },
-      { label: "FAQs", href: "/about/faqs", icon: HelpCircle, subtitle: "Frequently Asked Questions" },
+      { label: "About Hospital", labelKey: "nav.aboutHospital", href: "/about", icon: Building2, subtitle: "Our History, Vision & Mission", subtitleKey: "nav.historyVisionMission" },
+      { label: "Blog & Articles", labelKey: "nav.blogArticles", href: "/patient-education", icon: BookOpen, subtitle: "Eye Care Guides & Articles", subtitleKey: "nav.eyeCareGuides" },
+      { label: "Messages", labelKey: "nav.messages", href: "/about/hospital-message", icon: UserCheck, subtitle: "Leadership & Management Vision", subtitleKey: "nav.leadershipVision" },
+      { label: "FAQs", labelKey: "nav.faqs", href: "/about/faqs", icon: HelpCircle, subtitle: "Frequently Asked Questions", subtitleKey: "nav.frequentlyAsked" },
       {
-        label: "Reports", icon: FileText, subtitle: "Audit & Annual Publications",
+        label: "Reports", labelKey: "nav.reports", icon: FileText, subtitle: "Audit & Annual Publications", subtitleKey: "nav.auditAnnualPubs",
         submenu: [
-          { label: "Audit Reports", href: "/about/reports/audit-reports", icon: FileCheck, subtitle: "Audited Financials & Compliance" },
-          { label: "Annual Reports", href: "/about/reports/annual-reports", icon: FileText, subtitle: "PDF Publications & Statements" }
+          { label: "Audit Reports", labelKey: "nav.auditReports", href: "/about/reports/audit-reports", icon: FileCheck, subtitle: "Audited Financials & Compliance", subtitleKey: "nav.auditedFinancials" },
+          { label: "Annual Reports", labelKey: "nav.annualReports", href: "/about/reports/annual-reports", icon: FileText, subtitle: "PDF Publications & Statements", subtitleKey: "nav.pdfPubs" }
         ]
       },
-      { label: "Certificates and Affiliations", href: "/about/certificates", icon: Award, subtitle: "Accreditations & Recognition" },
-      { label: "Contact Us", href: "/contact", icon: PhoneCall, subtitle: "Get In Touch & Location" }
+      { label: "Certificates and Affiliations", labelKey: "nav.certificates", href: "/about/certificates", icon: Award, subtitle: "Accreditations & Recognition", subtitleKey: "nav.accreditations" },
+      { label: "Contact Us", labelKey: "nav.contactUs", href: "/contact", icon: PhoneCall, subtitle: "Get In Touch & Location", subtitleKey: "nav.getInTouch" }
     ]
   },
 ];
@@ -62,9 +62,9 @@ export default function Navbar() {
   const [openSubmenu, setOpenSubmenu] = useState(null);
   const [mobileDropdownOpen, setMobileDropdownOpen] = useState(null);
   const pathname = usePathname();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const { profile } = useHospitalProfile();
-  const brand = formatBrandName(profile.hospitalName);
+  const brand = getLocalizedBrand(profile, lang, t);
 
   const [contactInfo, setContactInfo] = useState({
     uanNumber: "111 333 456",
@@ -116,7 +116,7 @@ export default function Navbar() {
             <div className="relative h-8 w-8 sm:h-9 sm:w-9 xl:h-12 xl:w-12 flex-shrink-0 group-hover:scale-105 transition-transform duration-300 overflow-hidden">
               <Image
                 src={profile.logoUrl}
-                alt={`${profile.hospitalName || "Haji Murad Eye Hospital"} - Best Eye Hospital in Gujranwala`}
+                alt={`${getLocalizedHospitalName(profile, lang, t)} - Best Eye Hospital in Gujranwala`}
                 fill
                 priority
                 sizes="(max-width: 640px) 32px, (max-width: 1280px) 36px, 48px"
@@ -214,7 +214,7 @@ export default function Navbar() {
                                     <button
                                       type="button"
                                       onClick={() => setOpenSubmenu(openSubmenu === subItem.label ? null : subItem.label)}
-                                      className={`w-full flex items-center gap-3 p-2.5 rounded-xl transition-all cursor-pointer text-left ${isSubmenuExpanded
+                                      className={`w-full flex items-center gap-3 p-2.5 rounded-xl transition-all cursor-pointer text-start ${isSubmenuExpanded
                                           ? "bg-[#2B1F1A]/5 text-[#1A1A1A]"
                                           : "hover:bg-[#F7F3EA] text-[#2B1F1A]"
                                         }`}
@@ -229,11 +229,11 @@ export default function Navbar() {
                                       </div>
                                       <div className="flex flex-col min-w-0 flex-1">
                                         <span className="text-xs sm:text-sm font-bold leading-snug truncate">
-                                          {subItem.label}
+                                          {subItem.labelKey ? t(subItem.labelKey) : subItem.label}
                                         </span>
                                         {subItem.subtitle && (
                                           <span className="text-[10px] font-medium leading-tight truncate text-[#4A4A4A]">
-                                            {subItem.subtitle}
+                                            {subItem.subtitleKey ? t(subItem.subtitleKey) : subItem.subtitle}
                                           </span>
                                         )}
                                       </div>
@@ -253,7 +253,7 @@ export default function Navbar() {
                                           transition={{ duration: 0.16, ease: "easeOut" }}
                                           className="overflow-hidden"
                                         >
-                                          <div className="ml-5 pl-3 mt-1 mb-1 space-y-1 border-l-2 border-[#C4232C]/25">
+                                          <div className="ms-5 ps-3 mt-1 mb-1 space-y-1 border-s-2 border-[#C4232C]/25">
                                             {subItem.submenu.map((child) => {
                                               const ChildIcon = child.icon || FileText;
                                               const isChildActive = pathname === child.href;
@@ -280,14 +280,14 @@ export default function Navbar() {
                                                   </div>
                                                   <div className="flex flex-col min-w-0">
                                                     <span className="text-xs font-bold leading-snug truncate">
-                                                      {child.label}
+                                                      {child.labelKey ? t(child.labelKey) : child.label}
                                                     </span>
                                                     {child.subtitle && (
                                                       <span
                                                         className={`text-[10px] font-medium leading-tight truncate ${isChildActive ? "text-white/80" : "text-[#4A4A4A]"
                                                           }`}
                                                       >
-                                                        {child.subtitle}
+                                                        {child.subtitleKey ? t(child.subtitleKey) : child.subtitle}
                                                       </span>
                                                     )}
                                                   </div>
@@ -321,14 +321,14 @@ export default function Navbar() {
                                   </div>
                                   <div className="flex flex-col min-w-0">
                                     <span className="text-xs sm:text-sm font-bold leading-snug truncate">
-                                      {subItem.label}
+                                      {subItem.labelKey ? t(subItem.labelKey) : subItem.label}
                                     </span>
                                     {subItem.subtitle && (
                                       <span
                                         className={`text-[10px] font-medium leading-tight truncate ${isSubActive ? "text-white/80" : "text-[#4A4A4A]"
                                           }`}
                                       >
-                                        {subItem.subtitle}
+                                        {subItem.subtitleKey ? t(subItem.subtitleKey) : subItem.subtitle}
                                       </span>
                                     )}
                                   </div>
@@ -387,18 +387,18 @@ export default function Navbar() {
             {/* Combined 24/7 Emergency Badge with "Call Now" Text */}
             <a
               href={`tel:${(contactInfo.uanNumber || contactInfo.callNumber || contactInfo.emergencyNumber || "111333456")?.replace(/\s+/g, "")}`}
-              title={`Call Hospital 24/7: ${contactInfo.uanNumber || contactInfo.callNumber || "111 333 456"}`}
-              className="flex items-center gap-1 xl:gap-1.5 p-0.5 pr-1.5 xl:pr-3 rounded-full bg-white border border-red-200 shadow-2xs hover:shadow-md hover:border-red-500 transition-all duration-200 group cursor-pointer flex-shrink-0 whitespace-nowrap"
+              title={t("nav.callHospitalTitle", { number: contactInfo.uanNumber || contactInfo.callNumber || "111 333 456" })}
+              className="flex items-center gap-1 xl:gap-1.5 p-0.5 pe-1.5 xl:pe-3 rounded-full bg-white border border-red-200 shadow-2xs hover:shadow-md hover:border-red-500 transition-all duration-200 group cursor-pointer flex-shrink-0 whitespace-nowrap"
             >
               <Image
                 src="/images/emergency-badge.png"
-                alt="24/7 Emergency Service"
+                alt={t("nav.emergencyAlt")}
                 width={32}
                 height={32}
                 loading="lazy"
                 className="h-5.5 xl:h-7.5 w-auto object-contain flex-shrink-0 group-hover:scale-105 transition-transform"
               />
-              <div className="flex flex-col text-left leading-tight">
+              <div className="flex flex-col text-start leading-tight">
                 <span className="text-[7.5px] xl:text-[9px] font-extrabold text-red-600 tracking-wider uppercase">
                   {t("nav.callNow")}
                 </span>
@@ -414,18 +414,18 @@ export default function Navbar() {
             <LanguageToggle />
             <a
               href={`tel:${(contactInfo.uanNumber || contactInfo.callNumber || contactInfo.emergencyNumber || "111333456")?.replace(/\s+/g, "")}`}
-              title={`Call Hospital 24/7: ${contactInfo.uanNumber || contactInfo.callNumber || "111 333 456"}`}
-              className="flex items-center gap-1 p-0.5 pr-2 rounded-full bg-white border border-red-200 shadow-2xs cursor-pointer"
+              title={t("nav.callHospitalTitle", { number: contactInfo.uanNumber || contactInfo.callNumber || "111 333 456" })}
+              className="flex items-center gap-1 p-0.5 pe-2 rounded-full bg-white border border-red-200 shadow-2xs cursor-pointer"
             >
               <Image
                 src="/images/emergency-badge.png"
-                alt="24/7 Emergency Service"
+                alt={t("nav.emergencyAlt")}
                 width={26}
                 height={26}
                 loading="lazy"
                 className="h-5 sm:h-6 w-auto object-contain flex-shrink-0"
               />
-              <div className="flex flex-col text-left leading-tight">
+              <div className="flex flex-col text-start leading-tight">
                 <span className="text-[8px] font-extrabold text-red-600 uppercase">{t("nav.callNow")}</span>
                 <span dir="ltr" className="text-[9px] sm:text-[10px] font-bold text-slate-900">{contactInfo.uanNumber || "111 333 456"}</span>
               </div>
@@ -477,7 +477,7 @@ export default function Navbar() {
                       </button>
 
                       {isMobileOpen && (
-                        <div className="pl-4 pr-2 space-y-1 border-l-2 border-[var(--iris)]/20 ml-3 my-1">
+                        <div className="ps-4 pe-2 space-y-1 border-s-2 border-[var(--iris)]/20 ms-3 my-1">
                           {link.dropdown.map((subItem) => {
                             const SubIcon = subItem.icon || Info;
 
@@ -489,13 +489,13 @@ export default function Navbar() {
                                       <SubIcon className="w-3.5 h-3.5 text-white" />
                                     </div>
                                     <div className="flex flex-col">
-                                      <span>{subItem.label}</span>
+                                      <span>{subItem.labelKey ? t(subItem.labelKey) : subItem.label}</span>
                                       {subItem.subtitle && (
-                                        <span className="text-[11px] font-normal text-slate-500">{subItem.subtitle}</span>
+                                        <span className="text-[11px] font-normal text-slate-500">{subItem.subtitleKey ? t(subItem.subtitleKey) : subItem.subtitle}</span>
                                       )}
                                     </div>
                                   </div>
-                                  <div className="ml-5 pl-3 space-y-1 border-l-2 border-[#C4232C]/25">
+                                  <div className="ms-5 ps-3 space-y-1 border-s-2 border-[#C4232C]/25">
                                     {subItem.submenu.map((child) => {
                                       const ChildIcon = child.icon || FileText;
                                       return (
@@ -507,9 +507,9 @@ export default function Navbar() {
                                         >
                                           <ChildIcon className="w-4 h-4 text-[var(--iris)] flex-shrink-0" />
                                           <div className="flex flex-col">
-                                            <span>{child.label}</span>
+                                            <span>{child.labelKey ? t(child.labelKey) : child.label}</span>
                                             {child.subtitle && (
-                                              <span className="text-[11px] font-normal text-slate-500">{child.subtitle}</span>
+                                              <span className="text-[11px] font-normal text-slate-500">{child.subtitleKey ? t(child.subtitleKey) : child.subtitle}</span>
                                             )}
                                           </div>
                                         </Link>
@@ -531,9 +531,9 @@ export default function Navbar() {
                                   <SubIcon className="w-3.5 h-3.5 text-white" />
                                 </div>
                                 <div className="flex flex-col">
-                                  <span>{subItem.label}</span>
+                                  <span>{subItem.labelKey ? t(subItem.labelKey) : subItem.label}</span>
                                   {subItem.subtitle && (
-                                    <span className="text-[11px] font-normal text-slate-500">{subItem.subtitle}</span>
+                                    <span className="text-[11px] font-normal text-slate-500">{subItem.subtitleKey ? t(subItem.subtitleKey) : subItem.subtitle}</span>
                                   )}
                                 </div>
                               </Link>

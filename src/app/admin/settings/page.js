@@ -6,6 +6,7 @@ import { db } from "@/lib/firebase";
 import { Save, Phone, Mail, MapPin, AlertCircle, CheckCircle2, Shield, Building2, Image as ImageIcon } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import ImagePicker from "@/components/admin/ImagePicker";
+import UrduField from "@/components/admin/UrduField";
 
 const DEFAULT_SETTINGS = {
   uanNumber: "111 333 456",
@@ -16,13 +17,17 @@ const DEFAULT_SETTINGS = {
   whatsappNumber: "",
   email: "info@hmeht.com",
   address: "Upper Chanab, Canal Bank, G.T Road, Gujranwala",
+  addressUr: "",
   uanHelplineTitle: "24/7 UAN Helpline",
+  uanHelplineTitleUr: "",
   uanHelplineSubtitle: "Need assistance? Our team is available 24/7.",
+  uanHelplineSubtitleUr: "",
   uanHelplineImage: "/images/247-helpline.svg",
 };
 
 const DEFAULT_PROFILE = {
   hospitalName: "Haji Murad Eye Hospital Trust Gujranwala",
+  hospitalNameUr: "",
   logoUrl: "/images/logo.png",
 };
 
@@ -62,6 +67,9 @@ export default function AdminSettingsPage() {
             whatsappNumber: data.whatsappNumber || "",
             uanHelplineTitle: data.uanHelplineTitle || DEFAULT_SETTINGS.uanHelplineTitle,
             uanHelplineSubtitle: data.uanHelplineSubtitle || DEFAULT_SETTINGS.uanHelplineSubtitle,
+            addressUr: data.addressUr || "",
+            uanHelplineTitleUr: data.uanHelplineTitleUr || "",
+            uanHelplineSubtitleUr: data.uanHelplineSubtitleUr || "",
             uanHelplineImage: data.uanHelplineImage || DEFAULT_SETTINGS.uanHelplineImage,
           });
         }
@@ -72,6 +80,7 @@ export default function AdminSettingsPage() {
           const pData = profileSnap.data();
           setProfileData({
             hospitalName: pData.hospitalName || DEFAULT_PROFILE.hospitalName,
+            hospitalNameUr: pData.hospitalNameUr || "",
             logoUrl: pData.logoUrl || DEFAULT_PROFILE.logoUrl,
           });
         }
@@ -110,6 +119,7 @@ export default function AdminSettingsPage() {
         doc(db, "siteContent", "profile"),
         {
           hospitalName: profileData.hospitalName.trim(),
+          hospitalNameUr: (profileData.hospitalNameUr || "").trim(),
           logoUrl: profileData.logoUrl || DEFAULT_PROFILE.logoUrl,
           updatedAt: new Date().toISOString(),
         },
@@ -152,6 +162,9 @@ export default function AdminSettingsPage() {
         whatsappNumber: (formData.whatsappNumber || "").trim(),
         email: formData.email.trim(),
         address: formData.address.trim(),
+        addressUr: (formData.addressUr || "").trim(),
+        uanHelplineTitleUr: (formData.uanHelplineTitleUr || "").trim(),
+        uanHelplineSubtitleUr: (formData.uanHelplineSubtitleUr || "").trim(),
         uanHelplineTitle: (formData.uanHelplineTitle || DEFAULT_SETTINGS.uanHelplineTitle).trim(),
         uanHelplineSubtitle: (formData.uanHelplineSubtitle || DEFAULT_SETTINGS.uanHelplineSubtitle).trim(),
         uanHelplineImage: formData.uanHelplineImage || DEFAULT_SETTINGS.uanHelplineImage,
@@ -228,6 +241,15 @@ export default function AdminSettingsPage() {
               className="w-full bg-[var(--fog)] border border-[var(--line)] focus:border-[var(--iris)] focus:ring-[var(--iris)]/20 rounded-xl px-4 py-3 text-sm text-[#2B1F1A] font-semibold focus:outline-none focus:ring-4 transition-all"
             />
           </div>
+
+          <UrduField
+            label="Hospital Name (Urdu)"
+            name="hospitalNameUr"
+            value={profileData.hospitalNameUr}
+            onChange={handleProfileChange}
+            englishValue={profileData.hospitalName}
+            placeholder="حاجی مراد آئی ہسپتال ٹرسٹ گوجرانوالہ"
+          />
 
           {/* Hospital Logo Image Picker */}
           <ImagePicker
@@ -375,6 +397,17 @@ export default function AdminSettingsPage() {
             />
           </div>
 
+          <div className="md:col-span-2">
+            <UrduField
+              label="Clinic Physical Address (Urdu)"
+              name="addressUr"
+              value={formData.addressUr}
+              onChange={handleChange}
+              englishValue={formData.address}
+              rows={2}
+            />
+          </div>
+
           {/* 24/7 UAN HELPLINE BANNER SETTINGS */}
           <div className="md:col-span-2 pt-6 border-t border-slate-200 space-y-4">
             <div className="flex items-center gap-2">
@@ -414,6 +447,22 @@ export default function AdminSettingsPage() {
                   className="w-full bg-[var(--fog)] border border-[var(--line)] rounded-xl px-4 py-2.5 text-xs text-[#2B1F1A] font-semibold focus:outline-none focus:border-[var(--iris)]"
                 />
               </div>
+
+              <UrduField
+                label="Helpline Section Title (Urdu)"
+                name="uanHelplineTitleUr"
+                value={formData.uanHelplineTitleUr}
+                onChange={handleChange}
+                englishValue={formData.uanHelplineTitle}
+              />
+
+              <UrduField
+                label="Helpline Subtitle Text (Urdu)"
+                name="uanHelplineSubtitleUr"
+                value={formData.uanHelplineSubtitleUr}
+                onChange={handleChange}
+                englishValue={formData.uanHelplineSubtitle}
+              />
 
               <div className="md:col-span-2">
                 <ImagePicker

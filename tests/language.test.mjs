@@ -70,3 +70,42 @@ test("isUrduMissing flags English content without an Urdu field", () => {
   assert.equal(isUrduMissing({ title: "" }, "title"), false);
   assert.equal(isUrduMissing(null, "title"), false);
 });
+
+test("Phase 2 chrome/home keys exist in both dictionaries", () => {
+  const keys = [
+    "brand.full", "nav.reports", "nav.auditReports", "footer.quickLinks",
+    "footer.slogan", "mobile.appointment", "whatsapp.chat", "popup.gotIt",
+    "hero.title1", "hero.marquee.emergency", "gallery.campusCaption",
+    "why.yearsLabel", "helpline.defaultTitle", "servicesPreview.opd.title",
+    "servicesPreview.therapeutic.feature1", "messages.heading",
+    "testimonials.heading", "testimonials.procedure",
+  ];
+  for (const key of keys) {
+    assert.ok(en[key], `en missing ${key}`);
+    assert.ok(ur[key], `ur missing ${key}`);
+    assert.notEqual(ur[key], en[key], `${key} not translated`);
+  }
+});
+
+test("Phase 2 Urdu strings render in ur mode, English unchanged in en mode", () => {
+  assert.equal(translate("en", "hero.title1"), "Advanced Eye Care");
+  assert.equal(translate("ur", "hero.title1"), "جدید آنکھوں کی دیکھ بھال");
+  assert.equal(translate("en", "footer.quickLinks"), "Quick Links");
+  assert.equal(translate("ur", "mobile.directions"), "راستہ");
+  assert.equal(
+    translate("ur", "nav.callHospitalTitle", { number: "111 333 456" }),
+    "ہسپتال کو 24/7 کال کریں: 111 333 456"
+  );
+});
+
+test("pickField covers Phase 2 siteContent Urdu fields with fallback", () => {
+  const profile = { hospitalName: "Haji Murad Eye Hospital Trust Gujranwala", hospitalNameUr: "حاجی مراد آئی ہسپتال ٹرسٹ گوجرانوالہ" };
+  assert.equal(pickField(profile, "hospitalName", "ur"), profile.hospitalNameUr);
+  assert.equal(pickField(profile, "hospitalName", "en"), profile.hospitalName);
+  const contact = { address: "G.T Road, Gujranwala", uanHelplineTitle: "24/7 UAN Helpline" };
+  assert.equal(pickField(contact, "address", "ur"), "G.T Road, Gujranwala");
+  assert.equal(isUrduMissing(contact, "uanHelplineTitle"), true);
+  const why = { heading: "Why Choose Us", headingUr: "ہمیں کیوں منتخب کریں", points: [{ title: "Care", titleUr: "دیکھ بھال" }] };
+  assert.equal(pickField(why, "heading", "ur"), "ہمیں کیوں منتخب کریں");
+  assert.equal(pickField(why.points[0], "title", "ur"), "دیکھ بھال");
+});
