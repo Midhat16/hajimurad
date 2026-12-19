@@ -687,13 +687,13 @@ export default function InternshipsListingClient() {
                 onClick={() => setEnrollModalItem(null)}
                 aria-label={t("internships.apply.close")}
                 title={t("internships.apply.close")}
-                className="absolute top-6 right-6 p-2 rounded-full text-slate-400 hover:text-slate-600 bg-slate-100 transition-colors"
+                className="absolute top-6 end-6 p-2 rounded-full text-slate-400 hover:text-slate-600 bg-slate-100 transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
 
-              <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-[var(--iris)] bg-[var(--iris)]/10 px-3 py-1 rounded-full border border-[var(--iris)]/20 max-w-full break-words">
+              <div className="pe-12">
+                <span className="inline-block text-[10px] font-black uppercase tracking-wider text-[var(--iris)] bg-[var(--iris)]/10 px-3 py-1 rounded-full border border-[var(--iris)]/20 max-w-full break-words">
                   <bdi>{pick(enrollModalItem, "department") || t("internships.apply.fallbackDepartment")}</bdi>
                 </span>
                 <h2 className="text-xl sm:text-2xl font-black text-slate-900 mt-2">
