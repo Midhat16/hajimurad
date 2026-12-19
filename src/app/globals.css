@@ -448,3 +448,10 @@ html[lang="ur"] h2 {
   line-height: 2.1;
   padding-top: 0.12em;
 }
+/* Retest fix: Events banner heading ascender (آ) still clipped by the
+   overflow-hidden dark hero. Hero/section headings get extra top room
+   in Urdu only; English rendering is unchanged. */
+html[lang="ur"] section h1 {
+  line-height: 2.3;
+  padding-top: 0.35em;
+}
