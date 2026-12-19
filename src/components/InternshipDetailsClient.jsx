@@ -687,15 +687,15 @@ function InternshipDetailsContent() {
             <ArrowLeft className="w-4 h-4 rtl:-scale-x-100" /> {t("internships.details.backToAll")}
           </Link>
           <div className="flex items-center gap-2 flex-wrap pt-2">
-            <span className="text-[10px] font-black uppercase tracking-wider bg-white/15 text-white px-3 py-1 rounded-full border border-white/20 flex items-center gap-1">
-              <Building2 className="w-3.5 h-3.5 text-[#5EEAD4] shrink-0" /> {pick(internship, "department") || t("internships.fallback.medical")}
+            <span className="text-[10px] font-black uppercase tracking-wider bg-white/15 text-white px-3 py-1 rounded-full border border-white/20 flex items-center gap-1 max-w-full break-words">
+              <Building2 className="w-3.5 h-3.5 text-[#5EEAD4] shrink-0" /> <bdi>{pick(internship, "department") || t("internships.fallback.medical")}</bdi>
             </span>
             <span className="text-[10px] font-black uppercase tracking-wider bg-emerald-400/20 text-emerald-200 px-3 py-1 rounded-full border border-emerald-400/30 flex items-center gap-1">
               <Clock className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> <bdi>{pick(internship, "duration") || t("internships.fallback.duration")}</bdi>
             </span>
           </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
-            {pick(internship, "title")}
+            <bdi>{pick(internship, "title")}</bdi>
           </h1>
         </div>
       </section>
@@ -708,7 +708,7 @@ function InternshipDetailsContent() {
           <div className="bg-white p-4.5 rounded-2xl border border-slate-200/80 shadow-xs space-y-1">
             <span className="text-[10px] font-black uppercase text-slate-500 block">{t("internships.details.department")}</span>
             <span className="font-extrabold text-[#2B1F1A] text-sm flex items-center gap-1.5">
-              <Building2 className="w-4 h-4 text-[var(--iris)] shrink-0" /> {pick(internship, "department") || t("internships.fallback.medical")}
+              <Building2 className="w-4 h-4 text-[var(--iris)] shrink-0" /> <bdi>{pick(internship, "department") || t("internships.fallback.medical")}</bdi>
             </span>
           </div>
 

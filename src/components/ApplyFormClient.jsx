@@ -227,15 +227,15 @@ function ApplyFormContent() {
           <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[var(--line)] shadow-sm space-y-6">
             <div className="space-y-3">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[10px] font-black uppercase tracking-wider bg-[var(--fog)] text-[var(--iris)] px-3 py-1 rounded-full border border-[var(--line)] flex items-center gap-1">
-                  <Building2 className="w-3 h-3" /> {pick(internship, "department") || t("internships.fallback.medical")}
+                <span className="text-[10px] font-black uppercase tracking-wider bg-[var(--fog)] text-[var(--iris)] px-3 py-1 rounded-full border border-[var(--line)] flex items-center gap-1 max-w-full break-words">
+                  <Building2 className="w-3 h-3 shrink-0" /> <bdi>{pick(internship, "department") || t("internships.fallback.medical")}</bdi>
                 </span>
                 <span className="text-[10px] font-extrabold uppercase tracking-wider bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full border border-emerald-200 flex items-center gap-1">
                   <Clock className="w-3 h-3" /> {pick(internship, "duration") || t("internships.fallback.duration")}
                 </span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold text-[#2B1F1A] tracking-tight">
-                {pick(internship, "title")}
+                <bdi>{pick(internship, "title")}</bdi>
               </h1>
             </div>
 

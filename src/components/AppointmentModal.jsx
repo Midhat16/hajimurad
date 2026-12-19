@@ -722,6 +722,7 @@ export default function AppointmentModal({ preSelectedService: propPreSelectedSe
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 onSubmit={handleSubmit}
+                noValidate
                 className="space-y-4"
               >
                 {/* ================= TOP TOGGLE: SELF / SOMEONE ELSE ================= */}

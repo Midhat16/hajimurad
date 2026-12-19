@@ -85,7 +85,7 @@ export default function AdminAnnualReportsPage() {
             Annual Reports
           </h1>
           <p className="text-xs font-semibold text-[var(--slate)] mt-0.5">
-            Manage official hospital annual audit reports and PDF links shown on /media/annual-reports.
+            Manage official hospital annual audit reports and PDF links shown on /about/reports/annual-reports.
             Each document also appears on the About → Reports pages (Annual Reports / Audit Reports) according to its document type; certificates appear in the Accreditations &amp; Certifications section of the Annual Reports page.
           </p>
         </div>
