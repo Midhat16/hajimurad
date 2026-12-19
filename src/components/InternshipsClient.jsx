@@ -377,15 +377,15 @@ export default function InternshipsListingClient() {
                     <div className="w-12 h-12 rounded-2xl bg-[var(--iris)]/10 text-[var(--iris)] flex items-center justify-center font-extrabold shrink-0 group-hover:scale-110 transition-transform">
                       <GraduationCap className="w-6 h-6" />
                     </div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-[var(--iris)] bg-[var(--iris)]/10 px-3 py-1 rounded-full border border-[var(--iris)]/20">
-                      {pick(item, "department") || t("internships.fallback.department")}
+                    <span className="text-[10px] font-black uppercase tracking-wider text-[var(--iris)] bg-[var(--iris)]/10 px-3 py-1 rounded-full border border-[var(--iris)]/20 max-w-full break-words">
+                      <bdi>{pick(item, "department") || t("internships.fallback.department")}</bdi>
                     </span>
                   </div>
 
                   {/* Title & Duration/Timing Meta */}
                   <div className="space-y-2">
                     <h3 className="text-xl font-black text-slate-900 leading-snug group-hover:text-[var(--iris)] transition-colors">
-                      {pick(item, "title")}
+                      <bdi>{pick(item, "title")}</bdi>
                     </h3>
 
                     <div className="flex items-center gap-4 text-xs font-bold text-slate-500 pt-1">
@@ -417,7 +417,7 @@ export default function InternshipsListingClient() {
                         {item.highlights.slice(0, 3).map((h, idx) => (
                           <div key={idx} className="flex items-start gap-2 text-xs font-semibold text-slate-700">
                             <CheckCircle2 className="w-3.5 h-3.5 text-[var(--teal)] shrink-0 mt-0.5" />
-                            <span className="line-clamp-1">{typeof h === "string" ? h : pick(h, "title")}</span>
+                            <span className="line-clamp-1"><bdi>{typeof h === "string" ? h : pick(h, "title")}</bdi></span>
                           </div>
                         ))}
                       </div>
@@ -693,11 +693,11 @@ export default function InternshipsListingClient() {
               </button>
 
               <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-[var(--iris)] bg-[var(--iris)]/10 px-3 py-1 rounded-full border border-[var(--iris)]/20">
-                  {pick(enrollModalItem, "department") || t("internships.apply.fallbackDepartment")}
+                <span className="text-[10px] font-black uppercase tracking-wider text-[var(--iris)] bg-[var(--iris)]/10 px-3 py-1 rounded-full border border-[var(--iris)]/20 max-w-full break-words">
+                  <bdi>{pick(enrollModalItem, "department") || t("internships.apply.fallbackDepartment")}</bdi>
                 </span>
                 <h2 className="text-xl sm:text-2xl font-black text-slate-900 mt-2">
-                  {t("internships.apply.heading", { title: pick(enrollModalItem, "title") })}
+                  <bdi>{t("internships.apply.heading", { title: pick(enrollModalItem, "title") })}</bdi>
                 </h2>
                 <p className="text-xs text-slate-500 font-medium mt-1">
                   {t("internships.apply.sub")}

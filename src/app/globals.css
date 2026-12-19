@@ -435,3 +435,16 @@ html[lang="ur"] .leading-none {
 html[lang="ur"] h1.leading-\[1\.15\] {
   line-height: 1.9;
 }
+/* Live-test fix: Nastaliq ascenders clipped at the top of Urdu page
+   headings (FAQ/Events) where tight Latin leading utilities apply.
+   Urdu-only: taller heading line-height + a little top padding so
+   glyphs are never cut by overflow-hidden hero sections. */
+html[lang="ur"] .leading-tight,
+html[lang="ur"] .leading-snug {
+  line-height: 1.9;
+}
+html[lang="ur"] h1,
+html[lang="ur"] h2 {
+  line-height: 2.1;
+  padding-top: 0.12em;
+}
